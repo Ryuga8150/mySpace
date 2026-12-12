@@ -1,0 +1,766 @@
+# Decision log
+
+> **Status:** Live · **Last updated:** 2026-12-12
+>
+> **Change notes**
+> - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
+> - 2026-12-11: Step 2 approved. Added D-023–D-034. D-022 marked Superseded by D-033.
+> - 2026-12-12: Step 3 approved. Added D-035–D-046.
+> - 2026-12-12: Step 4 approved. Added D-047–D-058.
+> - 2026-12-12: Step 5 approved. Added D-059–D-069.
+> - 2026-12-12: Step 6 approved. Added D-070–D-083. D-037, D-067 and D-068 marked Partly superseded by D-082; D-066 marked Partly superseded by D-083.
+> - 2026-12-12: Added D-084 (owner answered Q-3).
+> - 2026-12-12: Step 7 approved. Added D-085–D-098.
+> - 2026-12-12: Step 8 approved. Added D-099–D-121. Version control started (D-101).
+
+## How this log works
+- Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
+- **Statuses:** **Proposed** (suggested, not agreed) · **Confirmed** (the owner agreed) · **Deferred**
+  (postponed to a named step) · **Superseded** (replaced, see "Superseded by").
+- Any conversation may add a **Proposed** entry. Only the owner makes an entry **Confirmed**.
+- A Confirmed entry is never edited. To change it, add a new entry that names it under "Supersedes", then
+  set the old entry's status to Superseded and fill in "Superseded by". That is the only edit allowed.
+- "Why" and "Alternatives" are written down as they were discussed. If they weren't recorded, say so.
+  Never invent them afterwards.
+
+Template:
+```
+### D-000 · Title
+- **Status:** Proposed · **Date:** YYYY-MM-DD · **Step:** n
+- **Decision:**
+- **Why:**
+- **Alternatives considered:**
+- **Supersedes / Superseded by:**
+- **Details:** link to the spec section
+```
+
+---
+
+## Carried over from the design chat (before planning)
+"Why" and "Alternatives" for these entries were not recorded in the hand-off, except where noted.
+
+### D-001 · Logbook structure
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Almost everything is a dated *entry*, shown in many views (Home, Timeline, map, section pages).
+- **Why:** Not recorded.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Core idea
+
+### D-002 · Two-speed principle
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Home answers the 30-second visitor (a recruiter). Every click deeper rewards the curious.
+  The storyteller hero must never delay proof.
+- **Why:** Recruiters skim. Personality should add to the proof, not get in its way.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Core idea, Home
+
+### D-003 · Owner profile shapes the emphasis
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Early career (0–2 years), so projects, learning speed and education carry weight. Fewer but
+  deeper case studies. Confidential work is framed without exact numbers or names.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Core idea, Confidentiality patterns
+
+### D-004 · Sections and names
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Home · Workbench · Beyond Work · Timeline · What's Next · Guestbook.
+- **Alternatives considered:** An earlier draft (Home · Workshop · Work · Life · Next · Log). The mapping is
+  recorded in the details.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Sections
+
+### D-005 · Storyteller voice
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Reflective in headlines and intros, precise and result-first in proof, wry in the margins.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Voice
+
+### D-006 · Visual identity "Field Notes & Footage"
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Field journal base, cutting room for motion and the Timeline, desk for the Guestbook.
+  Light mode = day journal, dark mode = night edit. Includes the type, colour, material semantics and
+  mess gradient.
+- **Details:** [design/visual-identity.md](design/visual-identity.md)
+
+### D-007 · Record layer and scrap layer
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Professional content (the record) is always readable, semantic and accessible. Decoration
+  (the scraps) is hidden from screen readers and removed by Tidy up. Decoration never blocks reading.
+- **Details:** [design/visual-identity.md](design/visual-identity.md) › Two layers, Rules
+
+### D-008 · Tidy up / Résumé view
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** One toggle, always one click away, straightens everything into a clean, recruiter-friendly layout.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Global features
+
+### D-009 · Guest and editor profiles, 2-minute entries
+- **Status:** Confirmed (as a requirement) · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Two profiles: Guest (public viewing) and Editor (the owner manages all content from a
+  dashboard without editing code). Adding an entry should take about 2 minutes.
+- **Note:** How and when it's delivered is deferred. See D-022.
+- **Details:** [product/product-structure.md](product/product-structure.md) › Constraints carried forward
+
+### D-010 · Personal data protection
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** Never publish the phone number from the résumé. Keep personal data out of external requests.
+
+### D-011 · No implementation decisions yet
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** design chat
+- **Decision:** No code, tech stack, database, auth or API design until the owner explicitly says so.
+
+### D-012 · Prototype v1 locked as the reference design
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** 1
+- **Decision:** Prototype v1 is locked as-is as the visual reference. Later changes go through this log.
+- **Details:** [design/reference/prototype-v1.html](design/reference/prototype-v1.html)
+
+---
+
+## Planning conversation
+
+### D-013 · Every conversation runs in Claude Code in this folder
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** 0
+- **Decision:** `CLAUDE.md` plus `docs/` is how conversations share context. Docs don't need to work when
+  pasted into other apps.
+
+### D-014 · The launch timeline is an estimate, and how releases are prioritised
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** 0
+- **Decision:** About one month is an aspiration, not a deadline. It never forces features to be cut.
+  Release priority is set by product value, implementation complexity, dependencies, engineering risk and
+  overall user experience. Aim for speed without giving up maintainability, architecture or quality.
+
+### D-015 · How each planning step works
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** 0
+- **Decision:** Every step goes: objective and why → topics → approaches and trade-offs with a
+  recommendation → owner input and challenges → clarifying questions → agreed decisions, labelled
+  Confirmed, Proposed, Open or Deferred → proposed deliverables → **explicit owner approval** before
+  finalising or moving on. Docs follow decisions: a document is filled in only when its step is approved.
+- **Why:** The owner wants to understand why each decision is made and stay involved in architecture
+  decisions.
+- **Alternatives considered:** Generating all planning docs in one pass (rejected).
+
+### D-016 · Planning step order
+- **Status:** Confirmed · **Date:** 2026-12-10 · **Step:** 0
+- **Decision:** 0 docs architecture · 1 lock design · 2 scope and releases · 3 requirements · 4 content
+  model and authoring · 5 application architecture · 6 design system · 7 module organisation ·
+  8 process and roadmap · 9 multi-conversation collaboration · 10 technology evaluation. Real copy runs
+  alongside as an owner task.
+- **Supersedes:** The stage order in `_handoff/04` (lock design → editor dashboard → real copy → tech
+  stack → implementation). The editor dashboard discussion is now part of Steps 2 and 4.
+
+### D-017 · Documentation structure
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Decision:**
+  - A small `CLAUDE.md` that links to everything else. Only `docs/STATUS.md` is auto-imported. A "read
+    before you…" table points to the right docs.
+  - Folders by discipline: `product/`, `design/`, `architecture/`, `process/`, `content/`, `tech/`.
+  - Stub files for future docs that hold only a header and "Not started".
+  - Every doc header carries Status · Planning step · Last updated · Change notes.
+- **Why:** Keeps the context that loads automatically small. Ownership lines up with disciplines. The full
+  map is visible from day one. The change notes make up for having no version control (D-021).
+- **Alternatives considered:** Putting everything in `CLAUDE.md`. Auto-importing more docs. One folder
+  per conversation. Creating files only when their step starts.
+
+### D-018 · Ownership and update rules
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Decision:** The owner is the sole owner and manager of every doc. Conversations edit docs only for the
+  current approved step, or when the owner asks. New decisions go in this log as Proposed; only the owner
+  confirms them. Confirmed entries are superseded, never edited. `docs/STATUS.md` is updated at the end of
+  every working session. There are no per-chat logs.
+- **Alternatives considered:** Each doc area owned by one conversation (not chosen, because the owner
+  manages everything). Per-chat session logs.
+
+### D-019 · What wins when docs contradict each other
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Decision:** Precedence, highest first: Confirmed decisions here (newest first) > approved spec docs >
+  the prototype (for visual questions only) > code. A conversation that finds a contradiction stops,
+  flags it and asks the owner. It never resolves the conflict on its own.
+
+### D-020 · Moving `_handoff/` into `docs/`
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Decision:** Hand-off content moves word for word, with only link paths changed. Already agreed items
+  become D-001–D-012. Temp content stays marked and never ships. `_handoff/` is deleted only after the
+  owner has checked the move.
+
+### D-021 · Version control waits until Step 8
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Decision:** No git repository until the Git workflow is designed in Step 8.
+- **Consequence:** A doc that gets overwritten can't be restored. The change notes in each doc header and
+  this log are the only history.
+- **Alternatives considered:** Starting a local git repository in Step 0.
+
+### D-022 · How and when the editor dashboard is delivered
+- **Status:** Superseded by D-033 (originally Deferred → Step 2) · **Date:** 2026-12-10 · **Step:** 0
+- **Decision:** To be decided in Step 2. The 2-minute authoring goal (D-009) stays fixed.
+- **Why deferred:** It drives complexity more than anything else (sign-in, stored data, media upload,
+  security), so its timing belongs with the scope trade-offs.
+
+---
+
+## Step 2: scope and releases
+Approved by the owner on 2026-12-11. Full detail is in [product/scope-and-releases.md](product/scope-and-releases.md).
+
+### D-023 · v1 principle and core purpose
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** v1 is a polished, coherent, genuinely useful portfolio, not a partial version of the whole
+  vision. Core objectives: J1 who he is · J2 proof he can build · J3 how to reach him and the résumé ·
+  J4 life beyond work. The minimum experience is J1–J3 in the scrapbook identity, plus a small part of J4.
+- **Why:** The owner wants strong release decisions, not the full vision trimmed down.
+- **Alternatives considered:** Treating the full product structure as the launch list (rejected).
+
+### D-024 · v1 is fully static
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** No logins, no database, no stored visitor input. Contact is through links. No sign-in,
+  database, moderation or video infrastructure is built for deferred features.
+- **Why:** Most secure, fastest and cheapest option. Static still allows rich interaction in the browser.
+  Deferring dynamic features costs no rework if content is kept as structured data.
+- **Alternatives considered:** Static plus one small private form; dynamic parts in v1.
+
+### D-025 · v1 sections, tabs and global modes
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** 5 tabs: Home · Workbench · Timeline · Beyond Work (small) · What's Next. No Guestbook tab.
+  The tidy/résumé view is a global presentation mode, not a section. The résumé PDF is easily reachable
+  from anywhere on the site.
+- **Alternatives considered:** Professional core only (Home, Workbench, Timeline); every section in a
+  light form; What's Next folded into Home or left out of v1.
+
+### D-026 · The v1 Timeline is a chronological edit list
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** Entries in time order with cutting-room styling and track labels as tags. Case studies
+  open in place. The cinematic multi-track timeline comes later, built from the same entries.
+- **Why:** With about 10 real entries a multi-track view would look mostly empty. The scrubber is also
+  the hardest part to make accessible.
+- **Alternatives considered:** Cinematic-lite (tracks plus a year scrubber); the full cinematic timeline.
+
+### D-027 · v1 signature moments
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** The tidy/résumé toggle (core) · a self-drawing red-pen circle on Exhibit A · scraps
+  settling on scroll · hidden details (footer timecode clock, console note, custom 404). All respect
+  reduced motion. Cut transitions, shuttlecock arcs and the passport are deferred.
+- **Why:** A few polished moments are worth more than many rough ones.
+
+### D-028 · Day theme only, built on semantic tokens
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** v1 ships the day theme. Colours are semantic tokens that can carry a second theme. No v1
+  effort goes into designing, perfecting or testing the night theme.
+- **Why:** Night mode would double the visual checking. The tokens keep adding it later cheap.
+- **Alternatives considered:** Both modes in v1.
+
+### D-029 · Résumé PDF from a public, phone-free Google Drive link
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** The site links to the owner's Google Drive PDF, which must be publicly accessible with no
+  Google sign-in. The owner keeps two versions, and the site links only the version without the phone
+  number (D-010 unchanged).
+- **Alternatives considered:** A PDF hosted on the site; a PDF generated from site content. Both remain
+  possible later.
+
+### D-030 · Workbench shows genuine work of every status
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** Genuine shipped work, experiments, learning projects and unfinished work all appear,
+  clearly labelled by status. No fictional projects.
+- **Why:** Real unfinished work shows curiosity and learning.
+
+### D-031 · Three-way classification of features
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** Every feature is one of three kinds:
+  - **A, groundwork built in v1:** only what v1 itself needs, built so it doesn't block later releases
+  - **B, flexibility preserved:** design choices only, with no infrastructure built
+  - **C, not in v1**
+- **Lists:** see scope-and-releases.md.
+
+### D-032 · Later releases are themed groups
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** Polish & media · Cinematic timeline · Interactive (dashboard + sign-in, live Guestbook +
+  moderation) · Later. Order and timing are set in Step 8 and reviewed after launch.
+- **Alternatives considered:** A fixed release sequence now; an unordered backlog.
+
+### D-033 · Editor dashboard timing
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** The dashboard isn't in v1. It belongs to the Interactive group. Content is updated monthly
+  or less, so editing content files is acceptable until then. The 2-minute goal (D-009) applies when the
+  dashboard arrives.
+- **Supersedes:** D-022.
+- **Alternatives considered:** The full dashboard at launch; using an existing editing product (still
+  possible for the Interactive release, decided in Step 10).
+
+### D-034 · Show the next step after each approved step
+- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 2
+- **Decision:** After each planning step is approved, show the next step and briefly explain what it will
+  cover before starting it. After Step 2, give a short overview of the whole remaining roadmap.
+- **Why:** The owner wants to see the overall journey while keeping each discussion to one step.
+
+---
+
+## Step 3: requirements
+Approved by the owner on 2026-12-12. Full detail is in [product/requirements.md](product/requirements.md).
+
+### D-035 · How requirements are written
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** Each requirement has an ID, one "must" sentence, 1–3 acceptance checks, at least one
+  verification method (AUTO, LAB, MAN, INSP, CONT), and a trace to J1–J4 or to identity for decorative
+  features. No priority levels inside v1: anything less than a must belongs to a later release.
+- **Alternatives considered:** Full user stories with Given/When/Then.
+
+### D-036 · Accessibility: WCAG 2.2 AA
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** WCAG 2.2 AA for the record layer and every control.
+  - **Acceptance:** automated checks plus manual keyboard and screen-reader testing, with no known AA
+    violations at launch.
+  - Material meanings also appear as text.
+  - Essential text is never handwriting-only.
+  - Any colour adjustment made for contrast is logged as a decision, because the prototype is locked
+    (D-012).
+- **Alternatives considered:** AA with decoration exempt; AAA where possible.
+
+### D-037 · Performance targets
+- **Status:** Confirmed, partly superseded by D-082 · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:**
+  - **Targets:** LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms.
+  - **Launch gate:** lab testing under a mid-range-phone, slow-4G profile. INP is checked by manual
+    interaction testing plus a blocking-time proxy.
+  - **After launch:** real-user measurement at the 75th percentile is a monitoring target, not a launch
+    blocker.
+  - **Weight:** Home's first visit is ≤ 1 MB compressed transfer, with what counts toward it defined in
+    NFR-PERF-02.
+- **Alternatives considered:** Speed targets with no weight budget; stricter targets.
+
+### D-038 · Supported devices and browsers
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** The latest 2 versions of Chrome, Safari (desktop and iPhone), Firefox and Edge, at widths
+  from 360 px to large desktop, with touch and keyboard. No old browsers.
+
+### D-039 · Analytics: cookie-free totals only
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** Page visits and résumé opens counted as totals, with no cookies, no personal data and no
+  third-party tracking. The tool is chosen in Step 10.
+- **Alternatives considered:** No analytics.
+
+### D-040 · Timeline order and tracks
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** Newest first. All tracks appear, with travel and life entries as compact one-liners.
+- **Alternatives considered:** Oldest first; career tracks only.
+
+### D-041 · Tidy mode lasts for the browser tab
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** Once switched on, tidy mode stays on across pages in the same browser tab until that tab
+  is closed. A new tab or a new visit starts in scrapbook mode.
+- **Alternatives considered:** Remembered across visits; reset on every page.
+
+### D-042 · Résumé link placement and behaviour
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** "Résumé (PDF)" in the header of every page and in the Home hero, prominent in tidy mode.
+  It opens the Drive PDF in a new tab and is never embedded, so no Google code loads on the site.
+- **Alternatives considered:** Footer plus hero; next to the tidy toggle; an embedded viewer.
+
+### D-043 · One link-preview card
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** One designed preview card for every page. Every page still has its own title and
+  description.
+- **Alternatives considered:** A site card plus entry covers; a custom card for each page.
+
+### D-044 · Content-only additions
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** Adding an entry of an existing content type, shown with an existing presentation pattern,
+  changes only content and media files. A new content type or presentation pattern may need code changes,
+  and that is expected.
+- **Alternatives considered:** The same rule plus a 10-minute target.
+
+### D-045 · "How I cut it" moves out of v1
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:** The "How I cut it" part of trip pages moves to the Polish & media group.
+- **Why:** It describes how a film was edited, and films aren't in v1 (D-031).
+
+### D-046 · Every entry has an address
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Decision:**
+  - Entries with a detail page (project, trip) get their own page address.
+  - Entries shown inside a list (role, case study, education, build-log entry, ticket, compact timeline
+    item) get the containing page's address plus an entry anchor. Opening that address scrolls to the
+    entry and expands it if it's collapsible.
+  - Expanding a case study updates the address bar without adding browser history steps.
+  - The exact address format is set in Step 5.
+- **Why:** Puts the Step 2 groundwork (a fixed address for each entry) into practice, and lets case
+  studies be shared.
+
+---
+
+## Step 4: content model and authoring
+Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md](product/content-model.md).
+
+### D-047 · Two kinds of content: entries and blocks
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** *Entries* are dated, repeatable, have an ID and an address, and can appear in several views. *Blocks* are one-off page content with no date and no own address. Blocks have no draft state: they're always part of the published site.
+- **Why:** Follows the logbook principle (D-001): write once, show in many views.
+
+### D-048 · The Timeline is built from published entries
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Roles, education, projects, trips (compact) and the new minimal **Moment** type appear on the Timeline. Case studies sit inside roles. Build-log entries and tickets aren't Timeline items.
+- **Why:** No duplicate content. The Moment type gives the life track something to show.
+- **Alternatives considered:** Existing entries only (life track empty); separate Timeline items (duplicates).
+
+### D-049 · File rule, with a build-log exception
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** An entry with its own page, photos or long text gets its own file (role, case study, education, project, trip). Tickets and moments get one file per collection. **Exception:** build-log entries always stay inside their project's file, even with photos, which are attached to that build-log entry.
+- **Alternatives considered:** One file per entry everywhere; one file per type.
+
+### D-050 · Readable IDs, fixed and unique across all content
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** IDs are readable, set at creation, never changed, and unique across all content, including nested build-log entries. A ticket's ID is `ticket-01`, shown as `#01`. Addresses and anchors are built from IDs, following the address mapping in content-model.md (projects and trips get pages; other entries use their containing page plus an anchor; case studies and build-log entries expand in place).
+- **Why:** Readable, shareable addresses that never break, and stable scrap placement.
+- **Alternatives considered:** Numbered IDs.
+
+### D-051 · Dates with precision
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Each date records its precision (year, month or day). Ranges can end in "now". Display is always derived from the stored value. Meanings for each type are in content-model.md (e.g. a ticket's date is when it was opened, a case study's date is optional, and the trip date range is authoritative).
+
+### D-052 · One shared structure for every entry
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Every entry has the same shared fields. Required, optional and not-used single-value fields are set per type in the matrix in content-model.md. The collection fields (skills, tags, links, related) exist on every entry and may be empty. Skills are technologies and abilities that feed the toolbox. Tags are descriptive labels that only display. Nothing meaningless is forced into a type.
+
+### D-053 · Derived content
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Worked out from published entries only. The toolbox comes from entry skills. Map places come from trips plus a city- or region-level home location. The hero's role, company and place come from the current published role, and are left out if there isn't one. Each exhibit links to a published entry and has its own headline and key-result phrase.
+- **Why:** Derived content can't drift out of date.
+- **Alternatives considered:** Hand-written toolbox, map list and hero line; standalone exhibit text.
+
+### D-054 · Draft and published, plus temp markers
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Every entry, including each nested build-log entry, is draft or published. Drafts never appear in public output (pages, lists, derived content, sitemap, search data), only in local preview. Any value can be marked temp. A temp marker anywhere in published content, including blocks, blocks publishing.
+- **Why:** Makes NFR-CONT-01 (no temp content) automatic.
+- **Alternatives considered:** Draft/published only; published only.
+
+### D-055 · Checks before publishing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** The checks run across the whole published content. Errors block publishing: structure, IDs, internal references (they must resolve, and published content can't reference drafts), external link syntax, whole-site rules, shared lists, temp markers, phone-number patterns in published text and link destinations (owner-reviewed exceptions allowed), alt text, media exposure, drafts in output. Warnings don't block: external links that can't be reached, guideline issues. The full list is in content-model.md.
+- **Alternatives considered:** Warnings only; a manual checklist.
+
+### D-056 · Media lifecycle
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** Originals are private source files stored with their entry or block. They're never changed and never exposed in public output. Published versions are generated with location and device data removed, sized and optimised. This applies to photos in entries, nested build-log entries and blocks.
+- **Why:** Phone photos can reveal home locations. The weight budget needs sized photos.
+- **Alternatives considered:** Publishing photos with their original data.
+
+### D-057 · Templates and block checklists
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** A template for each entry type, an authoring checklist for each block, and a short "how to add an entry" guide. They stay field checklists until the file format is chosen in Step 10.
+- **Why:** Makes the content-only rule (D-044) easy to follow.
+- **Alternatives considered:** Field reference only.
+
+### D-058 · Future-proofing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Decision:** The dashboard must work with this content model, not a different one. Building it may still involve moving where content is stored or changing code. Guestbook notes are stored separately from authored content. Deferred types join as new entry types. Films join trips as a video reference. Nothing is built for these in v1.
+
+---
+
+## Step 5: application architecture
+Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md](architecture/overview.md).
+
+### D-059 · Parts, responsibilities and two kinds of output
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Content store (private) → publish pipeline (check → resolve → media → build → verify) → output → the app (presentation plus behaviour). **Public output** contains only resolved published data: the app, published data files, published photos, the no-script fallback and the sitemap, as static files only (D-024). **Local preview output** comes from the same resolution logic, may contain drafts and temp values, and is never deployed or included in public output. The presentation receives resolved data only.
+
+### D-060 · Content work happens once, at publish
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** The pipeline produces published data files with derived content already worked out (Timeline, toolbox, map places, hero line, teaser). The app displays them and adds behaviour. It never assembles content from raw files.
+- **Why:** Faster pages, no layout jumps, and everything is checked before going live.
+- **Alternatives considered:** Assembling some content in the browser.
+
+### D-061 · Page model: pure single-page app
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Chosen by the owner for smooth tab switching and keeping state across tabs. It replaces the round-1 "works without scripts" choice, which was never recorded. **Trade-offs, documented and accepted:** <br>• search engines need to run JavaScript to see page-specific metadata and content <br>• social previews show the site-level card (D-043) <br>• the 404 view may be served with HTTP 200, a soft-404 risk, so FR-GLB-09 is relaxed and the view is marked not-for-indexing <br>• the no-script fallback covers contact and résumé access only <br>• the NFR-PERF-01 targets are unchanged, with the risk accepted <br>Intended public content stays indexable, and metadata is verified in a real browser.
+- **Why:** The owner preferred an app-like experience after the trade-offs were explained.
+- **Alternatives considered:** Separate pages; a pre-rendered single-page app (recommended, which keeps every approved requirement).
+
+### D-062 · In-app navigation rules
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Every address opens directly and on refresh. <br>• **Page navigation:** updates title, description and canonical address, moves focus and announces the page, adds one history step, counts a page view. <br>• **Anchored-entry state** (case study, build-log entry): updates only the fragment, keeps the page's canonical address, adds no history step. <br>• **Direct fragment navigation:** opens the containing page and reveals, expands and focuses the entry. <br>• **Back and forward:** restore the page with the same entry open and the same scroll position. <br>• **Unknown addresses:** show the 404 view, marked not-for-indexing.
+
+### D-063 · No-script fallback
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Without scripts, visitors see the owner's name, one line, contact links and the résumé link. It guarantees J3, not the full portfolio.
+- **Alternatives considered:** A blank page.
+
+### D-064 · Public and preview output kept apart
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Public data files are built only from published content. Excluding drafts is a pipeline job, because anything in a data file can be downloaded. Preview output includes drafts and temp values, shows a "PREVIEW" banner, is kept separate, and is never deployed. The verify stage checks public output contains no draft or temp content.
+
+### D-065 · Address format, canonical pages and sitemap
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Sections: `/`, `/workbench`, `/timeline`, `/beyond-work`, `/whats-next`. Detail pages by type: `/projects/<id>`, `/trips/<id>`. Anchored entries: `<containing page>#<id>`. Lowercase with hyphens, never changed. Only section pages and project and trip pages are canonical and listed in the sitemap. Fragment addresses are shareable, but their canonical address is the containing page.
+- **Why:** Links survive renaming a tab.
+- **Alternatives considered:** Addresses by section (`/workbench/plura`).
+
+### D-066 · Record and scrap layers in practice
+- **Status:** Confirmed, partly superseded by D-083 · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Scrap rotation and offset are a fixed calculation from the entry's ID: nothing is stored, and nothing jumps. Tidy mode is one app-wide setting kept in the browser tab's state. Screen readers don't see scraps.
+
+### D-067 · Weight budget: advisory warning vs release gate
+- **Status:** Confirmed, partly superseded by D-082 · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** Every publish warns, without blocking, if Home's first visit is over budget. Before each release (v1 and later), the LAB check of NFR-PERF-02 (≤ 1 MB, target unchanged) and NFR-PERF-01 blocks the release if it fails, until it's fixed or a superseding decision is recorded.
+- **Why:** v1 requirements are musts (D-035), but everyday publishing shouldn't be blocked during development.
+- **Alternatives considered:** Blocking every publish.
+
+### D-068 · Data-loading strategy deferred to Step 10
+- **Status:** Confirmed, partly superseded by D-082 · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** How section data loads (on demand, preloading, all at once) is decided with the technology. NFR-PERF-02 is unchanged.
+
+### D-069 · Later features connect to a static core
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Decision:** The public site never depends on a live service. <br>• **Dashboard:** writes the content store, then runs the same pipeline and checks; sign-in exists only for the dashboard. <br>• **Guestbook:** a separate service behind one isolated app module, with notes stored apart from authored content; its failure doesn't affect the site. <br>• **Analytics:** one isolated, removable module. <br>• **Films:** added to the media stage. <br>Nothing is built in v1.
+
+---
+
+## Step 6: design system architecture
+Approved by the owner on 2026-12-12. Full detail is in [design/design-system.md](design/design-system.md).
+
+### D-070 · Two token layers
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Raw values (the palette) and roles (what a colour is for, e.g. `paper`, `ink`, `red-pen`, `status-shipped`, `focus`). Components use roles only. v1 ships the day theme; night mode later remaps roles (D-028).
+- **Why:** Theming becomes a remapping, not a redesign, without the overhead of component-level tokens.
+- **Alternatives considered:** Three layers (adds component tokens); roles only.
+
+### D-071 · Colour adjustments and new roles
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Adjustments to the locked prototype, made under D-036: <br>• status green `#2E7D4F` → `#2B7549` <br>• secondary labels (`#7A756A`, `#8A8478`) use `ink-muted` `#6B655A` <br>• new `control-border` `#8C8371` for interactive boundaries <br>• new `focus` (`#3E5C8A`, light surfaces) and `focus-on-dark` (`#F4EFE4`, dark surfaces), each a 2 px offset outline at ≥ 3:1 against its surface <br>• highlighted text is always ink <br>• edge and grid are decoration-only
+- **Why:** Each original value failed WCAG AA in the prototype check. These are the smallest changes that pass.
+- **Alternatives considered:** Using green only for large text and icons.
+
+### D-072 · Type system and font hosting
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Four roles: handwriting (Caveat 400/500), editorial (Instrument Serif 400), body (system sans), labels (system mono). Fonts are hosted with the site, trimmed to Latin, with only these weights. Minimums: body 16 px, labels 12 px (raised from 11 px), meaningful handwriting ≥ 20 px.
+- **Why:** An external font service is a third-party request (NFR-PRIV-01). 11 px uppercase mono is hard to read on phones.
+- **Alternatives considered:** Keeping 11 px labels.
+
+### D-073 · Spacing scale
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** One 4 px-based scale: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96.
+
+### D-074 · Two layouts, one width breakpoint
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** 768 px is a viewport-width breakpoint, not a device distinction. Below it is the mobile journal; from it up is the desktop layout, scaling smoothly to a maximum content width.
+- **Why:** Fewer layouts to design and test, with no device guessing.
+- **Alternatives considered:** A third, tablet layout.
+
+### D-075 · Mess level per section
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** A mess level controls scrap count, rotation range and overlap. Home 1 · Workbench 1 · Timeline 2 · What's Next 2 · Beyond Work 3. Mobile drops one level but never below 1. Tidy mode is level 0 everywhere.
+- **Why:** Consistent, and tidy mode falls out of the same setting.
+- **Alternatives considered:** Separate rules per section.
+
+### D-076 · Building blocks and the red-pen distinction
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Record components (accessible, kept in tidy mode) and scrap pieces (hidden from screen readers, removed in tidy mode), as listed in design-system.md §7. Every scrap is attached to one record component. Red-pen **marks** are decoration; red-pen **asides** are content (accessible, AA, ≥ 20 px, kept in tidy mode). Every record component remains understandable with all scraps removed.
+- **Alternatives considered:** Treating asides as decoration.
+
+### D-077 · Text equivalents for materials
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Tape → "Rough cut" label · staple → "Final cut" label · postmark → place and date as text · highlighter → result emphasised in text · sticky note → the ticket's text · circled frame → "Favourite" label · red-pen marks → decoration only.
+
+### D-078 · Tidy mode across the system
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Level 0 · all scraps hidden, including textures · no rotation or overlap · handwriting switches to the body font with every word kept · record content and controls unchanged.
+- **Alternatives considered:** Keeping handwriting in tidy mode.
+
+### D-079 · Motion system
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Tokens: `fast` 150 ms, `base` 250 ms, `slow` 700 ms, `draw` 900 ms, one soft ease-out with no bounce, a small stagger. Decoration animates; record content is never hidden or delayed. Scraps animate only position, rotation and opacity. **Navigation-transition exception:** a 150 ms fade of page content on page navigation, off under reduced motion. Entry expansion takes 250 ms and is visitor-initiated. Settling and the circle play once per section per browser tab, including across refresh. Under reduced motion, nothing animates.
+- **Why:** Calm and not repetitive in an app that keeps state.
+- **Alternatives considered:** Replaying on every view; an instant tab swap; a springy overshoot.
+
+### D-080 · Textures and photo slots
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Grid and paper drawn in code, scraps as small vector graphics, one small repeating grain image. No separate ceiling for decorative assets: they're optimised during implementation (D-082). Every photo slot has a fixed shape. Real materials may replace stock pieces later.
+- **Alternatives considered:** Image textures throughout; flat colour only.
+
+### D-081 · Preview sheet
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** A rendered design reference at `docs/design/reference/design-system-preview.html`. Design reference only, not implementation.
+
+### D-082 · The 1 MB budget becomes an optimisation target
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Partly supersedes D-037 (the weight bullet), D-067 (the release-gate part for NFR-PERF-02) and D-068 (its "NFR-PERF-02 unchanged" clause). NFR-PERF-02 (≤ 1 MB compressed transfer for Home's first visit, same counting rules) is measured and reported, and never blocks launch or a release. The per-publish warning stays, and each release records the measured weight. LCP ≤ 2.5 s, CLS ≤ 0.1 and INP ≤ 200 ms are unchanged and remain the blocking gate (NFR-PERF-01).
+- **Why:** The owner wants to establish the intended visual experience first and optimise during implementation. Speed is still guaranteed by the Core Web Vitals gate.
+- **Alternatives considered:** Keeping 1 MB as a release gate (D-067).
+
+### D-083 · Scrap placement inputs
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Refines D-066 ("same everywhere" becomes "same in the same context"). The entry ID is the fixed seed. The presentation context (section and component slot) may influence placement. The mess level for that section and layout sets scrap count, rotation and overlap. The same entry in the same context at the same mess level always produces the same placement. Nothing is stored or random.
+
+### D-084 · Inactive tabs: fade the background, not the label
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 6
+- **Decision:** Inactive section tabs show their tab colour faded to 60% over paper, with the label in full `ink`. This replaces the prototype's treatment, which faded the whole tab, label included, to 60% opacity. An adjustment under D-036.
+- **Why:** The prototype's labels were 2.7–3.2:1, failing WCAG AA. The fix gives 9.3–10.8:1 and looks almost the same.
+- **Alternatives considered:** Keeping the prototype's 60% opacity on the whole tab.
+
+---
+
+## Step 7: component and module organisation
+Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md](architecture/modules.md).
+
+### D-085 · Five top-level parts, one-way dependencies
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Five top-level parts; dependencies point one way.** <br>• **Content:** data only <br>• **Contract:** the single definition of entry types, blocks, fields, checks (D-055) and the published data shape <br>• **Pipeline:** depends on Contract <br>• **Design system:** depends on tokens only <br>• **App:** depends on Contract and Design system <br>Nothing depends on the App. Physical layout (repositories, and where originals are kept) is decided in Step 8, with Q-2.
+
+### D-086 · Hybrid organisation
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Hybrid organisation.** The design system is organised by layer (tokens, record components, scrap pieces, motion styles, placement). The app is organised by feature: one area per section, plus one presenter per entry type.
+- **Alternatives considered:** By feature only; by layer only.
+
+### D-087 · Content-agnostic design system
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **The design system is content-agnostic.** Components take plain values. The scrap placement calculation (D-083) lives here and takes a seed string, a context and a mess level.
+- **Alternatives considered:** Entry-aware components.
+
+### D-088 · One shared contract
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **One shared contract** for checks, pipeline and app.
+- **Alternatives considered:** Separate definitions in the pipeline and the app.
+
+### D-089 · App modules and single ownership
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **App modules, each with one owner for its state and behaviour:** <br>• **Frame:** tabs, the tidy toggle *control*, résumé link, footer and clock, the 404 view, the console note <br>• **Navigation:** browser history, the address and fragment, **which anchored entry is open**, page metadata and canonical, focus moves and page announcements, **saving and restoring scroll position for each history step**, and sending the announcements <br>• **App state:** tidy-mode state, and the record of which animations have played in this tab. Nothing else. It exposes a public interface (*should this animation play?* · *mark it as played* · *tidy on or off*) and performs every update itself. <br>• **Data access:** the only loader of published data files, which isolates D-068 <br>• **Behaviours:** decide **when** animations trigger: settling, the red-pen circle, the page fade, the entry-expansion motion. They react to Navigation's page and entry changes, and use **App state's public interface** to ask whether an animation should play and to ask for it to be marked as played. Behaviours never touch the record directly; App state makes every update. <br>• **Sections:** Home, Workbench, Timeline, Beyond Work, What's Next, plus the project and trip pages. Each decides what appears where, in which context, and at which mess level. <br>• **Presenters:** entry, block and derived-view presenters (D-090) <br>• **Analytics:** optional, listens only (D-092) <br>**The design system owns animation styles and timings.** No module manages another module's state. The no-script fallback and sitemap are pipeline outputs (D-059).
+
+### D-090 · Registry, presenters and sections
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Registry and presenters: responsibilities.** <br>• The **registry** only maps an entry type to its entry presenter. It owns no rendering and no business logic. <br>• **Presenters** turn contract data into values for design-system components. They hold no state and load nothing. <br>• **Sections** decide where an entry appears, in which context (variant) and at which mess level. <br>• **Entries go through the registry**, because the Timeline and teaser mix types. **Blocks and derived views appear in fixed places**, so sections use their presenters directly (table below). <br>• There's no generic "block renderer": it's replaced by block presenters.
+- **Alternatives considered:** Each section handling its own types; a separate presenter per type per context.
+
+### D-091 · Sharing rule: promote on second use
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Sharing rule.** Sections never depend on each other. Code moves to a shared home on its second use.
+- **Alternatives considered:** Shared from the start.
+
+### D-092 · Announcements interface for analytics
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Analytics uses a small, explicitly defined announcements interface.** <br>• v1 has exactly two named announcements, each with defined data: **page viewed** (canonical address): every page navigation, **including opening a project or trip page** · **entry opened** (entry ID, containing page): **only an in-place expansion**, such as opening a case study or build-log entry. Going to a project or trip page sends *page viewed* only, never an extra *entry opened*. <br>• **Navigation** sends them, and analytics listens. The core doesn't depend on how analytics works, and removing analytics breaks nothing. <br>• **This is not a generic event bus or plugin framework.** Adding an announcement is a deliberate change to the interface. <br>• **The future Guestbook is a different concern:** it will have its own service boundary and data access, planned with its release (D-069). Announcements aren't how it integrates. <br>• Nothing is built for the Guestbook or for any plugin framework in v1.
+- **Alternatives considered:** Direct calls from navigation to analytics; a generic event bus.
+
+### D-093 · Naming and public faces
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Naming.** Lowercase with hyphens, using the docs' vocabulary (`case-study`, `build-log-entry`, `beyond-work`, `whats-next`). One word means one thing everywhere. Each module has one public face.
+
+### D-094 · Automated guardrails
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Automated guardrails** (tools chosen in Step 10): a dependency check, and a content-only check that publishes sample entries of every existing type and shows them with no code changes. Both fail the build.
+- **Alternatives considered:** Convention and review only.
+
+### D-095 · Module cards
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Module cards:** each module has a short card next to it (purpose, what it exposes, what it may depend on, announcements sent or heard). `modules.md` holds the overall map and the ownership tables.
+- **Alternatives considered:** modules.md only.
+
+### D-096 · Adding a new entry type or presentation pattern
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Steps for adding a new entry type or presentation pattern:** <br>1. contract <br>2. checks <br>3. presenter with its variants <br>4. a registry row <br>5. a section placement, if it appears somewhere new <br>6. new design-system components if needed, shown in the preview sheet <br>7. a sample entry in the content-only check
+
+### D-097 · Later-feature slots named, not built
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Later-feature slots are named, not built** (D-031, D-069): <br>• **Dashboard:** a separate part that writes the content store and runs the same pipeline and checks <br>• **Guestbook:** its own service and data access, plus an app module, planned with its release <br>• **Films:** the pipeline's media stage, plus a video component
+- **Alternatives considered:** Empty placeholder modules.
+
+### D-098 · Timeline teaser: up to three entries
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Decision:** **Timeline teaser:** "Home shows up to three of the most recent published Timeline entries, following the Timeline's ordering and track rules." There are no separate quotas per track and no ranking logic. Confirmed by the owner (FR-HOME-04 had left the number to Step 6).
+
+---
+
+## Step 8: process, Git workflow, Definition of Done, roadmap
+Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](process/workflow.md) and [process/roadmap.md](process/roadmap.md).
+
+### D-099 · One private repository
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **One private repository** for code, content, originals and docs. Settles Q-2. A public showcase later is a fresh, code-only repository, never this one made public.
+- **Why:** A public repository would expose originals with location data, drafts, temp content and early confidential ION drafts, and would conflict with D-056 and D-059. The owner first chose public, then switched.
+- **Alternatives considered:** One public repository; two repositories (public code, private content).
+
+### D-100 · Originals in the repository with large-file handling
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Originals in the repository using large-file handling**, with the tool chosen in Step 10. Resolves the content-model §8 open item.
+- **Alternatives considered:** Originals outside the repository.
+
+### D-101 · Version control starts; bootstrap commit
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Version control starts on Step 8 approval** (ending D-021's wait). <br>• **Bootstrap exception:** the first commit goes directly on `main`, and `develop` is created from it. <br>• After that, every change follows D-103. <br>• Doc headers keep short dated change notes.
+
+### D-102 · Retiring _handoff/
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **`_handoff/`** is included in the first commit. It's removed later on a `chore/retire_handoff` branch, using only `rm -rf _handoff`, merged with owner approval. Q-1 stays open until the owner's OK.
+
+### D-103 · Branch model: two permanent branches, two workflows
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Branch model:** two permanent branches (`main`, `develop`), **two workflows** (PCR and direct), and the merge-target rules in workflow.md §3.5. **Every change goes through a branch and review**, including the owner's own content changes.
+- **Why:** The owner's chosen workflow: a stable integration line, room for multi-task work, and review of every change.
+- **Alternatives considered:** Short branches straight off main; committing straight to main.
+
+### D-104 · Publishing and releasing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Publishing and releasing.** <br>• **Publish** = any approved change going live: a merge into `main`, once the automated checks pass. <br>• **Release** = a declared roadmap milestone going live (v1, a later group). It must also pass the release gate (D-109). <br>• Promoting `develop` to `main` needs automated checks plus owner approval, and the full gate **only** for a declared release. <br>• **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at milestone ends as approved baselines, and the first public publish is the v1 release.
+
+### D-105 · Staging from develop
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Staging:** `develop` builds a non-public staging site from published content only (never drafts, D-064). It's not indexed or linked. Hosting is chosen in Step 10.
+
+### D-106 · Commits and docs, with the shared-doc rule
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Commits and docs.** <br>• Commit message: a short imperative summary plus the reason, citing D- or FR/NFR IDs. <br>• Changes update their docs in the same change. <br>• **Shared docs** (`decisions.md`, `STATUS.md`, `requirements.md`, `CLAUDE.md`) are edited **only by the orchestrator on the PCR branch**, or on the direct branch itself. Task agents propose those edits in their hand-off instead.
+- **Alternatives considered:** Header change notes dropped in favour of Git history.
+
+### D-107 · Approval boundaries
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Approval boundaries.** The owner must explicitly approve: <br>• task → PCR merges <br>• PCR → `develop` merges <br>• direct branch → `develop` merges <br>• `develop` → `main` merges <br>• every hotfix merge, both into `main` and back into `develop` <br>• sync merges <br>• publishing and releasing <br>• deleting any branch, or rewriting history <br>• removing a worktree that has uncommitted changes <br>• creating a remote, pushing, or changing repository settings or visibility <br>The orchestrator may prepare changes, run checks, review diffs and **recommend** merges. It never merges without explicit authorisation.
+
+### D-108 · Definition of Done
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Definition of Done:** a core list plus extras by type of change, **plus a list for each level** (task, PCR, direct, promotion) (workflow.md §10)
+
+### D-109 · Release gate
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Release gate** (workflow.md §11), with releases declared explicitly by the owner
+
+### D-110 · v1 milestones M0–M5
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **v1 milestones M0–M5** (roadmap.md §1), delivered as PCRs or direct changes. Each milestone ends with a `develop` → `main` baseline merge and a roadmap review.
+
+### D-111 · Section build order in M3
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Section build order in M3:** <br>1. Workbench and project pages <br>2. Timeline <br>3. Home <br>4. Beyond Work <br>5. What's Next
+- **Alternatives considered:** Home first.
+
+### D-112 · Later release order
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Later release order:** <br>1. Polish & media <br>2. Interactive <br>3. Cinematic timeline <br>4. Later <br>Reviewed after launch.
+- **Alternatives considered:** Interactive first.
+
+### D-113 · Launch needs real content in every section
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Launch needs real content in every section**
+- **Alternatives considered:** Launching with empty sections hidden.
+
+### D-114 · When to use a PCR
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **When to use a PCR.** Use a PCR when a change needs **several tasks**, **parallel development**, **meaningful task dependencies**, or **its own integration boundary**. Otherwise use a direct `feature/` or `fix/` branch. The orchestrator proposes which, and the owner decides.
+
+### D-115 · Branch naming
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Branch naming.** <br>• `PCR-name_of_change` <br>• `feature/name_of_feature` <br>• `fix/name_of_issue` <br>• `hotfix/name_of_issue` <br>• `docs/name` and `chore/name` <br>Words are lowercase, joined with underscores, and the prefix is exact. New categories need owner approval. A task branch's parent PCR is recorded in the PCR record and the branch description.
+
+### D-116 · Worktrees for parallel subagents
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Worktrees for parallel subagents** (lifecycle in workflow.md §12). One task, one branch, **one worktree, one agent**. No two agents ever share a working directory. **Removing a worktree never deletes its branch.**
+
+### D-117 · Branch retention
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Branch retention.** **No branch is ever deleted automatically**: PCR, task, direct, hotfix or any other. Deletion happens only on the owner's explicit, branch-by-branch decision. Any remote "delete branch after merge" setting stays off (set up in M1).
+- **Why:** The owner may want to revisit completed work months later.
+
+### D-118 · The orchestrator's role and limits
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **The orchestrator's role and limits** (workflow.md §13)
+
+### D-119 · Task dependencies and shared files
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Task dependencies and shared files** are mapped before parallel work starts (workflow.md §13.2). Dependent tasks are never run in parallel.
+
+### D-120 · Same automated checks at every merge level
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Automated checks are the same at every merge level**; what differs is the human verification (workflow.md §10.2)
+- **Why:** The site is small, so the full suite is cheap, and nothing passes at task level only to fail on develop.
+
+### D-121 · Merge commits only; release tags
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Decision:** **Merges keep history:** merge commits only, with no squashing and no rebasing of shared branches. **Each release is tagged on `main`** (e.g. `v1.0`) as part of the approved release.
+- **Alternatives considered:** Squash merges.

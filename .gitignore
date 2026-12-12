@@ -1,0 +1,6 @@
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings (personal, not shared)
+.claude/settings.local.json

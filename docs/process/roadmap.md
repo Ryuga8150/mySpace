@@ -1,0 +1,55 @@
+# Roadmap
+
+> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-12
+>
+> **Change notes**
+> - 2026-12-11: Stub created in Step 0 (D-017).
+> - 2026-12-12: Filled in after Step 8 was approved (D-110 to D-114).
+
+The order of work from planning to v1 and beyond. Milestones are ordered by **dependency**, with exit
+conditions and **no dates**: the one-month timeline is an aspiration, not a deadline (D-014). How each
+change is made is in [workflow.md](workflow.md).
+
+## 1. v1 milestones (D-110)
+| # | Milestone | Delivered as | Exit condition |
+|---|---|---|---|
+| **M0** | Planning done | `docs/` direct branches | Steps 9 and 10 approved |
+| **M1** | Foundations | PCR | Remote repository with auto-delete off (D-117, see workflow.md §12) · large-file handling (tool from Step 10) · the contract defined · the pipeline goes from check to build to verify · guardrails run · an empty site reaches staging · baseline merged to `main` |
+| **M2** | Design system and frame | PCR | Tokens, components, placement, motion, tidy mode · frame, navigation, app state, data access · the five empty sections navigable on staging · checks pass · baseline merged to `main` |
+| **M3** | Sections | **One PCR per section**, in D-111 order | Every section and detail page built against sample fixtures · content-only check passes for every type · baseline merged to `main` |
+| **M4** | Real content | Direct `feature/` branches (the owner's content) | No temp markers · publishing checks pass · baseline merged to `main` |
+| **M5** | v1 launch | `develop` → `main` as the **declared v1 release** | Release gate passes · tagged · `main` served publicly for the first time |
+
+- Each milestone from M1 to M4 ends with a `develop` → `main` **baseline merge**, approved by the owner.
+  `main` isn't served publicly until M5 (D-104).
+- **Each milestone ends with a short roadmap review**: what changed, what's next, whether the order still
+  holds.
+
+## 2. Section build order in M3 (D-111)
+Risk first. The hard parts surface early, and Home is put together from finished pieces.
+
+| Order | PCR | Why here |
+|---|---|---|
+| 1 | Workbench and project pages | Exercises the registry, presenters, detail pages and build log |
+| 2 | Timeline | Mixed entry types and in-place case studies: the hardest navigation behaviour |
+| 3 | Home | Depends on the others for exhibits, teaser and hero sub-line |
+| 4 | Beyond Work | Trip cards and pages, receipts, torn map |
+| 5 | What's Next | Tickets and closure |
+
+## 3. Where content lands (D-113)
+- Real content is an owner task that **runs in parallel** from M1 on. It gates **only M4 and M5**.
+- Sections are built in M3 against **sample fixtures**, which are test data and never content.
+- **Launch needs real content in every section** (NFR-CONT-01, FR-GLB-01). Nothing temp ships.
+- The owner's checklist is in [../STATUS.md](../STATUS.md) under "Waiting on the owner".
+
+## 4. Later releases (D-112)
+Ordered by value, complexity and dependencies (D-014). This is reviewed after launch.
+
+| Order | Group (D-032) | Why here |
+|---|---|---|
+| 1 | **Polish & media** | Best value for effort: night mode is cheap on the existing tokens. Films wait on the video hosting choice. |
+| 2 | **Interactive** (dashboard and sign-in, live Guestbook and moderation) | Heavy. Content changes monthly or less, so it comes once the site has settled. |
+| 3 | **Cinematic timeline** | Needs enough history to fill it |
+| 4 | **Later** | Small extras |
+
+Each later release is **declared** by the owner and passes the release gate for its scope (D-109).

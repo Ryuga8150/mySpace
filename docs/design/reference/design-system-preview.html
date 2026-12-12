@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mySpace · design system preview (Step 6 reference)</title>
+<!-- Internal design reference only (D-081). The public site self-hosts its fonts (D-072). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+/* ---------- Layer 1: raw values (D-070) ---------- */
+:root{
+  --cream-100:#F4EFE4; --cream-50:#FBF8F1; --cream-75:#FAF7F0;
+  --charcoal-900:#26241F; --stone-600:#6B655A; --stone-500:#8C8371;
+  --brick-600:#B8362B; --slate-600:#3E5C8A; --pine-600:#2B7549;
+  --lemon-300:#F6DF6E; --sand-300:#D9D0BE; --sand-200:#E7E0D1;
+  --mustard-300:#E9C46A; --clay-300:#D9A38A; --sky-300:#9DBBD0; --sage-300:#B5CDA9; --lilac-300:#CDBFE6;
+  --night-950:#141312; --umber-800:#3A2E22; --ash-300:#D9D2C3;
+}
+/* ---------- Layer 2: roles (components use these only) ---------- */
+:root{
+  --paper:var(--cream-100); --card:var(--cream-50); --receipt:var(--cream-75);
+  --ink:var(--charcoal-900); --ink-muted:var(--stone-600);
+  --red-pen:var(--brick-600); --postmark:var(--slate-600); --status-shipped:var(--pine-600);
+  --highlighter:var(--lemon-300); --tape:rgba(232,196,104,.6);
+  --edge:var(--sand-300); --grid:var(--sand-200);
+  --control-border:var(--stone-500); --focus:var(--slate-600); --focus-on-dark:var(--cream-100);
+  --tab-home:var(--mustard-300); --tab-workbench:var(--clay-300); --tab-beyond:var(--sky-300);
+  --tab-timeline:var(--sage-300); --tab-next:var(--lilac-300);
+  --surface-film:var(--night-950); --surface-drawer:var(--umber-800); --surface-graveyard:var(--ash-300);
+  /* type */
+  --font-hand:'Caveat',cursive; --font-serif:'Instrument Serif',Georgia,serif;
+  --font-body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --t-12:12px; --t-14:14px; --t-16:16px; --t-20:20px; --t-24:24px; --t-34:34px; --t-48:48px;
+  /* spacing (D-073) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px;
+  /* motion (D-079) */
+  --fast:150ms; --base:250ms; --slow:700ms; --draw:900ms; --ease:cubic-bezier(.22,.61,.36,1);
+  --max-content:1120px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:var(--t-16)/1.55 var(--font-body);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .12 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,24px 24px,24px 24px}
+body.tidy{background-image:none}
+a{color:var(--postmark)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.on-dark :focus-visible,.on-dark:focus-visible{outline-color:var(--focus-on-dark)}
+.mono{font-family:var(--font-mono)} .serif{font-family:var(--font-serif);font-weight:400}
+.hw{font-family:var(--font-hand);font-size:var(--t-20);line-height:1.15}
+body.tidy .hw{font-family:var(--font-body);font-size:var(--t-16);line-height:1.5}
+.label{font-family:var(--font-mono);font-size:var(--t-12);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted)}
+.wrap{max-width:var(--max-content);margin:0 auto;padding:0 var(--s-5)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Sheet chrome ---------- */
+.bar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--edge)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;padding-top:var(--s-3);padding-bottom:var(--s-3)}
+.bar h1{font:var(--t-24)/1.1 var(--font-serif);margin:0 auto 0 0}
+.ctl{font:var(--t-12)/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);background:var(--card);
+  border:1px solid var(--control-border);border-radius:4px;padding:var(--s-2) var(--s-3);cursor:pointer;min-height:36px}
+.ctl[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+select.ctl{padding-right:var(--s-2)}
+.sheet-sec{padding:var(--s-7) 0;border-bottom:1px dashed var(--edge)}
+.sheet-sec h2{font:var(--t-34)/1.1 var(--font-serif);margin:0 0 var(--s-2)}
+.sheet-sec > .wrap > p.lead{max-width:70ch;color:var(--ink-muted);margin:0 0 var(--s-5)}
+.note{border-left:3px solid var(--red-pen);background:var(--card);padding:var(--s-3) var(--s-4);margin:var(--s-4) 0;max-width:80ch}
+
+/* swatches */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s-3)}
+.sw{background:var(--card);border:1px solid var(--edge);border-radius:4px;overflow:hidden}
+.sw i{display:block;height:56px;border-bottom:1px solid var(--edge)}
+.sw div{padding:var(--s-2) var(--s-3)}
+.sw b{display:block;font:500 var(--t-14)/1.3 var(--font-mono)} .sw span{font:var(--t-12)/1.3 var(--font-mono);color:var(--ink-muted)}
+table.ct{border-collapse:collapse;width:100%;font-size:var(--t-14);background:var(--card)}
+table.ct th,table.ct td{border:1px solid var(--edge);padding:var(--s-2) var(--s-3);text-align:left;vertical-align:middle}
+table.ct th{font:var(--t-12)/1.2 var(--font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted)}
+.chipdemo{display:inline-block;padding:2px 8px;border-radius:3px;font-weight:600}
+.pass{color:var(--status-shipped);font-weight:700} .fail{color:var(--red-pen);font-weight:700}
+.ctwrap{overflow-x:auto}
+
+/* type + spacing */
+.typerow{display:grid;grid-template-columns:150px 1fr;gap:var(--s-4);align-items:baseline;padding:var(--s-3) 0;border-bottom:1px solid var(--edge)}
+.spacerow{display:flex;align-items:center;gap:var(--s-4);margin:var(--s-2) 0}
+.spacerow i{display:block;height:16px;background:var(--postmark);opacity:.7}
+
+/* ---------- Record components ---------- */
+.card{background:var(--card);border:1px solid var(--edge);padding:var(--s-4);position:relative;border-radius:2px}
+.status{display:inline-flex;align-items:center;gap:6px;font:600 var(--t-12)/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;
+  border:1.5px solid currentColor;border-radius:4px;padding:4px 8px}
+.status.final{color:var(--status-shipped)} .status.rough{color:var(--red-pen)} .status.open{color:var(--postmark)} .status.fav{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;font:var(--t-12)/1 var(--font-mono);color:var(--ink);background:var(--card);
+  border:1px solid var(--ink);border-radius:2px 12px 12px 2px;padding:6px 10px;text-decoration:none;margin:0 6px 6px 0}
+a.chip:hover{border-color:var(--red-pen);color:var(--red-pen)}
+.receipt{background:var(--receipt);border:1px solid var(--edge);padding:var(--s-4);font-family:var(--font-mono);font-size:var(--t-14);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),95% 100%,90% calc(100% - 6px),85% 100%,80% calc(100% - 6px),75% 100%,70% calc(100% - 6px),65% 100%,60% calc(100% - 6px),55% 100%,50% calc(100% - 6px),45% 100%,40% calc(100% - 6px),35% 100%,30% calc(100% - 6px),25% 100%,20% calc(100% - 6px),15% 100%,10% calc(100% - 6px),5% 100%,0 calc(100% - 6px))}
+.receipt hr{border:0;border-top:1px dashed var(--ink-muted);margin:var(--s-2) 0}
+.ticket{background:var(--receipt);border:1px solid var(--edge);display:grid;grid-template-columns:1fr 72px}
+.ticket > div{padding:var(--s-3) var(--s-4)} .ticket > div + div{border-left:1.5px dashed var(--control-border);display:grid;place-items:center;font-family:var(--font-mono);font-size:var(--t-24)}
+.photo{aspect-ratio:4/3;background:repeating-linear-gradient(45deg,#E9E2D2 0 10px,#EFE9DC 10px 20px);border:1px solid var(--edge);display:grid;place-items:center;
+  font:var(--t-12)/1.3 var(--font-mono);color:var(--ink-muted);text-align:center}
+.aside{color:var(--red-pen)}
+.hl{font-weight:700}
+.hl-mark{background:linear-gradient(transparent 55%,var(--highlighter) 55%);padding:0 2px}
+body.tidy .hl-mark{background:none}
+.trow{display:grid;grid-template-columns:120px 1fr;gap:var(--s-4);padding:var(--s-3) 0;border-top:1px solid var(--edge)}
+.trow .tc{font:var(--t-12)/1.4 var(--font-mono);color:var(--ink-muted);text-transform:uppercase}
+.expander{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--base) var(--ease)}
+.expander > div{overflow:hidden}
+.expander.open{grid-template-rows:1fr}
+.linkbtn{font:var(--t-12)/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;background:none;border:1px solid var(--control-border);
+  border-radius:4px;padding:6px 10px;color:var(--ink);cursor:pointer;margin-top:var(--s-2)}
+.film{background:var(--surface-film);color:#EEE7D8;padding:var(--s-3)}
+.film .label{color:#A39C8E}
+.drawer{background:var(--surface-drawer);color:#C9B89C;padding:var(--s-4);border-radius:4px}
+.drawer button{background:transparent;color:#F4EFE4;border:1px solid #C9B89C;border-radius:4px;padding:6px 10px;font:var(--t-12)/1 var(--font-mono);cursor:pointer}
+.footer{display:flex;flex-wrap:wrap;gap:var(--s-4);align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:var(--s-4);margin-top:var(--s-6)}
+
+/* tabs */
+.tabs{display:flex;gap:3px;flex-wrap:wrap;border-bottom:1px solid var(--edge);padding:0 var(--s-2)}
+.tab{font:var(--t-12)/1 var(--font-mono);text-transform:lowercase;padding:8px 12px 7px;border-radius:6px 6px 0 0;border:0;cursor:pointer;color:var(--ink)}
+.tab[aria-selected="true"]{padding-bottom:11px;margin-top:-3px;font-weight:700}
+/* D-084: fade only the background, label stays full ink */
+.tab.inactive-proposed[aria-selected="false"]{background:color-mix(in srgb,var(--tabc) 60%,var(--paper))}
+.tab.inactive-proposed[aria-selected="true"]{background:var(--tabc)}
+/* prototype treatment (fails AA, shown for comparison only) */
+.tab.inactive-prototype{background:var(--tabc)} .tab.inactive-prototype[aria-selected="false"]{opacity:.6}
+
+/* ---------- Scraps (decoration: aria-hidden, removed in tidy mode) ---------- */
+.scrap{position:absolute;pointer-events:none;z-index:2}
+body.tidy .scrap{display:none!important}
+.s-tape{width:84px;height:22px;background:var(--tape);box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.s-staple{width:22px;height:6px;border:2px solid var(--ink-muted);border-bottom:0;border-radius:2px 2px 0 0}
+.s-postmark{width:62px;height:62px;border:2px solid var(--postmark);border-radius:50%;color:var(--postmark);display:grid;place-items:center;
+  font:600 10px/1.1 var(--font-mono);text-align:center;opacity:.85}
+.s-sticky{width:110px;height:70px;background:var(--highlighter);opacity:.55;z-index:0}
+.s-doodle{width:40px;height:40px}
+.s-film{left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,var(--surface-film) 0 8px,transparent 8px 14px);opacity:.5}
+.s-circle{overflow:visible}
+.s-circle path{fill:none;stroke:var(--red-pen);stroke-width:2.2;stroke-linecap:round}
+.s-underline path,.s-arrow path{fill:none;stroke:var(--red-pen);stroke-width:2;stroke-linecap:round}
+.s-frame{border:2px solid var(--red-pen);border-radius:50% 48% 52% 46%/48% 52% 46% 50%;inset:-8px}
+/* rotation of record items comes from the placement calculation; tidy removes it */
+.placed{transition:transform var(--slow) var(--ease),opacity var(--slow) var(--ease)}
+body.tidy .placed{transform:none!important}
+.scrap.pre{opacity:0;transform:translateY(-14px) rotate(var(--r0,0deg))!important}
+.draw path{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.draw.go path{transition:stroke-dashoffset var(--draw) var(--ease);stroke-dashoffset:0}
+.draw.done path{stroke-dashoffset:0}
+.pagefade{animation:fade var(--fast) var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+/* Reduced motion: simulated toggle and the real setting */
+body.rm *,body.rm *::before{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+
+/* ---------- Sample page: two layouts, one 768 px breakpoint (D-074) ---------- */
+.sample{padding:var(--s-5) 0}
+.sample .grid{display:grid;gap:var(--s-5);grid-template-columns:1fr}
+.sample .hero h3{font:var(--t-34)/1.05 var(--font-serif);margin:var(--s-2) 0}
+.sample .stack{display:grid;gap:var(--s-5)}
+.bp-badge{font:var(--t-12)/1 var(--font-mono);background:var(--ink);color:var(--card);padding:4px 8px;border-radius:3px;display:inline-block}
+.bp-badge::after{content:"mobile journal · below 768 px"}
+@media (min-width:768px){
+  .sample .grid{grid-template-columns:repeat(12,1fr)}
+  .sample .hero{grid-column:span 7} .sample .side{grid-column:span 5}
+  .sample .full{grid-column:1/-1}
+  .sample .half{grid-column:span 6}
+  .sample .hero h3{font-size:var(--t-48)}
+  .bp-badge::after{content:"desktop · 768 px and up"}
+}
+
+/* responsive switcher */
+.widths{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-4)}
+.framebox{background:#E8E2D4;border:1px solid var(--edge);padding:var(--s-3);overflow:hidden}
+.framebox .scaler{transform-origin:0 0}
+.framebox iframe{border:0;outline:1px solid var(--control-border);background:var(--paper);display:block;height:1500px}
+.framecap{font:var(--t-12)/1.4 var(--font-mono);color:var(--ink-muted);margin-bottom:var(--s-2)}
+
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s-6)}
+.levels h4{font:var(--t-12)/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 var(--s-4);color:var(--ink-muted)}
+.scrapcat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s-4)}
+.scrapcat .cell{background:var(--card);border:1px solid var(--edge);height:120px;position:relative}
+.scrapcat .cell span{position:absolute;bottom:6px;left:8px;font:var(--t-12)/1 var(--font-mono);color:var(--ink-muted)}
+.split{display:grid;gap:var(--s-5);grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+
+<!-- ======================= SHEET (hidden inside frames) ======================= -->
+<header class="bar" id="bar">
+  <div class="wrap">
+    <h1>Design system preview</h1>
+    <button class="ctl" id="tidyBtn" aria-pressed="false">Tidy mode</button>
+    <button class="ctl" id="rmBtn" aria-pressed="false">Reduced motion</button>
+    <button class="ctl" id="replayBtn">Reset replay (new tab)</button>
+  </div>
+</header>
+
+<main id="main">
+<section class="sheet-sec" id="intro"><div class="wrap">
+  <p class="label">mySpace · Step 6 · internal design reference (D-081), not implementation</p>
+  <h2>Field Notes &amp; Footage, as a system</h2>
+  <p class="lead">Companion to <code>docs/design/design-system.md</code>. Sample content uses only real, non-temp facts from the content inventory. Photo slots are empty frames, not photos. Text marked "sample" is placeholder wording, not the owner's copy. Try the controls above: tidy mode, reduced motion, and resetting the once-per-tab replay.</p>
+</div></section>
+
+<section class="sheet-sec" id="tokens"><div class="wrap">
+  <h2>1 · Colour roles</h2>
+  <p class="lead">Two layers: raw values feed roles, and components use roles only (D-070). Day theme. Values marked "new" or "adjusted" come from D-071.</p>
+  <div class="swatches" id="swatches"></div>
+  <h3 class="serif" style="font-size:var(--t-24);margin:var(--s-6) 0 var(--s-3)">Contrast: actual pairs, computed live</h3>
+  <p class="lead">This table recalculates from the colour values in this page using the WCAG 2.x formula, so it checks itself.</p>
+  <div class="ctwrap"><table class="ct" id="ctable"><thead><tr><th>Pair</th><th>Sample</th><th>Ratio</th><th>Needs</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="sheet-sec" id="focus"><div class="wrap">
+  <h2>2 · Controls, focus and tabs</h2>
+  <p class="lead">Press Tab to move through these. Light surfaces use the postmark-blue outline; dark surfaces use the paper outline (D-071). Interactive boundaries use <code>control-border</code>.</p>
+  <div class="split">
+    <div class="card"><p class="label">On card</p><button class="linkbtn">A control</button> <a class="chip" href="#focus">github</a> <a class="chip" href="#focus">linkedin</a></div>
+    <div class="film on-dark"><p class="label">On film</p><button class="linkbtn" style="color:#EEE7D8;border-color:#A39C8E">Play reel</button></div>
+    <div class="drawer on-dark"><p class="label" style="color:#C9B89C">On the drawer</p><button>Open the drawer</button></div>
+  </div>
+  <h3 class="serif" style="font-size:var(--t-24);margin:var(--s-6) 0 var(--s-3)">Inactive tabs (D-084)</h3>
+  <div class="split">
+    <div><p class="label">Prototype, not allowed: whole tab at 60% opacity (label fails AA, 2.7–3.2:1)</p><div class="tabs" data-tabset="prototype"></div></div>
+    <div><p class="label">Confirmed (D-084): fade only the background (label 9.3–10.8:1)</p><div class="tabs" data-tabset="proposed"></div></div>
+  </div>
+</div></section>
+
+<section class="sheet-sec" id="type"><div class="wrap">
+  <h2>3 · Type and spacing</h2>
+  <p class="lead">Four roles (D-072). Body is at least 16 px, labels at least 12 px, and meaningful handwriting at least 20 px. In tidy mode, handwriting switches to the body font.</p>
+  <div class="typerow"><span class="label">48 · editorial</span><span class="serif" style="font-size:48px;line-height:1.05">Paras Rawat</span></div>
+  <div class="typerow"><span class="label">34 · editorial</span><span class="serif" style="font-size:34px;line-height:1.1">Software Developer at ION</span></div>
+  <div class="typerow"><span class="label">24 · editorial</span><span class="serif" style="font-size:24px">Workbench</span></div>
+  <div class="typerow"><span class="label">20 · handwriting</span><span class="hw aside">Sample aside: the owner's own words go here.</span></div>
+  <div class="typerow"><span class="label">16 · body</span><span>Mainly Angular, now also Spring and ActiveMQ.</span></div>
+  <div class="typerow"><span class="label">14 · body / mono</span><span class="mono" style="font-size:14px">Mar–May 2024 · Next.js · TypeScript</span></div>
+  <div class="typerow"><span class="label">12 · label</span><span class="label">Final cut · built while learning</span></div>
+  <h3 class="serif" style="font-size:var(--t-24);margin:var(--s-6) 0 var(--s-3)">Spacing scale (D-073)</h3>
+  <div id="spacing"></div>
+</div></section>
+
+<section class="sheet-sec" id="scraps"><div class="wrap">
+  <h2>4 · Scrap pieces</h2>
+  <p class="lead">Decoration: hidden from screen readers and removed in tidy mode. Red-pen <b>marks</b> are scraps; red-pen <b>asides</b> are content (D-076).</p>
+  <div class="scrapcat" id="scrapcat"></div>
+</div></section>
+
+<section class="sheet-sec" id="levels"><div class="wrap">
+  <h2>5 · Mess levels</h2>
+  <p class="lead">The same entry in the same context at each level (D-075, D-083). Level 0 is tidy mode. Placement is calculated from the entry ID plus context, so reloading gives the same result.</p>
+  <div class="levels" id="levelgrid"></div>
+</div></section>
+
+<section class="sheet-sec" id="motion"><div class="wrap">
+  <h2>6 · Motion</h2>
+  <p class="lead">Settling (700 ms) and the self-drawing circle (900 ms) play once per section per browser tab, including across refresh. Expanding an entry takes 250 ms; page navigation fades in 150 ms. With reduced motion, everything appears in its final state (D-079).</p>
+  <div class="split">
+    <div class="card" id="circleDemo" data-id="exhibit-a-ion" data-ctx="home/exhibit">
+      <p class="label">Exhibit A · circle draws once per tab</p>
+      <p>Software Developer at ION since Jan 2025, building <span class="hl" id="keyResult" style="position:relative;display:inline-block">data-heavy Angular screens</span>.</p>
+    </div>
+    <div class="card">
+      <p class="label">Entry expansion · 250 ms</p>
+      <p><b>Salesqueen Software Solutions</b>, PHP Developer intern, May 2024.</p>
+      <button class="linkbtn" aria-expanded="false" aria-controls="sq" id="sqBtn">Details</button>
+      <div class="expander" id="sq"><div><p style="margin:var(--s-3) 0 0">Built client modules, handled live server operations, and made a reusable fix for DataTables Excel exports. PHP, CodeIgniter, jQuery, AJAX.</p></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sheet-sec" id="widths"><div class="wrap">
+  <h2>7 · Sample page at different widths</h2>
+  <p class="lead">768 px is a width breakpoint, not a device type (D-074). Each frame below renders the same sample page at a real width. On mobile, mess drops one level but never below 1.</p>
+  <div class="widths" id="widthBtns"></div>
+  <div class="framebox"><div class="framecap" id="framecap"></div><div class="scaler" id="scaler"><iframe id="frame" title="Sample page at the selected width"></iframe></div></div>
+</div></section>
+</main>
+
+<!-- ======================= SAMPLE PAGE (rendered alone inside frames) ======================= -->
+<template id="sampleTpl">
+<div class="sample"><div class="wrap">
+  <p><span class="bp-badge"></span></p>
+  <nav class="tabs" data-tabset="sample" aria-label="Sections"></nav>
+  <div id="samplePage">
+  <div class="grid" style="margin-top:var(--s-5)">
+    <div class="hero">
+      <p class="label">Home · mess level 1</p>
+      <h3>Paras Rawat</h3>
+      <p>Software Developer at <b>ION</b>, Noida.</p>
+      <p><a class="chip" href="https://github.com/Ryuga8150">github</a><a class="chip" href="https://www.linkedin.com/in/paras-rawat-baa527291">linkedin</a><a class="chip" href="#">résumé (link pending)</a></p>
+      <p class="hw aside">Sample aside: an owner's margin note sits here as content.</p>
+    </div>
+    <div class="side">
+      <div class="card placed" data-id="exhibit-a-ion" data-ctx="home/exhibit" data-scraps="tape,underline">
+        <p class="label">Exhibit A</p>
+        <p style="margin:0">Angular at ION: <span class="hl-mark hl">data-heavy screens</span>.</p>
+        <p style="margin:var(--s-2) 0 0"><span class="status open">In progress</span></p>
+      </div>
+    </div>
+    <div class="half">
+      <div class="card placed" data-id="plura" data-ctx="home/project" data-scraps="staple,doodle,sticky">
+        <p class="label">Project · Mar–May 2024</p>
+        <h4 class="serif" style="font-size:var(--t-24);margin:var(--s-1) 0">Plura</h4>
+        <p style="margin:0 0 var(--s-2)">Multi-vendor B2B2B SaaS with role-based access and a drag-and-drop website and funnel builder.</p>
+        <span class="status final">Final cut</span> <span class="label">built while learning</span>
+      </div>
+    </div>
+    <div class="half">
+      <div class="card placed" data-id="this-website" data-ctx="home/project" data-scraps="tape,arrow,doodle">
+        <p class="label">Project · now</p>
+        <h4 class="serif" style="font-size:var(--t-24);margin:var(--s-1) 0">This website</h4>
+        <p style="margin:0 0 var(--s-2)">The scrapbook you're looking at.</p>
+        <span class="status rough">Rough cut</span>
+      </div>
+    </div>
+    <div class="half">
+      <div class="card placed" data-id="trip-pisa" data-ctx="home/trip" data-scraps="postmark,tape,frame">
+        <div class="photo">photo slot · 4:3<br>(reserved before load)</div>
+        <p class="label" style="margin-top:var(--s-2)">Pisa, Italy · 2025 · work trip</p>
+        <p style="margin:0">Boarding pass DEL → PSA.</p>
+      </div>
+    </div>
+    <div class="half">
+      <div class="ticket placed" data-id="quest-02" data-ctx="home/ticket" data-scraps="sticky,staple">
+        <div><p class="label">Main quest #02</p><p style="margin:var(--s-1) 0">Grow into full-stack</p><span class="status open">In progress</span></div>
+        <div aria-hidden="true">#02</div>
+      </div>
+    </div>
+    <div class="half">
+      <div class="receipt placed" data-id="toolbox" data-ctx="home/receipt" data-scraps="tape">
+        <p class="label" style="margin-top:0">Toolbox · receipt</p>
+        <div>Angular · TypeScript · JavaScript</div><div>React · Redux · Next.js</div><div>Spring · ActiveMQ · Node</div>
+        <hr><div>C++ · PHP · PostgreSQL · MongoDB</div>
+      </div>
+    </div>
+    <div class="half">
+      <div class="card">
+        <p class="label">Timeline rows</p>
+        <div class="trow"><span class="tc">Jan 2025 →</span><span><b>ION</b> · Software Developer</span></div>
+        <div class="trow"><span class="tc">May 2024</span><span><b>Salesqueen</b> · PHP Developer intern</span></div>
+        <div class="trow"><span class="tc">→ 2025</span><span><b>B.Tech (IT)</b>, MSIT Delhi · CGPA 9.05</span></div>
+      </div>
+    </div>
+    <div class="full footer">
+      <span class="label">Paras Rawat · Noida</span>
+      <span class="mono" style="font-size:var(--t-14)" id="clock">--:--:-- IST</span>
+    </div>
+  </div>
+  </div>
+</div></div>
+</template>
+
+<script>
+(function(){
+/* Capture the untouched page before any script changes it, for the width frames (srcdoc). */
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const FR=window.__FRAME||null;
+const FRAME=!!FR;
+/* Storage can be unavailable (e.g. static previews); fall back to memory. */
+const mem={};
+const store={get:k=>{try{return sessionStorage.getItem(k);}catch(e){return mem[k]||null;}},
+  set:(k,v)=>{try{sessionStorage.setItem(k,v);}catch(e){mem[k]=v;}},
+  clear:()=>{try{sessionStorage.clear();}catch(e){} for(const k in mem)delete mem[k];}};
+const body=document.body, root=getComputedStyle(document.documentElement);
+const v=n=>root.getPropertyValue(n).trim();
+
+/* ---------- state ---------- */
+function setTidy(on){body.classList.toggle('tidy',on);const b=document.getElementById('tidyBtn');if(b)b.setAttribute('aria-pressed',on);applyPlacement();}
+function setRM(on){body.classList.toggle('rm',on);const b=document.getElementById('rmBtn');if(b)b.setAttribute('aria-pressed',on);}
+const rmReal=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>rmReal||body.classList.contains('rm');
+
+/* ---------- deterministic placement (D-066, D-083) ---------- */
+function hash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){return()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+const LEVEL={1:{count:1,rot:1.2,off:4,overlap:false},2:{count:2,rot:2.4,off:8,overlap:false},3:{count:3,rot:4,off:14,overlap:true}};
+function effectiveLevel(base){if(body.classList.contains('tidy'))return 0;const mobile=innerWidth<768;return mobile?Math.max(1,base-1):base;}
+
+const SCRAP={
+ tape:(r)=>`<div class="scrap s-tape" style="top:-11px;left:${20+r()*50}%;transform:rotate(${-8+r()*16}deg)"></div>`,
+ staple:(r)=>`<div class="scrap s-staple" style="top:-3px;left:${12+r()*20}px;transform:rotate(${-10+r()*20}deg)"></div>`,
+ postmark:(r)=>`<div class="scrap s-postmark" style="top:${-14+r()*10}px;right:${-10+r()*12}px;transform:rotate(${-15+r()*30}deg)">PISA<br>2025</div>`,
+ sticky:(r)=>`<div class="scrap s-sticky" style="bottom:${-12+r()*8}px;right:${-10+r()*12}px;transform:rotate(${-6+r()*12}deg)"></div>`,
+ doodle:(r)=>`<svg class="scrap s-doodle" viewBox="0 0 40 40" style="bottom:${4+r()*10}px;right:${6+r()*16}px"><path d="M6 30c6-14 12-18 16-6s10 6 12-8" fill="none" stroke="#6B655A" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+ underline:(r)=>`<svg class="scrap s-underline" viewBox="0 0 120 10" preserveAspectRatio="none" style="left:${12+r()*8}px;bottom:${8+r()*6}px;width:60%;height:10px"><path d="M2 6c30-4 70-4 116 0"/></svg>`,
+ arrow:(r)=>`<svg class="scrap s-arrow" viewBox="0 0 60 30" style="right:${8+r()*10}px;top:${10+r()*10}px;width:60px;height:30px"><path d="M4 24c14-2 30-8 46-18M50 6l-10 1M50 6l-4 9"/></svg>`,
+ frame:(r)=>`<div class="scrap s-frame" style="transform:rotate(${-2+r()*4}deg)"></div>`,
+};
+function placeOne(el){
+  el.querySelectorAll(':scope > .scrap').forEach(s=>s.remove());
+  const base=+(el.closest('[data-level]')?.dataset.level ?? 1);
+  const lvl=el.dataset.fixedLevel!==undefined?+el.dataset.fixedLevel:effectiveLevel(base);
+  const r=rng(hash(el.dataset.id+'|'+el.dataset.ctx));
+  const rot=(r()*2-1), dx=(r()*2-1), dy=(r()*2-1);
+  if(lvl===0){el.style.transform='none';return;}
+  const L=LEVEL[lvl];
+  el.style.transform=`translate(${(dx*L.off).toFixed(1)}px,${(dy*L.off/2).toFixed(1)}px) rotate(${(rot*L.rot).toFixed(2)}deg)`;
+  if(L.overlap) el.style.marginTop=`-${Math.round(4+r()*8)}px`; else el.style.marginTop='';
+  const kinds=(el.dataset.scraps||'').split(',').filter(Boolean).slice(0,L.count);
+  kinds.forEach(k=>{const tmp=document.createElement('div');tmp.innerHTML=SCRAP[k](r);const s=tmp.firstElementChild;s.setAttribute('aria-hidden','true');el.appendChild(s);});
+}
+function applyPlacement(){document.querySelectorAll('[data-scraps]').forEach(placeOne);settle();}
+
+/* ---------- settle once per section per tab (D-079) ---------- */
+const ctxKey=FRAME?('frame-'+FR.w):'sheet';
+function settle(){
+  const key='settled:'+ctxKey+':home';
+  if(store.get(key)||reduced()||body.classList.contains('tidy'))return;
+  const scraps=[...document.querySelectorAll('.sample .scrap')];
+  scraps.forEach(s=>s.classList.add('pre'));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    scraps.forEach((s,i)=>{s.style.transition=`opacity var(--slow) var(--ease) ${i*60}ms, transform var(--slow) var(--ease) ${i*60}ms`;s.classList.remove('pre');});
+    store.set(key,'1');
+  }));
+}
+
+/* ---------- tabs ---------- */
+const TABS=[['home','tab-home'],['workbench','tab-workbench'],['beyond work','tab-beyond'],['timeline','tab-timeline'],["what's next",'tab-next']];
+function buildTabs(el,mode){
+  el.setAttribute('role','tablist');
+  el.innerHTML=TABS.map(([l,t],i)=>`<button role="tab" class="tab inactive-${mode}" style="--tabc:var(--${t})" aria-selected="${i===0}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;el.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+    if(mode==='proposed'&&el.dataset.tabset==='sample'){const p=document.getElementById('samplePage');if(!reduced()){p.classList.remove('pagefade');void p.offsetWidth;p.classList.add('pagefade');}}});
+}
+
+/* ---------- clock ---------- */
+function tick(){const c=document.getElementById('clock');if(!c)return;const t=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour12:false});c.textContent=t+' IST';}
+
+if(FRAME){
+  /* frame mode: render only the sample page */
+  document.getElementById('bar').remove();document.getElementById('main').remove();
+  document.querySelector('.sr-only').remove();
+  const m=document.createElement('main');m.dataset.level='1';m.appendChild(document.getElementById('sampleTpl').content.cloneNode(true));body.appendChild(m);
+  buildTabs(m.querySelector('[data-tabset=sample]'),'proposed');
+  if(FR.tidy)body.classList.add('tidy');
+  if(FR.rm)body.classList.add('rm');
+  applyPlacement();tick();setInterval(tick,1000);
+  return;
+}
+
+/* ---------- sheet: swatches ---------- */
+const ROLES=[['paper',''],['card',''],['receipt',''],['ink',''],['ink-muted','replaces #7A756A, #8A8478'],['red-pen',''],['postmark',''],
+ ['status-shipped','adjusted from #2E7D4F'],['highlighter','behind ink only'],['edge','decoration only'],['grid','decoration only'],
+ ['control-border','new'],['focus','new · light surfaces'],['focus-on-dark','new · dark surfaces'],
+ ['tab-home',''],['tab-workbench',''],['tab-beyond',''],['tab-timeline',''],['tab-next',''],['surface-film',''],['surface-drawer',''],['surface-graveyard','']];
+const res=n=>{const d=document.createElement('i');d.style.background=`var(--${n})`;document.body.appendChild(d);const c=getComputedStyle(d).backgroundColor;d.remove();return c;};
+const toHex=c=>{const m=c.match(/\d+(\.\d+)?/g).map(Number);return '#'+m.slice(0,3).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();};
+document.getElementById('swatches').innerHTML=ROLES.map(([n,note])=>`<div class="sw"><i style="background:var(--${n})"></i><div><b>${n}</b><span>${toHex(res(n))}${note?' · '+note:''}</span></div></div>`).join('');
+
+/* ---------- sheet: live contrast table ---------- */
+function lum(hex){const h=hex.replace('#','');const c=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+function ratio(a,b){const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);}
+function mix(a,b,t){const A=a.replace('#',''),B=b.replace('#','');return '#'+[0,2,4].map(i=>Math.round(t*parseInt(A.substr(i,2),16)+(1-t)*parseInt(B.substr(i,2),16)).toString(16).padStart(2,'0')).join('').toUpperCase();}
+const H=n=>toHex(res(n));
+const P=H('paper'),C=H('card'),R=H('receipt');
+const rows=[];
+const add=(label,fg,bg,need,note)=>rows.push({label,fg,bg,need,note});
+[['ink','ink'],['ink-muted','ink-muted'],['red-pen','red-pen'],['postmark','postmark'],['status-shipped','status-shipped']].forEach(([l,r])=>{
+  add(`${l} text on paper`,H(r),P,4.5);add(`${l} text on card`,H(r),C,4.5);add(`${l} text on receipt`,H(r),R,4.5);});
+add('ink on highlighter',H('ink'),H('highlighter'),4.5);
+TABS.forEach(([l,t])=>add(`label on ${l} tab (active)`,H('ink'),H(t),4.5));
+TABS.forEach(([l,t])=>add(`label on ${l} tab (inactive, D-084)`,H('ink'),mix(H(t),P,.6),4.5));
+TABS.forEach(([l,t])=>add(`label on ${l} tab (inactive, prototype 60% opacity)`,mix(H('ink'),P,.6),mix(H(t),P,.6),4.5,'not allowed (D-084)'));
+add('muted label on film','#A39C8E',H('surface-film'),4.5);add('light text on film','#EEE7D8',H('surface-film'),4.5);
+add('label on drawer','#C9B89C',H('surface-drawer'),4.5);add('text on graveyard card','#4A453C',H('surface-graveyard'),4.5);
+add('epitaph handwriting on graveyard card','#7A2A20',H('surface-graveyard'),4.5);
+add('red-pen aside on paper (≥ 20 px)',H('red-pen'),P,4.5);add('chip text and border on card',H('ink'),C,4.5);add('chip hover on card',H('red-pen'),C,4.5);
+add('red text on highlighter',H('red-pen'),H('highlighter'),4.5,'not allowed (D-071)');
+add('control-border vs paper',H('control-border'),P,3);add('control-border vs card',H('control-border'),C,3);
+[['paper',P],['card',C],['receipt',R],['highlighter',H('highlighter')],...TABS.map(([l,t])=>[l+' tab',H(t)]),['graveyard card',H('surface-graveyard')]].forEach(([l,b])=>add(`focus vs ${l}`,H('focus'),b,3));
+[['film','surface-film'],['drawer','surface-drawer']].forEach(([l,s])=>{add(`focus vs ${l}`,H('focus'),H(s),3,'not allowed (D-071)');add(`focus-on-dark vs ${l}`,H('focus-on-dark'),H(s),3);});
+document.querySelector('#ctable tbody').innerHTML=rows.map(r=>{const x=ratio(r.fg,r.bg),ok=x>=r.need;
+  return `<tr><td>${r.label}${r.note?` <span class="label">(${r.note})</span>`:''}</td><td><span class="chipdemo" style="color:${r.fg};background:${r.bg};border:2px solid ${r.need===3?r.fg:'transparent'}">Aa ${r.fg}</span> <span class="mono" style="font-size:12px">on ${r.bg}</span></td><td class="mono">${x.toFixed(1)}:1</td><td class="mono">${r.need}:1</td><td class="${ok?'pass':'fail'}">${ok?'Pass':'Fail'}</td></tr>`;}).join('');
+
+/* ---------- sheet: spacing, tabs, scraps, levels ---------- */
+document.getElementById('spacing').innerHTML=[4,8,12,16,24,32,48,64,96].map((s,i)=>`<div class="spacerow"><span class="label" style="width:70px">s-${i+1}</span><i style="width:${s}px"></i><span class="mono" style="font-size:12px">${s}px</span></div>`).join('');
+document.querySelectorAll('[data-tabset=prototype]').forEach(e=>buildTabs(e,'prototype'));
+document.querySelectorAll('[data-tabset=proposed]').forEach(e=>buildTabs(e,'proposed'));
+const cat=[['tape','tape (rough cut)'],['staple','staple (final cut)'],['postmark','postmark (place, date)'],['sticky','sticky-note backing'],['underline','red-pen mark: underline'],['arrow','red-pen mark: arrow'],['frame','circled frame (favourite)'],['doodle','doodle']];
+document.getElementById('scrapcat').innerHTML=cat.map(([k,l])=>`<div class="cell"><span>${l}</span></div>`).join('');
+document.querySelectorAll('#scrapcat .cell').forEach((c,i)=>{const r=rng(hash('cat'+i));const t=document.createElement('div');t.innerHTML=SCRAP[cat[i][0]](r);const s=t.firstElementChild;s.setAttribute('aria-hidden','true');
+  if(cat[i][0]==='frame'){s.style.inset='30px 30px 40px 30px';} if(cat[i][0]==='tape'){s.style.top='40px';} if(cat[i][0]==='staple'){s.style.top='50px';s.style.left='60px';}
+  c.appendChild(s);});
+const lg=document.getElementById('levelgrid');
+lg.innerHTML=[0,1,2,3].map(l=>`<div><h4>Level ${l}${l===0?' · tidy':''}</h4><div class="card placed" data-fixed-level="${l}" data-id="trip-pisa" data-ctx="beyond/trip" data-scraps="postmark,tape,frame"><div class="photo">photo slot · 4:3</div><p class="label" style="margin-top:8px">Pisa, Italy · 2025</p><p style="margin:0">Work trip. Boarding pass DEL → PSA.</p></div></div>`).join('');
+
+/* ---------- motion demos ---------- */
+function circle(){
+  const host=document.getElementById('keyResult');host.querySelector('svg')?.remove();
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','scrap s-circle draw');
+  svg.setAttribute('viewBox','0 0 200 60');svg.setAttribute('preserveAspectRatio','none');
+  Object.assign(svg.style,{left:'-10px',top:'-8px',width:'calc(100% + 20px)',height:'calc(100% + 16px)'});
+  svg.innerHTML='<path d="M30 8C80-2 170 2 192 22c14 16-30 34-100 34C30 56 2 44 6 28 10 14 40 6 70 6"/>';
+  host.appendChild(svg);const p=svg.querySelector('path');const len=Math.ceil(p.getTotalLength());svg.style.setProperty('--len',len);
+  const key='drawn:sheet:home';
+  if(store.get(key)||reduced()){svg.classList.add('done');return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){svg.classList.add('go');store.set(key,'1');io.disconnect();}},{threshold:.6});
+  io.observe(host);
+}
+circle();
+const sqBtn=document.getElementById('sqBtn'),sq=document.getElementById('sq');
+sqBtn.addEventListener('click',()=>{const o=!sq.classList.contains('open');sq.classList.toggle('open',o);sqBtn.setAttribute('aria-expanded',o);});
+
+/* ---------- width switcher ---------- */
+const WIDTHS=[[360,'narrow mobile'],[430,'wider mobile'],[767,'just below the breakpoint'],[768,'just above the breakpoint'],[1024,'tablet width'],[1366,'desktop']];
+const wb=document.getElementById('widthBtns'),frame=document.getElementById('frame'),scaler=document.getElementById('scaler'),cap=document.getElementById('framecap');
+let cur=767;
+function loadFrame(){
+  const flag=`<script>window.__FRAME=${JSON.stringify({tidy:body.classList.contains('tidy'),rm:body.classList.contains('rm'),w:cur})};<\/script>`;
+  frame.srcdoc=SRC.replace('<head>','<head>'+flag);
+  frame.style.width=cur+'px';
+  const avail=scaler.parentElement.clientWidth-24, s=Math.min(1,avail/cur);
+  scaler.style.transform=`scale(${s})`;scaler.style.height=(1500*s)+'px';
+  cap.textContent=`${cur} px · ${WIDTHS.find(w=>w[0]===cur)[1]} · shown at ${Math.round(s*100)}%`;
+  wb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===cur));
+}
+wb.innerHTML=WIDTHS.map(([w,l])=>`<button class="ctl" data-w="${w}" aria-pressed="false">${w} px · ${l}</button>`).join('');
+wb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.w;loadFrame();});
+addEventListener('resize',()=>loadFrame());
+
+/* ---------- controls ---------- */
+document.getElementById('tidyBtn').addEventListener('click',e=>{setTidy(e.currentTarget.getAttribute('aria-pressed')!=='true');loadFrame();});
+document.getElementById('rmBtn').addEventListener('click',e=>{setRM(e.currentTarget.getAttribute('aria-pressed')!=='true');circle();loadFrame();});
+document.getElementById('replayBtn').addEventListener('click',()=>{store.clear();applyPlacement();circle();loadFrame();});
+if(rmReal)setRM(true);
+applyPlacement();loadFrame();
+})();
+</script>
+</body>
+</html>
