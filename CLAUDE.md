@@ -5,14 +5,15 @@ engineer (career, projects) and the person (travel, video editing, badminton, fo
 the backbone, and personality sets the identity.
 
 ## Where we are
-The project is in **planning**: requirements, architecture and process come before any implementation.
+**Planning is complete** (Steps 0–10, milestone M0). Implementation (M1) starts **only on the owner's explicit
+go-ahead** (D-011).
 The current step, open questions and next actions are on the status board, which loads below.
 
 @docs/STATUS.md
 
 ## Ground rules
-- **No code, tech stack, database, auth or API design until the owner explicitly says so** (D-011).
-  Technology is chosen in Step 10.
+- **No code, database, auth or API design until the owner explicitly says so** (D-011). The technology was
+  chosen in Step 10 ([docs/tech/evaluation.md](docs/tech/evaluation.md)); choosing it doesn't authorise code.
 - **Work one planning step at a time** (D-015). Explain the objective and trade-offs, give a recommendation,
   let the owner challenge it, then wait for **explicit approval** before finalising or moving on.
   After a step is approved, show the next step and briefly preview what it will cover before starting it

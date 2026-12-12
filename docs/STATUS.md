@@ -13,20 +13,22 @@
 > - 2026-12-12: Step 7 approved (D-085 to D-098). Current step is now Step 8. Block count corrected to 11.
 > - 2026-12-12: Step 8 approved (D-099 to D-121). Current step is now Step 9, with a narrower scope. Q-2 resolved. Version control started (bootstrap commit on `main`, `develop` created).
 > - 2026-12-12: Step 9 approved (D-122 to D-133). Current step is now Step 10.
+> - 2026-12-12: Step 10 approved (D-134 to D-149). Planning complete (M0). M1 waits for the owner's go-ahead. Added Q-4 (video hosting). Step 10 deferrals cleared.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** Planning (no code, no tech stack. See D-011.)
-- **Current step:** Step 10, technology evaluation and selection (not started).
+- **Phase:** Planning complete (M0). **No code until the owner gives the go-ahead for M1** (D-011).
+- **Current step:** none. Next is M1 (Foundations), on the owner's explicit go-ahead. See [process/roadmap.md](process/roadmap.md).
 - **Version control:** private local repository, `main` and `develop`. No remote yet (set up in M1). Every change goes through a branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
 - **Content contract:** 8 entry types, 11 blocks. See [product/content-model.md](product/content-model.md).
-- **Architecture:** pure single-page app on static hosting, with content worked out at publish. See [architecture/overview.md](architecture/overview.md).
+- **Architecture:** pre-rendered static pages with navigation in the browser (D-136), content worked out at publish, real 404s. See [architecture/overview.md](architecture/overview.md).
 - **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is now an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
 - **Modules:** five parts with one-way dependencies; one owner per piece of state; registry and presenters; automated guardrails. See [architecture/modules.md](architecture/modules.md).
 - **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
+- **Technology:** TypeScript + Next.js static export, SCSS Modules, Markdown + Zod, sharp + exifr, Vercel Hobby (conditions apply), GitHub + Actions, originals in private Google Drive, npm. No analytics in v1. See [tech/evaluation.md](tech/evaluation.md).
 - **Collaboration:** roles as hats, tiered context, fixed briefs and hand-offs, independent review, one editor for canonical docs (the primary session), owner decides every conflict. See [process/collaboration.md](process/collaboration.md).
 - **Still pending from Step 0:** the owner checks the move from `_handoff/` and approves deleting it.
 
@@ -43,20 +45,22 @@ Updated by the primary session at the end of its working sessions (D-130). Keep 
 | 7 | Component and module organisation | Done | [architecture/modules.md](architecture/modules.md) |
 | 8 | Process, Git workflow, Definition of Done, roadmap | Done | [process/workflow.md](process/workflow.md), [process/roadmap.md](process/roadmap.md) |
 | 9 | Multi-conversation collaboration | Done | [process/collaboration.md](process/collaboration.md) |
-| 10 | Technology evaluation and selection | Not started | [tech/evaluation.md](tech/evaluation.md) |
+| 10 | Technology evaluation and selection | Done | [tech/evaluation.md](tech/evaluation.md) |
 
 Real copy runs alongside as an owner task. It blocks content milestones only.
 
 ## Open questions
 - **Q-1:** Has the `_handoff/` → `docs/` move been verified, and may `_handoff/` be removed? It's now in Git history, so removal is recoverable. Removal goes on a `chore/retire_handoff` branch (D-102). (Owner)
+- **Q-4:** Video hosting for Films (Polish & media, a later release) wasn't decided in Step 10, though [product/scope-and-releases.md](product/scope-and-releases.md) lists "the video hosting decision (Step 10)" as a prerequisite. When should it be decided? Not needed for v1. (Owner)
 
 ## Deferred
-- **To Step 10:** data-loading strategy (D-068), the hosting fallback that sends every address to the app (D-062), how messages travel between sessions (collaboration.md), and all tools.
+- **Analytics** (D-039), deferred by D-147 to the post-launch review. Must meet NFR-PRIV-01 as written.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. Start Step 10 (technology evaluation and selection) after the owner sees its preview (D-034). Its doc work goes on a `docs/` branch.
-2. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1).
+1. Owner decides when to start M1 (D-011). Before or during M1, the owner creates the GitHub, Vercel and Google Cloud accounts and the project, confirms Vercel Hobby eligibility, and shares the originals folder with the read-only service account (roadmap.md §1).
+2. M1 runs the verification list in [tech/evaluation.md](tech/evaluation.md) §14.
+3. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1).
 
 ## Waiting on the owner (real content)
 - [x] Corrections to prototype v1, or "lock it" as the reference design. *Locked as-is, 2026-12-10 (D-012).*
