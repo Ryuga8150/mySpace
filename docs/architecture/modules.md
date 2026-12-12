@@ -5,9 +5,11 @@
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 7 was approved (D-085 to D-098).
+> - 2026-12-12: Step 10 (D-137, D-142, D-145, D-146, D-147): Navigation built on the App Router; Data access owns the prefetch policy and page data travels inside page files; originals in private Drive; analytics deferred, with the announcements kept; guardrail tools named.
 
 How the code is organised: its parts, which way dependencies point, who owns what, and the rules that keep
-the content-only rule (D-044) true. Modules are described by responsibility; tools are chosen in Step 10.
+the content-only rule (D-044) true. Modules are described by responsibility; the tools are in
+[../tech/evaluation.md](../tech/evaluation.md) (Step 10).
 Builds on [overview.md](overview.md) (Step 5) and [../design/design-system.md](../design/design-system.md)
 (Step 6).
 
@@ -22,7 +24,7 @@ Builds on [overview.md](overview.md) (Step 5) and [../design/design-system.md](.
 
 ## 2. Module map
 ```
-CONTENT (data) ──read by──▶ PIPELINE ──produces──▶ published data files ──loaded only by──▶ APP · data access
+CONTENT (data) ──read by──▶ PIPELINE ──produces──▶ pages with their published data ──loaded only by──▶ APP · data access
 CONTRACT ◀── used by PIPELINE and APP (one definition of types, blocks, checks, data shape)
 DESIGN SYSTEM ◀── used by APP (content-agnostic; tokens, components, scraps, motion styles, placement)
 
@@ -30,21 +32,21 @@ Inside the APP:
   frame · navigation · app state · data access · behaviours
   sections ──(entries)──▶ registry ──▶ entry presenters ──▶ design-system components
   sections ──(blocks, derived views)──▶ block and derived-view presenters ──▶ design-system components
-  analytics ◀── listens to the announcements interface (page viewed, entry opened)
+  (later, not in v1) analytics ◀── listens to the announcements interface (page viewed, entry opened)
 Nothing depends on the APP. Sections never depend on each other. Each module has one public face.
 ```
 
 ## 3. Top-level parts (D-085, D-088)
 | Part | Holds | May depend on |
 |---|---|---|
-| **Content** | Entries, blocks, original photos: the content store | Nothing (data) |
+| **Content** | Entries and blocks: the content store. Originals are referenced by Drive file ID and kept in a private Google Drive (D-145). | Nothing (data) |
 | **Contract** | The single definition of entry types, blocks, fields, the checks (D-055) and the published data shape | Nothing |
 | **Pipeline** | Check → resolve → media → build → verify (overview.md §4) | Contract |
 | **Design system** | Tokens, record components, scrap pieces, motion styles, placement | Tokens only |
 | **App** | Everything that runs in the browser (§5) | Contract (data shape), Design system |
 
-Nothing depends on the App. Where these parts physically live (repositories, and where originals are kept)
-is decided in Step 8, together with Q-2.
+Nothing depends on the App. Everything lives in one private repository (D-099), except originals, which
+stay in a private Google Drive (D-145).
 
 ## 4. Design system layers (D-086, D-087)
 | Layer | Holds |
@@ -62,14 +64,14 @@ preview sheet can show them with no content at all.
 | Module | Owns | Does not |
 |---|---|---|
 | **Frame** | Tabs, the tidy toggle *control*, résumé link, footer and clock, the 404 view, the console note | Hold tidy state (App state does) |
-| **Navigation** | Browser history · the address and fragment · **which anchored entry is open** · page metadata and canonical · focus moves and page announcements to screen readers · **saving and restoring scroll position per history step** · sending the announcements (§8) | Animate anything |
+| **Navigation** | Built on the App Router (D-137) · browser history · the address and fragment · **which anchored entry is open** · page metadata and canonical · focus moves and page announcements to screen readers · **saving and restoring scroll position per history step** · sending the announcements (§8) | Animate anything |
 | **App state** | Tidy-mode state · the record of which animations have played in this tab. **Public interface:** *should this animation play?* · *mark it as played* · *tidy on or off*. App state performs every update itself. | Anything else |
-| **Data access** | The only loader of published data files (isolates the Step 10 loading decision, D-068) | Transform content (the pipeline did that) |
+| **Data access** | The only loader of published page data · **the prefetch policy** (D-142): no prefetch on tab view; the four other sections after Home's `load` with a deterministic trigger; project and trip pages when their links come into view | Transform content (the pipeline did that), or fetch images |
 | **Behaviours** | **When** animations trigger: settling, the red-pen circle, the page fade, the entry-expansion motion. They react to Navigation's page and entry changes, and use App state's interface to ask whether to play and to mark as played. | Touch App state's record directly, or define animation styles |
 | **Sections** | Home, Workbench, Timeline, Beyond Work, What's Next, plus the project and trip pages. Each decides what appears where, in which variant, and at which mess level. | Depend on another section (§7) |
 | **Presenters** | Entry, block and derived-view presenters: contract data → design-system values (§6) | Hold state or load data |
 | **Registry** | The map from entry type to entry presenter | Render, or contain logic |
-| **Analytics** | Counting page views and entry openings, cookie-free (D-039) | Get called by the core (§8) |
+| **Analytics** (later, not in v1: D-147) | Counting page views and entry openings, within NFR-PRIV-01 (D-039, deferred) | Get called by the core (§8) |
 
 The design system owns animation styles and timings. The no-script fallback and the sitemap are pipeline
 outputs (D-059). No module manages another module's state.
@@ -128,11 +130,13 @@ announcement is a deliberate change to this table.
 
 | Announcement | Data | Sent by | When | Heard by |
 |---|---|---|---|---|
-| **page viewed** | Canonical address | Navigation | Every page navigation, **including opening a project or trip page** | Analytics |
-| **entry opened** | Entry ID, containing page | Navigation | **Only** an in-place expansion (a case study or build-log entry) | Analytics |
+| **page viewed** | Canonical address | Navigation | Every page navigation, **including opening a project or trip page** | Analytics (none in v1) |
+| **entry opened** | Entry ID, containing page | Navigation | **Only** an in-place expansion (a case study or build-log entry) | Analytics (none in v1) |
 
 - Opening a project or trip page sends **page viewed** only, never an extra *entry opened*.
 - The core doesn't depend on how analytics works, and removing analytics breaks nothing.
+- **In v1 nothing listens** (D-147). Navigation still sends both announcements, so analytics can be added
+  later without changing the core.
 - **The future Guestbook is a different concern:** it will have its own service boundary and data access,
   planned with its release (D-069). Announcements aren't how it integrates.
 
@@ -145,7 +149,7 @@ announcement is a deliberate change to this table.
 - Each module has **one public face**. Other modules use only what it exposes.
 
 ## 10. Guardrails (D-094)
-Automated, and both **fail the build** (tools chosen in Step 10):
+Automated, and both **fail the build** (dependency-cruiser and Playwright, D-146):
 - **Dependency check:** fails when a module uses something it isn't allowed to (§3, §5, §7). For example:
   the design system using the app, one section using another, or Behaviours reaching into App state.
 - **Content-only check:** publishes sample entries of every existing type and shows them with no code
@@ -222,7 +226,7 @@ Nothing is created for these in v1.
 | Animation replay: asking and triggering (via App state's interface) | Behaviours |
 | Animation styles and timings | Design system |
 | Scrap placement | Design system |
-| Data loading | Data access |
-| Analytics counting | Analytics |
+| Data loading and the prefetch policy (D-142) | Data access |
+| Analytics counting (later, not in v1: D-147) | Analytics |
 | Sending announcements (*page viewed* on page navigation, *entry opened* on in-place expansion only) | Navigation |
 | Publishing checks, derived content, media, sitemap, no-script fallback | Pipeline |

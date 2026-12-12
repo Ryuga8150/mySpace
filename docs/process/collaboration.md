@@ -5,11 +5,12 @@
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 9 was approved (D-122 to D-133).
+> - 2026-12-12: Intro updated: session messaging settled by D-148 (Step 10).
 
 How Claude sessions and subagents work together: roles, context, briefs, hand-offs, reviews, who edits
 the canonical documents, conflicts, the end of a session and escalation. The Git side (branches,
-worktrees, merges, approvals) is in [workflow.md](workflow.md). How messages travel between sessions is
-settled with the tools in Step 10.
+worktrees, merges, approvals) is in [workflow.md](workflow.md). Sessions start and message each other with
+Claude Code's built-in session tools (D-148).
 
 ## 1. Terms
 - **Primary session:** the main planning session, where the owner and the lead Claude work. It's the only

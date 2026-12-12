@@ -5,18 +5,21 @@
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 8 was approved (D-099 to D-121).
+> - 2026-12-12: Step 10 updates (D-143 to D-148): originals in private Drive (§1); staging host (§7); worktree tools confirmed (§12); new §16 on CI, deployments and credentials.
 > - 2026-12-12: Step 9 updates (D-130 to D-133): sync merges into direct branches (§3.5); canonical documents and STATUS (§8, §10.2); checkouts and review worktrees (§12); orchestrator duties, cross-PCR overlap (§13); PCR record (§14); example (§15).
 
 How work gets done once building starts: the repository, branches, review and approval, checks, the
 Definition of Done, the release gate, worktrees for parallel subagents, and the orchestrator's limits.
-Tools and hosting are chosen in Step 10. The order of work is in [roadmap.md](roadmap.md).
+Tools and hosting were chosen in Step 10 ([../tech/evaluation.md](../tech/evaluation.md)). The order of work is
+in [roadmap.md](roadmap.md).
 
-## 1. Repository and visibility (D-099, D-100)
+## 1. Repository and visibility (D-099, D-145)
 - **One private repository** holds the code, content, original photos and docs. This settled Q-2: drafts,
   temp content, early confidential ION drafts and originals are never exposed.
 - A public showcase, if wanted later, is a **fresh, code-only repository**, never this one made public.
-- **Originals live in the repository using large-file handling**, stored with their entry (D-056). The
-  tool is chosen in Step 10.
+- **Originals aren't in the repository.** They stay in a **private Google Drive**, are never publicly
+  shared, and are read through the Drive API by a read-only service account (D-145, superseding D-100).
+  Entries refer to them by Drive file ID. Originals are therefore outside Git history.
 
 ## 2. Version control and doc history (D-101, D-102)
 - Version control started when Step 8 was approved.
@@ -130,7 +133,8 @@ and the owner decides.
 
 ## 7. Staging (D-105)
 `develop` builds a **non-public staging site** from published content only (never drafts, D-064). It's not
-indexed and not linked from anywhere. Hosting is chosen in Step 10.
+indexed and not linked from anywhere. It's a protected Vercel preview with `noindex`, at its default Vercel
+address (D-143); how it's deployed is in §16.
 
 ## 8. Commits, merges and docs (D-106, D-121)
 - **Commit messages:** a short imperative summary plus the reason, citing decision or requirement IDs
@@ -224,7 +228,7 @@ committed or reported (D-131).
 | **The branch stays** | Removing a worktree **doesn't** delete the branch. Branch deletion (`git branch -d`) only happens on the owner's explicit decision. | — |
 | **Revisit later** | Check a retained branch out again in a fresh worktree | `git worktree add ../mySpace-worktrees/feature-task_one feature/task_one` |
 
-Automatic worktree features that invent their own branch names, or clean up branches, aren't used unless they meet these rules. That's confirmed with the tools in Step 10.
+Automatic worktree features that invent their own branch names, or clean up branches, aren't used unless they meet these rules. Step 10 confirmed this: Claude Code's worktree features are used only where they keep these rules and D-131; otherwise plain `git worktree` (D-148).
 
 **Branch retention (D-117):**
 - **No branch is ever deleted automatically**: PCR, task, direct, hotfix or any other.
@@ -311,3 +315,25 @@ Acceptance:    <the PCR's own acceptance criteria>
 7. **The orchestrator integrates and verifies.** With all tasks merged, it runs integration testing and checks FR-TL-01 to 05 manually where needed. It passes its proposals for canonical docs to the primary session (D-132) and closes the PCR record.
 8. **The PCR merges into `develop`.** The orchestrator recommends the merge and you approve. Staging updates.
 9. **At the end of M3, `develop` merges into `main` as a baseline**, with your approval. At M5, the same promotion, declared as the v1 release, runs the release gate, gets tagged, and goes live.
+
+## 16. CI, deployments and credentials (D-143, D-144, D-145)
+GitHub Actions runs the full suite (D-120) on every branch. **Each credential is given to a job only for its
+purpose**, not because the job runs on `develop` or `main`. Vercel's own Git deployments are off; deploys
+use prebuilt output (`vercel deploy --prebuilt`).
+
+| Job | Branch | Full suite | Drive federation (`drive-content` environment) | Vercel token | Deploys |
+|---|---|---|---|---|---|
+| Checks | Task, direct and PCR branches | Yes, with fixtures and sample photos | **No** | **No** | **No** |
+| Content build and validation | `develop` | Yes, with real content | **Yes**: only this job, with `id-token: write` | No | — |
+| Staging deploy | `develop` | Uses the validated build | No | **Yes**: `staging` environment, deployable only from `develop` | Protected preview (§7) |
+| Content build and validation | `main` | Yes, with real content | **Yes**: only this job | No | — |
+| Production deploy, **before the v1 release** | `main` | — | No | **No.** The `production` environment holds no token. | **No** (§6) |
+| Production deploy, **after the v1 release** | `main` | Uses the validated build | No | **Yes**: `production` environment, deployable only from `main`. Its token is created as part of the owner-approved v1 release. | Production |
+
+- **Drive federation** is OIDC with Google Workload Identity Federation and service-account
+  impersonation, restricted to this repository, the content-build workflow, `develop` and `main`, and the
+  `drive-content` environment. No long-lived key exists.
+- Staging and production use **separate Vercel tokens**.
+- Turning on production deployment is a repository-settings change, which needs the owner's approval (§9).
+- Every deployment still follows an owner-approved merge (D-107). Nothing here changes §6 or §9.
+

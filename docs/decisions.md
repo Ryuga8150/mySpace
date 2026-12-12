@@ -13,6 +13,7 @@
 > - 2026-12-12: Step 7 approved. Added D-085–D-098.
 > - 2026-12-12: Step 8 approved. Added D-099–D-121. Version control started (D-101).
 > - 2026-12-12: Step 9 approved. Added D-122–D-133. D-018, D-106 and D-118 marked partly superseded; D-116 marked clarified.
+> - 2026-12-12: Step 10 approved. Added D-134–D-149. D-061 and D-100 marked Superseded; D-056, D-059, D-064 and D-099 marked partly superseded; D-068 marked resolved; D-039 marked deferred.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -325,7 +326,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/requirements.md]
   from 360 px to large desktop, with touch and keyboard. No old browsers.
 
 ### D-039 · Analytics: cookie-free totals only
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Status:** Confirmed, deferred to a later release by D-147 · **Date:** 2026-12-12 · **Step:** 3
 - **Decision:** Page visits and résumé opens counted as totals, with no cookies, no personal data and no
   third-party tracking. The tool is chosen in Step 10.
 - **Alternatives considered:** No analytics.
@@ -430,7 +431,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 - **Alternatives considered:** Warnings only; a manual checklist.
 
 ### D-056 · Media lifecycle
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Status:** Confirmed, partly superseded by D-145 · **Date:** 2026-12-12 · **Step:** 4
 - **Decision:** Originals are private source files stored with their entry or block. They're never changed and never exposed in public output. Published versions are generated with location and device data removed, sized and optimised. This applies to photos in entries, nested build-log entries and blocks.
 - **Why:** Phone photos can reveal home locations. The weight budget needs sized photos.
 - **Alternatives considered:** Publishing photos with their original data.
@@ -451,7 +452,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md](architecture/overview.md).
 
 ### D-059 · Parts, responsibilities and two kinds of output
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-142 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Content store (private) → publish pipeline (check → resolve → media → build → verify) → output → the app (presentation plus behaviour). **Public output** contains only resolved published data: the app, published data files, published photos, the no-script fallback and the sitemap, as static files only (D-024). **Local preview output** comes from the same resolution logic, may contain drafts and temp values, and is never deployed or included in public output. The presentation receives resolved data only.
 
 ### D-060 · Content work happens once, at publish
@@ -461,7 +462,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** Assembling some content in the browser.
 
 ### D-061 · Page model: pure single-page app
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Superseded by D-136 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Chosen by the owner for smooth tab switching and keeping state across tabs. It replaces the round-1 "works without scripts" choice, which was never recorded. **Trade-offs, documented and accepted:** <br>• search engines need to run JavaScript to see page-specific metadata and content <br>• social previews show the site-level card (D-043) <br>• the 404 view may be served with HTTP 200, a soft-404 risk, so FR-GLB-09 is relaxed and the view is marked not-for-indexing <br>• the no-script fallback covers contact and résumé access only <br>• the NFR-PERF-01 targets are unchanged, with the risk accepted <br>Intended public content stays indexable, and metadata is verified in a real browser.
 - **Why:** The owner preferred an app-like experience after the trade-offs were explained.
 - **Alternatives considered:** Separate pages; a pre-rendered single-page app (recommended, which keeps every approved requirement).
@@ -476,7 +477,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** A blank page.
 
 ### D-064 · Public and preview output kept apart
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-142 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Public data files are built only from published content. Excluding drafts is a pipeline job, because anything in a data file can be downloaded. Preview output includes drafts and temp values, shows a "PREVIEW" banner, is kept separate, and is never deployed. The verify stage checks public output contains no draft or temp content.
 
 ### D-065 · Address format, canonical pages and sitemap
@@ -496,7 +497,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** Blocking every publish.
 
 ### D-068 · Data-loading strategy deferred to Step 10
-- **Status:** Confirmed, partly superseded by D-082 · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-082, resolved by D-142 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** How section data loads (on demand, preloading, all at once) is decided with the technology. NFR-PERF-02 is unchanged.
 
 ### D-069 · Later features connect to a static core
@@ -663,13 +664,13 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](process/workflow.md) and [process/roadmap.md](process/roadmap.md).
 
 ### D-099 · One private repository
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-145 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **One private repository** for code, content, originals and docs. Settles Q-2. A public showcase later is a fresh, code-only repository, never this one made public.
 - **Why:** A public repository would expose originals with location data, drafts, temp content and early confidential ION drafts, and would conflict with D-056 and D-059. The owner first chose public, then switched.
 - **Alternatives considered:** One public repository; two repositories (public code, private content).
 
 ### D-100 · Originals in the repository with large-file handling
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Superseded by D-145 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Originals in the repository using large-file handling**, with the tool chosen in Step 10. Resolves the content-model §8 open item.
 - **Alternatives considered:** Originals outside the repository.
 
@@ -831,3 +832,101 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 - **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
 - **Decision:** **The owner decides every conflict** (collaboration.md §8). <br>• When parallel work exposes conflicting requirements, decisions, architecture or changes to a canonical document, **all work affected stops**. That includes conflicts between parallel PCRs, and between an agent's work and approved requirements or decisions. <br>• Agents report the competing proposals. They never choose a resolution, build a workaround or change scope. <br>• **The primary session presents** the alternatives, their consequences, and its recommendation. **It never resolves the conflict.** <br>• **The owner decides.** The primary session then updates the canonical documents. <br>• Affected work resumes **only on the owner's direction**. Unaffected tasks continue.
 - **Why:** The owner wants to be the final decision-maker whenever parallel work exposes conflicting requirements, decisions, architecture or document changes.
+
+## Step 10: technology evaluation and selection
+
+### D-134 · How tools were evaluated
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Gate, then compare** (tech/evaluation.md §1). A tool must first pass the gate: it may not break any approved requirement or decision. Tools that pass are compared by familiarity, performance, accessibility, the tool's health, cost, and how easy it is to switch away.
+- **Why:** The owner chose it; it leaves a clear record of why each tool was picked and that none breaks an approved decision.
+- **Alternatives considered:** Simple pros and cons.
+
+### D-135 · App stack and routes: TypeScript and Next.js, static export only
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **TypeScript and Next.js (App Router), built with static export only** (tech/evaluation.md §2). <br>**Not allowed:** request-time rendering, middleware, ISR, server routes (apart from GET routes pre-built at build time), the Next image optimiser, Cache Components and Partial Prefetching. <br>**Route generation:** every published project and trip page is listed and generated at build time with `generateStaticParams` from the pipeline's published data. Those dynamic routes set `dynamicParams = false`, so an unlisted path never triggers request-time rendering: it isn't in the output, so it gets the 404. Section pages are static routes.
+- **Why:** The owner's choice. Static export keeps the static core (D-024, D-069) without a live server.
+- **Alternatives considered:** TypeScript + React + Vite (first recommended); TypeScript + Preact + Vite; TypeScript + Svelte + Vite; TypeScript + Angular.
+
+### D-136 · Page model: pre-rendered static pages with in-browser navigation
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Supersedes D-061.** Pre-rendered static pages, with navigation in the browser. D-061's goals stay: smooth tab switching, and state carried across tabs by a root layout that never reloads. <br>**Effects:** <br>• Search engines get each page's own HTML. <br>• Previews still use one card (D-043). <br>• Without scripts, visitors see the pre-rendered pages, which meets and exceeds D-063. <br>• Every listed address opens directly, on refresh, and through the browser's back and forward buttons. D-062's rules are unchanged. <br>• **Unknown addresses:** the exported `404.html` is served with a **real HTTP 404 status**. There's **no catch-all rewrite to the app**. This settles the D-062 hosting item deferred to Step 10, and removes D-061's accepted soft-404 risk.
+- **Why:** Next.js conflicts with D-061's pure single-page app. The owner chose static export, which keeps D-061's goals and changes only its mechanism.
+- **Alternatives considered:** Next.js as a pure single-page app (keeps D-061 but fights the framework); going back to React + Vite to keep D-061 exactly.
+
+### D-137 · Routing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** App Router folders map to D-065's addresses. The Navigation module adds D-062's own rules: moving focus and announcing the page, sending the *page viewed* announcement, and changing only the fragment with no history step for anchored entries.
+- **Why:** The owner pointed out Next.js already has a router; D-062's own rules sit on top of it in the Navigation module.
+- **Alternatives considered:** Pages Router + Navigation layer. (For the earlier React + Vite option: an own small router; React Router.)
+
+### D-138 · Styling: SCSS Modules
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **SCSS Modules.** Sass is used for helpers only (the breakpoint, reduced motion, focus, scrap rotation), never for design values. Design tokens are CSS custom properties (D-070). Fonts are served from the site with `next/font/local`, trimmed to Latin (D-072).
+- **Why:** The owner wanted SCSS or plain CSS. SCSS Modules was recommended so the breakpoint and reduced-motion queries aren't repeated by hand.
+- **Alternatives considered:** Plain CSS Modules. (Earlier options: CSS variables + CSS Modules; Tailwind; CSS-in-JS.)
+
+### D-139 · Content files and parsing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Markdown with YAML front matter**, one file per entry, parsed with unified/remark using **remark-frontmatter** and **remark-directive** (`:::` blocks). The pipeline parses each file into a **structured tree first**, then runs contract-specific parsing and validation on that tree: required prose headings, supported blocks and their fields. **No regular expressions are used to validate blocks.** Settles D-057's file format; the templates become ready-to-copy files in M1.
+- **Why:** One file per entry is easy to write. The owner's senior-engineering review asked for named parsers and validation on a parsed tree, not regular expressions.
+- **Alternatives considered:** MDX (breaks the no-code-in-content rule, D-044 and D-094); YAML only.
+
+### D-140 · Zod is the authoritative publishing validator
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Zod is authoritative.** A JSON Schema export gives the future dashboard the structural contract, as far as JSON Schema can express it (D-058). Cross-entry rules, publishing rules (D-055) and custom checks stay authoritative in the pipeline; JSON Schema doesn't reproduce them. The export **fails, or lists explicitly, any Zod feature it can't represent**. Nothing is silently dropped.
+- **Why:** One definition gives TypeScript types and publish checks. The owner's review limited what the JSON Schema export promises.
+- **Alternatives considered:** Valibot; JSON Schema + Ajv.
+
+### D-141 · Photos: sharp and exifr
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** sharp produces a few widths in AVIF and WebP and strips all metadata. exifr then verifies every published photo, and the publish fails if any location or device data is left. Images load lazily, independent of data prefetching.
+- **Why:** Enforces D-056's privacy rule, with an independent check after stripping.
+- **Alternatives considered:** ImageMagick.
+
+### D-142 · Data loading and prefetch
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Resolves D-068; partly supersedes D-059 and D-064 (wording about data files).** <br>• Each page carries only its own data; Home loads only its own at first. <br>• The navigation tabs don't use default viewport prefetching. <br>• The four other sections' page data is prefetched automatically after Home's `load` event by a deterministic trigger in the Data access module's prefetch policy: where `requestIdleCallback` is supported, it's called on `load` with `{ timeout: 2000 }` (it runs at the first idle period or, at the latest, when the timeout fires; a long task already running can still delay it); where it isn't supported (feature detection, not browser name), a fixed 1 s `setTimeout` after `load`. Always the same four routes, in the same order. <br>• The trigger doesn't guarantee these prefetches fall inside any tool's "load finished" point; the NFR-PERF-02 measurement waits for them explicitly. <br>• Project and trip pages may be prefetched when their links come into view. <br>• Images stay lazy and are never fetched by data prefetching. <br>• The data travels inside each page's files, not as separate published data files. D-059's and D-064's rules stay: only published content is public, and verify scans everything that's output. <br>• NFR-PERF-02 stays advisory (D-082).
+- **Why:** First visits load only their own page while tab switches stay fast. The owner's review required a deliberate strategy rather than Next.js defaults, and a measurement that waits for the prefetches.
+- **Alternatives considered:** All at once; on demand only.
+
+### D-143 · Hosting: Vercel Hobby, with conditions
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Vercel (Hobby plan).** Vercel serves the generated static route files directly and serves the generated `404.html` with an **HTTP 404** for unknown paths; **no catch-all rewrite** (D-136). Clean addresses without `.html` are configured and checked in M1. Static output only, no Vercel server features (D-024, D-069). Deployed from GitHub Actions with `--prebuilt`, with Vercel's Git deployments off. **Staging (D-105):** a protected preview from `develop` at its Vercel address, no custom staging domain, `noindex`. Headers come from Vercel's config. **Eligibility:** Hobby is for personal, non-commercial use; it's confirmed before production use and the terms are rechecked in M1. If the portfolio's use becomes commercial, the plan or host is reassessed (an owner decision).
+- **Why:** The owner's choice. The owner's review added the Hobby eligibility condition and the static-hosting and 404 rules.
+- **Alternatives considered:** Cloudflare (first recommended); Netlify; GitHub Pages.
+
+### D-144 · Repository, CI, deployments and credentials
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** A private GitHub repository, automatic branch deletion off (D-117), with GitHub Actions. The full suite (D-120) runs on every branch. **Each credential is given to a job only for its purpose**, not because the job runs on `develop` or `main` (table in tech/evaluation.md §8 and workflow.md §16): <br>• Task, direct and PCR branches: checks with fixtures and sample photos; no Drive federation, no Vercel token, no deployment. <br>• `develop`: the content-build job alone gets Drive federation (`drive-content` environment); the staging-deploy job alone gets the staging Vercel token (`staging` environment, `develop` only). <br>• `main` before the approved v1 release: the content-build job gets Drive federation; **no Vercel token and no deployment** (D-104). <br>• `main` after the v1 release: the production-deploy job gets the production token (`production` environment, `main` only), created as part of the owner-approved v1 release (D-107). <br>Staging and production use separate tokens. Turning on production deployment is a settings change that needs the owner's approval. Vercel's Git deployments stay off.
+- **Why:** The owner chose GitHub and GitHub Actions. The owner's review separated checks from deployments and each credential from the others.
+- **Alternatives considered:** GitLab; the host's own builds.
+
+### D-145 · Originals in a private Google Drive, through the Drive API
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Supersedes D-100; partly supersedes D-099 (originals aren't in the repository) and D-056 (originals are referenced by their entry, not stored with it; its privacy rules are unchanged).** <br>**Access:** a dedicated read-only service account, used through **GitHub Actions OIDC with Google Workload Identity Federation and service-account impersonation**; no long-lived key. The federation's attribute condition restricts it to this repository, the trusted content-build workflow file, the `develop` and `main` branches and the `drive-content` environment, with no broad identity-pool access. Local preview uses the owner's own read-only Google sign-in. <br>**Rules:** entries refer to originals by stable Drive file ID; originals are never publicly shared; the publish fails if a referenced original is missing or publicly shared; processed photos are cached by checksum. M1 verifies the service account can reach the folder and read its files. <br>**Accepted trade-off:** originals are outside Git history.
+- **Why:** The owner chose Drive only, through the API. The owner's review replaced a stored key with OIDC and Workload Identity Federation.
+- **Alternatives considered:** Git LFS for originals used on the site plus a Drive archive (first recommended); Git LFS for everything; Drive share links (ruled out: originals carry location data).
+
+### D-146 · Quality tools
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Vitest; Playwright (Chromium) for the content-only check, D-062 navigation, HTTP status checks and the **authoritative NFR-PERF-02 transfer measurement** (tech/evaluation.md §6), which also feeds the D-067 warning; axe-core; **Lighthouse CI** following NFR-PERF-01 exactly as approved: blocking lab checks for LCP ≤ 2.5 s and CLS ≤ 0.1 on every section page, plus the lab blocking-time proxy (≤ 200 ms) that NFR-PERF-01 defines, with the manual interaction test kept as a MAN check. Lighthouse doesn't measure INP and no lab figure stands in for it; INP ≤ 200 ms at the 75th percentile is a post-launch real-user target, not a gate. Lighthouse CI also gives an independent weight report. dependency-cruiser (D-085, D-094); ESLint and Prettier; strict TypeScript.
+- **Why:** Covers every automated check in the Definition of Done. The owner's review corrected the INP wording and made the CDP measurement authoritative.
+- **Alternatives considered:** Jest + ESLint boundary rules.
+
+### D-147 · No analytics in v1
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **No analytics in v1. Defers D-039** to a later release, with its group chosen at the post-launch review (D-112). NFR-PRIV-01 stays unchanged. The module boundary (D-069) and the announcements interface (D-092) stay: Navigation still sends *page viewed* and *entry opened*, and nothing listens in v1. Future analytics must meet NFR-PRIV-01 as written, or the owner decides otherwise. A 24-hour visitor hash (as in Vercel Web Analytics) doesn't count as anonymous.
+- **Why:** The owner's senior-engineering review asked for no analytics in v1, NFR-PRIV-01 unchanged, and no description of a short-lived visitor hash (as Vercel Web Analytics uses) as anonymous.
+- **Alternatives considered:** Vercel Web Analytics (chosen in round 4, then withdrawn); Plausible; self-hosted Umami.
+
+### D-148 · Sessions tooling
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Claude Code's built-in tools for starting sessions and messaging between them. Its worktree features are used only where they keep D-116 and D-131; otherwise plain `git worktree`. Settles how messages travel between sessions (collaboration.md).
+- **Why:** Built in, so there's nothing extra to run.
+- **Alternatives considered:** The owner relaying messages by hand.
+
+### D-149 · Runtime and package manager
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Node's current LTS release and **npm** with a committed lockfile. Exact versions are locked in M1.
+- **Why:** The owner accepted the recommendation: npm ships with Node.
+- **Alternatives considered:** pnpm.

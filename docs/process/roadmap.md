@@ -5,6 +5,7 @@
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 8 was approved (D-110 to D-114).
+> - 2026-12-12: Step 10 (D-143 to D-147): M0 complete; M1's exit conditions use the chosen tools and include the M1 verification list; owner tasks for M1 added; analytics added to the post-launch review.
 
 The order of work from planning to v1 and beyond. Milestones are ordered by **dependency**, with exit
 conditions and **no dates**: the one-month timeline is an aspiration, not a deadline (D-014). How each
@@ -13,13 +14,16 @@ change is made is in [workflow.md](workflow.md).
 ## 1. v1 milestones (D-110)
 | # | Milestone | Delivered as | Exit condition |
 |---|---|---|---|
-| **M0** | Planning done | `docs/` direct branches | Steps 9 and 10 approved |
-| **M1** | Foundations | PCR | Remote repository with auto-delete off (D-117, see workflow.md §12) · large-file handling (tool from Step 10) · the contract defined · the pipeline goes from check to build to verify · guardrails run · an empty site reaches staging · baseline merged to `main` |
+| **M0** | Planning done | `docs/` direct branches | Steps 9 and 10 approved. **Done** once the Step 10 docs merge. |
+| **M1** | Foundations | PCR | **Starts only on the owner's explicit go-ahead (D-011)** · GitHub repository with auto-delete off (D-117, see workflow.md §12) · CI with separate credentials (workflow.md §16) · Drive access for originals through OIDC and Workload Identity Federation (D-145) · the M1 verification list passes ([../tech/evaluation.md](../tech/evaluation.md) §14) · the contract defined · the pipeline goes from check to build to verify · guardrails run · an empty site reaches staging · baseline merged to `main` |
 | **M2** | Design system and frame | PCR | Tokens, components, placement, motion, tidy mode · frame, navigation, app state, data access · the five empty sections navigable on staging · checks pass · baseline merged to `main` |
 | **M3** | Sections | **One PCR per section**, in D-111 order | Every section and detail page built against sample fixtures · content-only check passes for every type · baseline merged to `main` |
 | **M4** | Real content | Direct `feature/` branches (the owner's content) | No temp markers · publishing checks pass · baseline merged to `main` |
 | **M5** | v1 launch | `develop` → `main` as the **declared v1 release** | Release gate passes · tagged · `main` served publicly for the first time |
 
+- **Owner tasks before or during M1:** create the GitHub, Vercel and Google Cloud accounts and the project;
+  confirm Vercel Hobby eligibility (personal, non-commercial use, D-143); share the originals folder with
+  the read-only service account (D-145).
 - Each milestone from M1 to M4 ends with a `develop` → `main` **baseline merge**, approved by the owner.
   `main` isn't served publicly until M5 (D-104).
 - **Each milestone ends with a short roadmap review**: what changed, what's next, whether the order still
@@ -51,5 +55,8 @@ Ordered by value, complexity and dependencies (D-014). This is reviewed after la
 | 2 | **Interactive** (dashboard and sign-in, live Guestbook and moderation) | Heavy. Content changes monthly or less, so it comes once the site has settled. |
 | 3 | **Cinematic timeline** | Needs enough history to fill it |
 | 4 | **Later** | Small extras |
+
+**Also reviewed after launch:** analytics (D-039, deferred by D-147). It must meet NFR-PRIV-01 as written. The
+post-launch review picks its group.
 
 Each later release is **declared** by the owner and passes the release gate for its scope (D-109).
