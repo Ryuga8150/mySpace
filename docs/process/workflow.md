@@ -5,6 +5,7 @@
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 8 was approved (D-099 to D-121).
+> - 2026-12-12: Step 9 updates (D-130 to D-133): sync merges into direct branches (§3.5); canonical documents and STATUS (§8, §10.2); checkouts and review worktrees (§12); orchestrator duties, cross-PCR overlap (§13); PCR record (§14); example (§15).
 
 How work gets done once building starts: the repository, branches, review and approval, checks, the
 Definition of Done, the release gate, worktrees for parallel subagents, and the orchestrator's limits.
@@ -67,9 +68,9 @@ main ───────●─────────●──────●
 |---|---|---|---|
 | Task branch (`feature/`, `fix/`, …) inside a PCR | Its PCR branch | **Its own PCR branch only** | `develop`, `main`, another PCR |
 | `PCR-…` | `develop` | `develop` only | `main`, another PCR |
-| Direct `feature/` or `fix/` | `develop` | `develop` only | `main`, any PCR |
+| Direct `feature/`, `fix/`, `docs/` or `chore/` | `develop` | `develop` only | `main`, any PCR |
 | `hotfix/…` | `main` | `main`, then `develop` | Any PCR or task branch |
-| `develop` | (permanent) | `main`; may also be merged into an open PCR branch to bring it up to date (a sync merge) | A task branch |
+| `develop` | (permanent) | `main`; may also be merged into an open PCR branch or an open direct branch to bring it up to date (a sync merge, never a rebase; D-132) | A task branch |
 | `main` | (permanent) | Nothing. It only receives. | — |
 
 **Every merge needs the owner's explicit approval** (D-107), including sync merges.
@@ -136,11 +137,16 @@ indexed and not linked from anywhere. Hosting is chosen in Step 10.
   where relevant (e.g. "Add trip page metadata (FR-GLB-11)").
 - **Merges keep history:** merge commits only. No squashing, and no rebasing of shared branches.
 - **Each release is tagged on `main`** (e.g. `v1.0`) as part of the approved release.
-- A change that alters behaviour **updates its docs in the same change**.
-- **Shared docs** (`decisions.md`, `STATUS.md`, `requirements.md`, `CLAUDE.md`) are edited **only by the
-  orchestrator** on the PCR branch, or on the direct branch itself. Task agents propose those edits in
-  their hand-off instead.
-- STATUS is updated at the end of every working session (D-018).
+- Code-local docs and **content data** change **in the same change** as the work, owned by the task that
+  changes them (D-119).
+- **Canonical documents** (decisions, requirements, `CLAUDE.md`, STATUS, process docs, specifications and
+  approved design references) are edited **only by the primary session, after the owner's approval**
+  (D-132). Other sessions propose edits in their hand-off or PCR record. Canonical edits that go with a
+  change are put to the owner in the same approval request, and merged straight after it. If the `docs/`
+  branch is behind `develop`, it's first brought up to date with an owner-approved sync merge.
+  The full rules are in [collaboration.md §7](collaboration.md).
+- **STATUS** is edited only by the primary session. Operational updates need no separate approval of
+  their content; substantive changes do (D-130).
 
 ## 9. Approval boundaries (D-107)
 The owner must explicitly approve:
@@ -149,7 +155,7 @@ The owner must explicitly approve:
 - merging a direct branch into `develop`
 - merging `develop` into `main`
 - every hotfix merge, both into `main` and back into `develop`
-- sync merges (`develop` into an open PCR branch)
+- sync merges (`develop` into an open PCR or direct branch, including the primary session's `docs/` branch)
 - publishing and releasing
 - deleting any branch, or rewriting history
 - removing a worktree that has uncommitted changes
@@ -170,8 +176,8 @@ merges without explicit authorisation**.
 ### 10.2 By merge level
 | Merge | Automated checks (D-120) | Human verification | Done also means |
 |---|---|---|---|
-| **Task → PCR** | The full automated suite on the task branch | The orchestrator reviews the diff against the task brief | Only the task's declared files changed (or the change is explained) · a hand-off report: what changed, checks run, proposed shared-doc edits, known limits |
-| **PCR → `develop`** | The full suite on the integrated PCR branch | The orchestrator's **integration testing**, and verification against the **PCR's original requirements and acceptance criteria**, including the relevant MAN and LAB items | All tasks merged · conflicts resolved without changing approved architecture or requirements · shared docs consolidated · PCR record closed |
+| **Task → PCR** | The full automated suite on the task branch | The orchestrator reviews the diff against the task brief | Only the task's declared files changed (or the change is explained) · a hand-off report in the [collaboration.md §5](collaboration.md) format · an independent review for code and UI (D-127) |
+| **PCR → `develop`** | The full suite on the integrated PCR branch | The orchestrator's **integration testing**, and verification against the **PCR's original requirements and acceptance criteria**, including the relevant MAN and LAB items | All tasks merged · only mechanical merge conflicts resolved, anything else taken to the owner (D-133) · an independent PCR review (D-127) · proposals for canonical docs passed to the primary session (D-132) · PCR record closed |
 | **Direct → `develop`** | The full suite | Review of the diff against the requirement | §10.1 |
 | **`develop` → `main`** | The full suite on `develop`, plus a staging check | Owner approval | If it's a declared release: the release gate (§11) and a tag (D-121) |
 | **Hotfix → `main`, then → `develop`** | The full suite, both times | Review | The fix exists on both lines |
@@ -194,20 +200,25 @@ The site is small, so running everything everywhere is cheap, and a change can't
 
 ## 12. Worktrees and branch retention (D-116, D-117)
 **One task, one branch, one worktree, one agent.** No two agents ever share a working directory.
-**Removing a worktree never deletes its branch.**
+**Removing a worktree never deletes its branch.** One active writer per worktree at any time; a newly
+assigned agent takes over a task's worktree only after the previous one has stopped and its work is
+committed or reported (D-131).
 
 **Where:** a sibling folder outside the main checkout, e.g. `../mySpace-worktrees/<branch name with "/" replaced by "-">`. Worktrees are kept outside the repository folder so checks and tools never scan one checkout inside another.
 
 **Rules:**
 - Git allows a branch to be checked out in **only one worktree at a time**, which enforces "one task, one place".
-- The orchestrator works in the main checkout, on the PCR branch while a PCR is open.
+- **The main checkout belongs to the primary session** (D-131). Each PCR branch is checked out in its own
+  **orchestrator worktree**, e.g. `../mySpace-worktrees/PCR-name_of_change`, even when the primary session
+  orchestrates that PCR.
 
 | Step | What happens | Command (Git's own; no extra tool assumed) |
 |---|---|---|
 | **Create** | The orchestrator creates the task branch from the PCR branch and its worktree in one step, after the dependency and shared-file map (§13.2) and the owner's go-ahead for parallel work | `git worktree add ../mySpace-worktrees/feature-task_one -b feature/task_one PCR-name_of_change` |
-| **Assign** | One subagent per worktree, given that folder as its only working directory, plus its brief (Step 9 defines the brief) | — |
+| **Assign** | One subagent per worktree, given that folder as its only working directory, plus its brief ([collaboration.md §4](collaboration.md)) | — |
 | **Monitor** | List active worktrees and their branches | `git worktree list` |
-| **Integrate** | After the task's checks pass and the owner approves, the orchestrator merges the task branch into the PCR branch in the main checkout | `git merge --no-ff feature/task_one` (on the PCR branch) |
+| **Review** | A detached review worktree at the exact handed-off commit, for the read-only QA reviewer. No branch is created. It's removed once clean. | `git worktree add --detach ../mySpace-worktrees/review-feature-task_one <commit>` |
+| **Integrate** | After the task's checks and review pass and the owner approves, the orchestrator merges the task branch into the PCR branch, in the PCR's orchestrator worktree | `git merge --no-ff feature/task_one` (on the PCR branch) |
 | **Remove the worktree** | Only once the task is integrated **and** the worktree has no uncommitted or untracked changes. Git refuses a dirty worktree, and forcing it needs the owner's approval. | `git worktree remove ../mySpace-worktrees/feature-task_one` |
 | **Tidy up records** | Clears Git's records of worktrees whose folders are already gone | `git worktree prune` |
 | **The branch stays** | Removing a worktree **doesn't** delete the branch. Branch deletion (`git branch -d`) only happens on the owner's explicit decision. | — |
@@ -229,9 +240,10 @@ Automatic worktree features that invent their own branch names, or clean up bran
 | Map dependencies and shared files before any parallel work | Run dependent tasks in parallel |
 | Create worktrees and branches, and brief subagents with the task, context, dependencies, acceptance criteria and deliverables | Let two agents share a working directory |
 | Review each task's diff and checks, then recommend merges | Delete branches, rewrite history, push, or remove a dirty worktree without approval |
-| Resolve integration conflicts within the approved design, and run full integration testing | Bypass the release gate or the Definition of Done |
+| Resolve **only mechanical** merge conflicts, recording them in the PCR record, and run full integration testing | Resolve any other conflict: it stops affected work and reports, and the owner decides (D-133) |
+| | Bypass the release gate or the Definition of Done |
 | Verify the whole PCR against its original requirements, then propose the PCR merge | |
-| Make the shared-doc edits (D-106) and update STATUS at session end | |
+| Keep its PCR record current, and pass proposals for canonical docs and STATUS to the primary session (D-130, D-132) | Edit canonical documents or STATUS |
 
 ### 13.2 Dependencies and shared files (D-119)
 Before starting parallel work, the PCR record lists, for each task:
@@ -242,10 +254,14 @@ Before starting parallel work, the PCR record lists, for each task:
   - assigned to one task only, or
   - done first as a small task of their own, before the parallel tasks start
 - Anything that can't be separated cleanly is **run in sequence**, not in parallel.
+- **Across PCRs (D-133):** before a second PCR session starts, the primary session compares that PCR's
+  planned files and areas, including content files, with the PCRs already open, and shows any overlap to
+  the owner. The owner decides whether they run in parallel.
 
 ## 14. PCR record template
-One file per PCR, at `process/pcr/PCR-name.md`, on the PCR branch. The owner reviews it before approving
-the PCR merge.
+One file per PCR, at `process/pcr/PCR-name.md`, on the PCR branch. It belongs to that PCR's orchestrator,
+not the primary session (D-132). The owner reviews it before approving the PCR merge. Briefs, hand-offs and
+review reports use the formats in [collaboration.md](collaboration.md).
 
 ```
 # PCR-name_of_change
@@ -261,8 +277,17 @@ Acceptance:    <the PCR's own acceptance criteria>
 ## Shared hot spots
 <file or module → the one task that owns it, or "done first as its own task">
 
-## Hand-off reports
-<per task: what changed · checks run · proposed shared-doc edits · known limits>
+## Briefs
+<per task: the brief (collaboration.md §4)>
+
+## Hand-off reports and reviews
+<per task: hand-offs and QA review reports (collaboration.md §5), with the exact commits>
+
+## Proposals
+<decisions (temporary labels, e.g. PCR-name/P1) · canonical-doc edits · STATUS updates, for the primary session>
+
+## Conflicts
+<competing proposals found · tasks stopped · owner's decision and date (D-133)>
 
 ## Integration and verification
 <integration test results · acceptance criteria verified (with MAN and LAB items) · open issues>
@@ -280,9 +305,9 @@ Acceptance:    <the PCR's own acceptance criteria>
 3. **Parallel work starts.**
    - Tasks 1 and 3 have no dependencies, so each gets its own worktree, branch and subagent.
    - Task 2 waits.
-4. **Each subagent finishes and reports.** It works only in its own worktree, runs the full suite, commits on its own branch, and hands off: what changed, checks run, proposed shared-doc edits.
+4. **Each subagent finishes and reports.** It works only in its own worktree, runs the full suite, commits on its own branch, and hands off: what changed, checks run, proposals. A QA reviewer checks each task at its handed-off commit.
 5. **The orchestrator reviews and recommends merging tasks 1 and 3 into the PCR.** You approve, and the orchestrator merges.
 6. **The worktrees for tasks 1 and 3 are removed, but their branches stay.** Task 2 then starts from the updated PCR branch.
-7. **The orchestrator integrates and verifies.** With all tasks merged, it runs integration testing and checks FR-TL-01 to 05 manually where needed. It makes the shared-doc edits and closes the PCR record.
+7. **The orchestrator integrates and verifies.** With all tasks merged, it runs integration testing and checks FR-TL-01 to 05 manually where needed. It passes its proposals for canonical docs to the primary session (D-132) and closes the PCR record.
 8. **The PCR merges into `develop`.** The orchestrator recommends the merge and you approve. Staging updates.
 9. **At the end of M3, `develop` merges into `main` as a baseline**, with your approval. At M5, the same promotion, declared as the v1 release, runs the release gate, gets tagged, and goes live.

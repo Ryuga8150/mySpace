@@ -12,12 +12,13 @@
 > - 2026-12-12: Q-3 answered: inactive tabs fade only their background (D-084).
 > - 2026-12-12: Step 7 approved (D-085 to D-098). Current step is now Step 8. Block count corrected to 11.
 > - 2026-12-12: Step 8 approved (D-099 to D-121). Current step is now Step 9, with a narrower scope. Q-2 resolved. Version control started (bootstrap commit on `main`, `develop` created).
+> - 2026-12-12: Step 9 approved (D-122 to D-133). Current step is now Step 10.
 
-Updated at the end of every working session (D-018). Keep it short: details belong in the linked docs.
+Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
 - **Phase:** Planning (no code, no tech stack. See D-011.)
-- **Current step:** Step 9, multi-conversation collaboration (not started). Narrowed by Step 8 to the conversation side: subagent briefs, loading context, hand-off reports, separate sessions vs subagents, end-of-session routines.
+- **Current step:** Step 10, technology evaluation and selection (not started).
 - **Version control:** private local repository, `main` and `develop`. No remote yet (set up in M1). Every change goes through a branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
@@ -26,6 +27,7 @@ Updated at the end of every working session (D-018). Keep it short: details belo
 - **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is now an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
 - **Modules:** five parts with one-way dependencies; one owner per piece of state; registry and presenters; automated guardrails. See [architecture/modules.md](architecture/modules.md).
 - **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
+- **Collaboration:** roles as hats, tiered context, fixed briefs and hand-offs, independent review, one editor for canonical docs (the primary session), owner decides every conflict. See [process/collaboration.md](process/collaboration.md).
 - **Still pending from Step 0:** the owner checks the move from `_handoff/` and approves deleting it.
 
 ## Planning gates (D-016)
@@ -40,7 +42,7 @@ Updated at the end of every working session (D-018). Keep it short: details belo
 | 6 | Design system architecture | Done | [design/design-system.md](design/design-system.md) |
 | 7 | Component and module organisation | Done | [architecture/modules.md](architecture/modules.md) |
 | 8 | Process, Git workflow, Definition of Done, roadmap | Done | [process/workflow.md](process/workflow.md), [process/roadmap.md](process/roadmap.md) |
-| 9 | Multi-conversation collaboration | Not started | [process/collaboration.md](process/collaboration.md) |
+| 9 | Multi-conversation collaboration | Done | [process/collaboration.md](process/collaboration.md) |
 | 10 | Technology evaluation and selection | Not started | [tech/evaluation.md](tech/evaluation.md) |
 
 Real copy runs alongside as an owner task. It blocks content milestones only.
@@ -49,11 +51,11 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - **Q-1:** Has the `_handoff/` → `docs/` move been verified, and may `_handoff/` be removed? It's now in Git history, so removal is recoverable. Removal goes on a `chore/retire_handoff` branch (D-102). (Owner)
 
 ## Deferred
-- **To Step 10:** data-loading strategy (D-068), the hosting fallback that sends every address to the app (D-062), and all tools.
+- **To Step 10:** data-loading strategy (D-068), the hosting fallback that sends every address to the app (D-062), how messages travel between sessions (collaboration.md), and all tools.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. Start Step 9 (collaboration, narrowed scope) after the owner sees its preview (D-034). Its doc work goes on a `docs/` branch.
+1. Start Step 10 (technology evaluation and selection) after the owner sees its preview (D-034). Its doc work goes on a `docs/` branch.
 2. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1).
 
 ## Waiting on the owner (real content)

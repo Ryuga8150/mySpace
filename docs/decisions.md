@@ -12,6 +12,7 @@
 > - 2026-12-12: Added D-084 (owner answered Q-3).
 > - 2026-12-12: Step 7 approved. Added D-085–D-098.
 > - 2026-12-12: Step 8 approved. Added D-099–D-121. Version control started (D-101).
+> - 2026-12-12: Step 9 approved. Added D-122–D-133. D-018, D-106 and D-118 marked partly superseded; D-116 marked clarified.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -156,7 +157,7 @@ Template:
   per conversation. Creating files only when their step starts.
 
 ### D-018 · Ownership and update rules
-- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Status:** Confirmed, partly superseded by D-130 and D-132 · **Date:** 2026-12-11 · **Step:** 0
 - **Decision:** The owner is the sole owner and manager of every doc. Conversations edit docs only for the
   current approved step, or when the owner asks. New decisions go in this log as Proposed; only the owner
   confirms them. Confirmed entries are superseded, never edited. `docs/STATUS.md` is updated at the end of
@@ -695,7 +696,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Staging:** `develop` builds a non-public staging site from published content only (never drafts, D-064). It's not indexed or linked. Hosting is chosen in Step 10.
 
 ### D-106 · Commits and docs, with the shared-doc rule
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-130 and D-132 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Commits and docs.** <br>• Commit message: a short imperative summary plus the reason, citing D- or FR/NFR IDs. <br>• Changes update their docs in the same change. <br>• **Shared docs** (`decisions.md`, `STATUS.md`, `requirements.md`, `CLAUDE.md`) are edited **only by the orchestrator on the PCR branch**, or on the direct branch itself. Task agents propose those edits in their hand-off instead.
 - **Alternatives considered:** Header change notes dropped in favour of Git history.
 
@@ -739,7 +740,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Branch naming.** <br>• `PCR-name_of_change` <br>• `feature/name_of_feature` <br>• `fix/name_of_issue` <br>• `hotfix/name_of_issue` <br>• `docs/name` and `chore/name` <br>Words are lowercase, joined with underscores, and the prefix is exact. New categories need owner approval. A task branch's parent PCR is recorded in the PCR record and the branch description.
 
 ### D-116 · Worktrees for parallel subagents
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-131 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Worktrees for parallel subagents** (lifecycle in workflow.md §12). One task, one branch, **one worktree, one agent**. No two agents ever share a working directory. **Removing a worktree never deletes its branch.**
 
 ### D-117 · Branch retention
@@ -748,7 +749,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Why:** The owner may want to revisit completed work months later.
 
 ### D-118 · The orchestrator's role and limits
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-130, D-132 and D-133 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **The orchestrator's role and limits** (workflow.md §13)
 
 ### D-119 · Task dependencies and shared files
@@ -764,3 +765,69 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Merges keep history:** merge commits only, with no squashing and no rebasing of shared branches. **Each release is tagged on `main`** (e.g. `v1.0`) as part of the approved release.
 - **Alternatives considered:** Squash merges.
+
+---
+
+## Step 9: multi-conversation collaboration
+Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md](process/collaboration.md).
+
+### D-122 · Roles are hats, not standing conversations
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Roles are hats, not standing conversations.** Every session or subagent works in **one declared role per task**, and its brief names it. The role sets what it reads first and what it may change (collaboration.md §2).
+- **Why:** Keeps the owner as the single owner of every doc (D-018) and avoids long-running role sessions whose context goes stale.
+- **Alternatives considered:** Standing conversations, one per role.
+
+### D-123 · Context loads in tiers
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Context loads in tiers.** <br>1. Always: `CLAUDE.md`, which loads `STATUS.md`. <br>2. Then the brief, plus the PCR record if there is one. <br>3. Then only the docs the brief lists. <br>Anything else is read only when a question comes up.
+- **Alternatives considered:** Reading every doc each time.
+
+### D-124 · Brief template
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Briefs use a fixed template** (collaboration.md §4), stored in the PCR record, or in the conversation for a direct branch. No agent starts without one.
+- **Alternatives considered:** Briefs written fresh each time.
+
+### D-125 · Hand-off format; commit before handing off
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Hand-offs use a fixed format** (collaboration.md §5), and every task ends with one. <br>• Before handing off, the task agent commits its completed or partial work on its own branch, including blocked work that's worth keeping. <br>• If it can't commit safely, it lists the uncommitted changes and leaves the worktree untouched. <br>• A blocked task with no changes returns only its blocker report. <br>• The orchestrator records each hand-off in its PCR record (D-119).
+- **Alternatives considered:** Freeform chat summaries.
+
+### D-126 · Subagents vs separate sessions
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Subagents vs separate sessions** (collaboration.md §6). <br>• **Subagents** do the tasks inside a PCR, and the reviews. <br>• **Separate sessions**, each in its own worktree, do work with its own result: another PCR, a direct branch, content work. <br>• Planning stays in the primary session. <br>• No two writers ever share a checkout.
+- **Alternatives considered:** Separate sessions only; subagents only.
+
+### D-127 · Independent review
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Independent review.** <br>• **Code and UI tasks:** a fresh **QA & Review** subagent reviews each task. <br>• **Every PCR:** the same kind of reviewer checks the PCR before its merge into `develop` is recommended. <br>• **Docs-only and content changes on a direct branch:** the orchestrator's review plus the owner's is enough. <br>The reviewer receives the **exact commit that was handed off** and the hand-off. It inspects them **read-only**, and returns a review report to the orchestrator. Any fixes are made by the original development agent, or a newly assigned development task, on the same task branch, and then the work is reviewed again. **The reviewer never modifies the implementation.**
+- **Why:** Whoever directed or wrote the work tends to miss the same things.
+- **Alternatives considered:** Orchestrator-only review.
+
+### D-128 · End-of-session routine
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **End-of-session routine, with no separate log** (collaboration.md §9). Only the primary session touches canonical documents. Nobody ever discards, resets or removes a worktree that holds work.
+- **Alternatives considered:** A session-log file per session.
+
+### D-129 · When blocked, stop and report
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **When blocked, stop and report** (collaboration.md §10). The agent first keeps any work worth keeping (D-125). Conflicts follow D-133.
+- **Alternatives considered:** Allowing small declared fixes outside the task.
+
+### D-130 · STATUS ownership and update types
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **STATUS ownership and update types.** Only the primary session edits `STATUS.md`. PCR sessions keep their progress in their PCR record, and may propose STATUS updates in their hand-off. <br>• **Operational updates** need no separate approval of their content: factual progress, completed steps, the current milestone, blockers, open questions as reported, next actions. The primary session makes them when merges or milestones happen, and at the end of its working sessions. <br>• **Substantive changes** always need the owner's approval first: anything that changes approved scope, requirements, decisions, architecture or project direction. <br>• **A STATUS update never makes, or implies, a decision that hasn't been approved.** Genuine conflicts follow D-133. <br>Like every change, STATUS edits go through the primary session's `docs/` branch, and **merging that branch still needs approval** (D-103, D-107). <br>This partly supersedes D-018, D-106 and D-118 on STATUS.
+
+### D-131 · Worktree ownership and review boundaries
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Worktree ownership and review boundaries** (clarifies D-116). <br>• **One active writer per worktree at any time.** A newly assigned development agent takes over a task's worktree only after the previous agent has stopped and its work is committed or reported. <br>• **The main checkout belongs to the primary session.** Every PCR branch is checked out in its own orchestrator worktree, and task merges into the PCR happen there. <br>• **The reviewer gets a detached review worktree** at the **exact handed-off commit**, never the moving branch tip and never the author's worktree. Commits made after the hand-off need a new hand-off and a new review. The review worktree is removed once it's clean, and no branch is created for it.
+
+### D-132 · Central ownership of canonical documents
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Central ownership of canonical documents** (collaboration.md §7). <br>• **The primary session is the only editor** of canonical documents. That's an administrative duty, not decision-making authority. <br>• Other sessions **propose** changes in their hand-off or PCR record. <br>• Canonical edits are made **only after the owner approves or confirms them**. The one exception is operational STATUS updates (D-130). <br>• **Decisions:** proposals carry a temporary label, e.g. `PCR-timeline/P1`. A permanent D-ID and the log entry come **only after the owner confirms**. <br>• **Not covered:** PCR records stay with their orchestrators. **Content data**, meaning the actual entries, photos, media and copy, goes through the normal feature, PCR or direct workflow, owned by the task that changes it (D-119), and never needs the primary session. <br>• **How canonical edits land:** on the primary session's single open `docs/` branch. If that branch is behind `develop`, it's **brought up to date with an owner-approved sync merge first** (collaboration.md §7). <br>• **This supersedes** D-106's shared-doc rule, and partly supersedes D-018 ("new decisions go in this log as Proposed") and D-118's shared-doc duty.
+- **Why:** Parallel sessions editing shared documents would compete; centralising the edits keeps one canonical version while the owner keeps every decision.
+- **Alternatives considered:** Each orchestrator editing shared docs on its PCR branch (D-106 as first written); only the listed process docs canonical, specs edited on PCR branches.
+
+### D-133 · The owner decides every conflict
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **The owner decides every conflict** (collaboration.md §8). <br>• When parallel work exposes conflicting requirements, decisions, architecture or changes to a canonical document, **all work affected stops**. That includes conflicts between parallel PCRs, and between an agent's work and approved requirements or decisions. <br>• Agents report the competing proposals. They never choose a resolution, build a workaround or change scope. <br>• **The primary session presents** the alternatives, their consequences, and its recommendation. **It never resolves the conflict.** <br>• **The owner decides.** The primary session then updates the canonical documents. <br>• Affected work resumes **only on the owner's direction**. Unaffected tasks continue.
+- **Why:** The owner wants to be the final decision-maker whenever parallel work exposes conflicting requirements, decisions, architecture or document changes.
