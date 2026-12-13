@@ -4,6 +4,7 @@ import { RichText } from '../_prose/RichText.tsx';
 import { Collections } from './Collections.tsx';
 import { Heading } from './Heading.tsx';
 import { SiteLink } from './links.tsx';
+import { VisuallyHidden } from './VisuallyHidden.tsx';
 import { PHOTO_RATIOS } from './format.ts';
 
 /**
@@ -50,7 +51,9 @@ export function BuildLog({
             />
             {!anchored && (
               <p>
-                <SiteLink href={entry.href}>Open this entry</SiteLink>
+                <SiteLink href={entry.href}>
+                  Open this entry<VisuallyHidden>: {entry.title ?? entry.date}</VisuallyHidden>
+                </SiteLink>
               </p>
             )}
           </article>

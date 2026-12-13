@@ -111,6 +111,18 @@ describe('every page shows its slice (T6 criterion 2)', () => {
     }
   });
 
+  it('Workbench: the "Open this entry" links are told apart by the entry title', () => {
+    const markup = html(<WorkbenchView page={pages.workbench} />);
+    const labels = [...markup.matchAll(/Open this entry<span[^>]*>: ([^<]*)<\/span>/g)].map(
+      (match) => match[1],
+    );
+    expect(labels).toHaveLength(pages.workbench.featured.buildLog.length);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const entry of pages.workbench.featured.buildLog) {
+      expect(labels).toContain(entry.title ?? entry.date);
+    }
+  });
+
   it('Workbench: shelves in order, each project linking to its page', () => {
     const markup = html(<WorkbenchView page={pages.workbench} />);
     for (const shelf of pages.workbench.shelves) {
@@ -156,7 +168,16 @@ describe('the frame (T6 criterion 4)', () => {
     expect(markup).toContain(
       `href="${doc.site.resumeUrl}" rel="noopener noreferrer" target="_blank"`,
     );
+    expect(markup).toMatch(/Résumé \(PDF\)<span[^>]*> \(opens in a new tab\)<\/span><\/a>/);
     for (const url of Object.values(doc.site.contact)) expect(markup).toContain(`href="${url}"`);
+  });
+
+  it('gives the two contact-link lists (Home and the footer) different names', () => {
+    const home = html(<HomeView page={pages.home} site={doc.site} />);
+    const names = [...(home + markup).matchAll(/aria-label="([^"]*contact links)"/gi)].map(
+      (match) => match[1],
+    );
+    expect(names).toEqual(['Contact links', 'Footer contact links']);
   });
 
   it('has no heading of its own, so each page keeps exactly one h1', () => {
@@ -187,6 +208,19 @@ describe('source rules of the app (T6 criteria 2, 5, 7, 8)', () => {
 
   it('finds the app files', () => {
     expect(files.length).toBeGreaterThan(20);
+  });
+
+  it('imports from src/contract only through the published entry point (and its addresses file)', () => {
+    const allowed = ['@/contract/published/index.ts', '@/contract/published/addresses.ts'];
+    for (const { file, text } of sources) {
+      for (const match of text.matchAll(/(?:from|import\()\s*['"]([^'"]+)['"]/g)) {
+        const specifier = match[1] ?? '';
+        if (specifier.includes('contract'))
+          expect(allowed, `${file}: ${specifier}`).toContain(specifier);
+        // No relative path may reach into the contract either.
+        if (specifier.startsWith('.')) expect(specifier, file).not.toMatch(/contract/);
+      }
+    }
   });
 
   it('never uses dangerouslySetInnerHTML', () => {

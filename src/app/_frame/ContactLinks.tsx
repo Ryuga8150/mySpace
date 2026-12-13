@@ -9,9 +9,12 @@ const CONTACT_LABELS = [
 ] as const;
 
 /** The contact links (FR-GLB-04): in the footer of every page and on Home. */
-export function ContactLinks({ contact }: Readonly<{ contact: SiteInfo['contact'] }>) {
+export function ContactLinks({
+  contact,
+  label: listLabel = 'Contact links',
+}: Readonly<{ contact: SiteInfo['contact']; label?: string }>) {
   return (
-    <ul aria-label="Contact links">
+    <ul aria-label={listLabel}>
       {CONTACT_LABELS.map(([key, label]) => (
         <li key={key}>
           <ExternalLink href={contact[key]}>{label}</ExternalLink>

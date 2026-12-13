@@ -1,10 +1,7 @@
-import type { DateOrRange } from '@/contract/shared/dates.ts';
-import type { PROJECT_STATUSES } from '@/contract/entries/project.ts';
-import type {
-  TICKET_PRIORITIES,
-  TICKET_QUESTS,
-  TICKET_STATUSES,
-} from '@/contract/entries/ticket.ts';
+import type { ProjectCard, TicketItem } from '@/contract/published/index.ts';
+
+/** The contract's date types, taken from the published shapes (the app imports only the published entry point). */
+type DateOrRange = ProjectCard['date'];
 
 /**
  * Plain-text formatting for the skeleton. Dates stay as the contract's text (`2024`, `2024-03`,
@@ -15,26 +12,26 @@ export function formatDate(value: DateOrRange): string {
   return typeof value === 'string' ? value : `${value.start} to ${value.end}`;
 }
 
-export const STATUS_LABELS: Record<(typeof PROJECT_STATUSES)[number], string> = {
+export const STATUS_LABELS: Record<ProjectCard['status'], string> = {
   'final-cut': 'Final cut',
   'rough-cut': 'Rough cut',
   'test-footage': 'Test footage',
   drawer: 'The drawer',
 };
 
-export const TICKET_STATUS_LABELS: Record<(typeof TICKET_STATUSES)[number], string> = {
+export const TICKET_STATUS_LABELS: Record<TicketItem['status'], string> = {
   open: 'Open',
   'in-progress': 'In progress',
   closed: 'Closed',
   'never-closes': 'Never closes',
 };
 
-export const TICKET_QUEST_LABELS: Record<(typeof TICKET_QUESTS)[number], string> = {
+export const TICKET_QUEST_LABELS: Record<TicketItem['quest'], string> = {
   main: 'Main quest',
   side: 'Side quest',
 };
 
-export const TICKET_PRIORITY_LABELS: Record<(typeof TICKET_PRIORITIES)[number], string> = {
+export const TICKET_PRIORITY_LABELS: Record<TicketItem['priority'], string> = {
   high: 'High priority',
   medium: 'Medium priority',
   low: 'Low priority',

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SiteDocument } from '@/contract/published/index.ts';
 import { ExternalLink, SiteLink } from '../_shared/links.tsx';
+import { VisuallyHidden } from '../_shared/VisuallyHidden.tsx';
 import { Banners } from './Banners.tsx';
 import { ContactLinks } from './ContactLinks.tsx';
 import { TABS } from './tab-labels.ts';
@@ -31,13 +32,14 @@ export function Frame({
         <p>
           <ExternalLink href={site.resumeUrl} newTab>
             Résumé (PDF)
+            <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
           </ExternalLink>
         </p>
       </header>
       <main id="main_content">{children}</main>
       <footer>
         <p>{site.ownerName}</p>
-        <ContactLinks contact={site.contact} />
+        <ContactLinks contact={site.contact} label="Footer contact links" />
       </footer>
     </>
   );
