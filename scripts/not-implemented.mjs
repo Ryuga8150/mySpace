@@ -6,8 +6,9 @@ const IMPLEMENTED_BY = {
   verify: 'T5 (feature/pipeline_core)',
 };
 
-const name = process.argv[2] ?? 'this script';
-const task = IMPLEMENTED_BY[name] ?? 'T5 (feature/pipeline_core)';
+const name = process.argv[2];
+const task = (name && IMPLEMENTED_BY[name]) ?? 'T5 (feature/pipeline_core)';
+const subject = name ? `npm run ${name}` : 'This script';
 
-console.error(`npm run ${name}: not implemented yet. It will be implemented by ${task}.`);
+console.error(`${subject} is not implemented yet. It will be implemented by ${task}.`);
 process.exit(1);

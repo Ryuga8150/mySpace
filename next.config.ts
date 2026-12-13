@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   images: { unoptimized: true },
   reactStrictMode: true,
+  // Stop `next dev` from generating an AGENTS.md (agent instructions) in the repo.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;
