@@ -101,7 +101,7 @@ After the fence.
     expect(parsed.data?.['story']).toBe('Real text.');
   });
 
-  it('reads build-log blocks only under a project\'s "Build log" section', () => {
+  it('reads build-log entries only under a project\'s "Build log" section', () => {
     const block = (id: string) =>
       `:::build-log\n\`\`\`yaml\nid: ${id}\ndate: "2024-04-12"\nstate: draft\n\`\`\`\n\n### What changed\n\nChanged.\n\n### What's next\n\nNext.\n:::\n`;
     const ok = parseContentFile(
@@ -118,7 +118,7 @@ After the fence.
       next: 'Next.',
     });
 
-    // In a prose section, or in a file that has no build log, the block is an error.
+    // In a prose section, or in a file that has no build log, the entry is an error.
     expect(codes(`---\ntype: project\n---\n\n## Lessons\n\n${block('sample-a')}`)).toEqual([
       'FORMAT-UNKNOWN-DIRECTIVE',
     ]);
@@ -127,7 +127,7 @@ After the fence.
     ]);
   });
 
-  it('reports a malformed build-log block', () => {
+  it('reports a malformed build-log entry', () => {
     const noYaml = ':::build-log\n### What changed\n\nx\n:::\n';
     expect(codes(`---\ntype: project\n---\n\n## Build log\n\n${noYaml}`)).toEqual([
       'FORMAT-BUILD-LOG',

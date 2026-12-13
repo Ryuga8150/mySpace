@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { altTextWhenPublished } from '../media/alt-text';
 import { photoSchema, photoUrlSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { tag } from '../rules/tag';
@@ -18,31 +19,34 @@ export const diagramSchema = z.strictObject({
  * Case study (content-model.md §4.2 and §4.3). Title, summary (the TL;DR), optional date range and cover.
  * The prose fields come from the file's headings. Not used: track, place.
  */
-export const caseStudySchema = blockTempWhenPublic(
-  z.strictObject({
-    type: z.literal('case-study'),
-    id: idSchema,
-    title: textSchema,
-    summary: textSchema,
-    date: dateRangeSchema.optional(),
-    state: publishStateSchema,
-    cover: photoSchema.optional(),
-    /** The ID of the role it belongs to. */
-    role: idSchema,
-    /** One line, shown first (result-first). */
-    outcome: textSchema,
-    problem: textSchema,
-    myPart: textSchema,
-    constraints: textSchema,
-    outcomeDetail: textSchema,
-    whatIdDoDifferently: textSchema,
-    diagram: diagramSchema.optional(),
-    /** Adds the case study to the NFR-CONT-02 checklist. */
-    confidential: z.boolean().default(false),
-    ...collectionFields,
-    ...tempField,
-  }),
+const caseStudyBase = z.strictObject({
+  type: z.literal('case-study'),
+  id: idSchema,
+  title: textSchema,
+  summary: textSchema,
+  date: dateRangeSchema.optional(),
+  state: publishStateSchema,
+  cover: photoSchema.optional(),
+  /** The ID of the role it belongs to. */
+  role: idSchema,
+  /** One line, shown first (result-first). */
+  outcome: textSchema,
+  problem: textSchema,
+  myPart: textSchema,
+  constraints: textSchema,
+  outcomeDetail: textSchema,
+  whatIdDoDifferently: textSchema,
+  diagram: diagramSchema.optional(),
+  /** Adds the case study to the NFR-CONT-02 checklist. */
+  confidential: z.boolean().default(false),
+  ...collectionFields,
+  ...tempField,
+});
+
+export const caseStudySchema = altTextWhenPublished(
+  blockTempWhenPublic(caseStudyBase, (study) => study.state === 'published'),
   (study) => study.state === 'published',
+  (study) => [{ path: ['cover'], photo: study.cover }],
 );
 
 export type CaseStudy = z.output<typeof caseStudySchema>;

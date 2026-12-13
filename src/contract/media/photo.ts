@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ruleCheck } from '../shared/check';
 import { textSchema } from '../shared/primitives';
 
 /**
@@ -10,20 +9,18 @@ import { textSchema } from '../shared/primitives';
 export const photoUrlSchema = textSchema;
 
 /**
- * A photo reference (content-model.md §4.3 and §8): URL, alt text (required unless the photo is
- * decorative), the decorative flag and an optional caption. mySpace never holds the photo itself.
+ * A photo reference (content-model.md §4.3 and §8): URL, alt text, the decorative flag and an optional
+ * caption. mySpace never holds the photo itself.
+ *
+ * Alt text is optional at the field level, so a draft may leave it out. The rule that a published,
+ * non-decorative photo has alt text (SAFE-ALT-TEXT) is enforced by the record that holds the photo, using
+ * `altTextWhenPublished` (see alt-text.ts), because it depends on that record's publish state.
  */
-export const photoSchema = ruleCheck(
-  z.strictObject({
-    url: photoUrlSchema,
-    alt: z.string().optional(),
-    decorative: z.boolean().default(false),
-    caption: textSchema.optional(),
-  }),
-  'SAFE-ALT-TEXT',
-  'A photo needs alt text unless it is marked decorative.',
-  (photo) => photo.decorative || (photo.alt !== undefined && photo.alt.trim().length > 0),
-  ['alt'],
-);
+export const photoSchema = z.strictObject({
+  url: photoUrlSchema,
+  alt: z.string().optional(),
+  decorative: z.boolean().default(false),
+  caption: textSchema.optional(),
+});
 
 export type Photo = z.output<typeof photoSchema>;

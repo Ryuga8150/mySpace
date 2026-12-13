@@ -7,6 +7,7 @@ import { validateContentFile, type ContentFileResult } from '@/contract/validate
 export const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 export const VALID_FIXTURES = join(REPO_ROOT, 'fixtures/content/valid');
 export const RULE_FIXTURES = join(REPO_ROOT, 'fixtures/content/rules');
+export const FORMAT_FIXTURES = join(REPO_ROOT, 'fixtures/content/format');
 export const TEMPLATES = join(REPO_ROOT, 'templates');
 
 /** Every .md file under a folder, sorted, as absolute paths. */

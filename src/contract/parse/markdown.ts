@@ -25,7 +25,7 @@ export interface MdNode {
 
 const processor = unified().use(remarkParse).use(remarkFrontmatter, ['yaml']).use(remarkDirective);
 
-/** Parse a content file into a syntax tree: front matter, headings, `:::` blocks and prose. */
+/** Parse a content file into a syntax tree: front matter, headings, `:::` sections and prose. */
 export function parseMarkdown(source: string): MdNode {
   return processor.parse(source) as unknown as MdNode;
 }

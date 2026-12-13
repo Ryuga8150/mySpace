@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { altTextWhenPublished } from '../media/alt-text';
 import { photoSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { tempField } from '../shared/collections';
@@ -11,25 +12,28 @@ import { idSchema, linkUrlSchema, textSchema } from '../shared/primitives';
  */
 const alwaysPublic = () => true;
 
-export const siteSettingsSchema = blockTempWhenPublic(
-  z.strictObject({
-    block: z.literal('site-settings'),
-    ownerName: textSchema,
-    siteTitle: textSchema,
-    siteDescription: textSchema,
-    /** The public, phone-free résumé PDF. */
-    resumeUrl: linkUrlSchema,
-    /** The preview card image. */
-    previewImage: photoSchema,
-    /** City or region only, never an address. */
-    homeLocation: textSchema,
-    /** Phone-check matches the owner has reviewed and approved. */
-    reviewedNumberExceptions: z
-      .array(z.strictObject({ text: textSchema, note: textSchema.optional() }))
-      .default([]),
-    ...tempField,
-  }),
+const siteSettingsBase = z.strictObject({
+  block: z.literal('site-settings'),
+  ownerName: textSchema,
+  siteTitle: textSchema,
+  siteDescription: textSchema,
+  /** The public, phone-free résumé PDF. */
+  resumeUrl: linkUrlSchema,
+  /** The preview card image. */
+  previewImage: photoSchema,
+  /** City or region only, never an address. */
+  homeLocation: textSchema,
+  /** Phone-check matches the owner has reviewed and approved. */
+  reviewedNumberExceptions: z
+    .array(z.strictObject({ text: textSchema, note: textSchema.optional() }))
+    .default([]),
+  ...tempField,
+});
+
+export const siteSettingsSchema = altTextWhenPublished(
+  blockTempWhenPublic(siteSettingsBase, alwaysPublic),
   alwaysPublic,
+  (settings) => [{ path: ['previewImage'], photo: settings.previewImage }],
 );
 
 export const SECTIONS = [
@@ -56,14 +60,17 @@ export const sectionPageSchema = blockTempWhenPublic(
   alwaysPublic,
 );
 
-export const heroSchema = blockTempWhenPublic(
-  z.strictObject({
-    block: z.literal('hero'),
-    identityLine: textSchema,
-    photo: photoSchema,
-    ...tempField,
-  }),
+const heroBase = z.strictObject({
+  block: z.literal('hero'),
+  identityLine: textSchema,
+  photo: photoSchema,
+  ...tempField,
+});
+
+export const heroSchema = altTextWhenPublished(
+  blockTempWhenPublic(heroBase, alwaysPublic),
   alwaysPublic,
+  (hero) => [{ path: ['photo'], photo: hero.photo }],
 );
 
 export const nowReceiptSchema = blockTempWhenPublic(

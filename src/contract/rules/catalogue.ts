@@ -283,6 +283,7 @@ export const FORMAT_CODES = [
   'FORMAT-UNEXPECTED-CONTENT',
   'FORMAT-UNKNOWN-DIRECTIVE',
   'FORMAT-BUILD-LOG',
+  'FORMAT-TICKET-ID',
 ] as const;
 
 export type FormatCode = (typeof FORMAT_CODES)[number];

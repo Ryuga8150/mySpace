@@ -1,4 +1,4 @@
-export { ruleCheck, errorUnlessMissing } from './check';
+export { ruleCheck, ruleCheckEach, errorUnlessMissing } from './check';
 export {
   dateValueSchema,
   dayDateSchema,

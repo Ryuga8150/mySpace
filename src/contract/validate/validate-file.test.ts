@@ -52,7 +52,7 @@ describe('validating a content file', () => {
 
   it('needs a ticket number to be a whole number of at least 1', () => {
     const ticket = (number: string) =>
-      `---\ncollection: tickets\nitems:\n  - { id: sample-t, number: ${number}, title: T, summary: S, state: draft, quest: main, status: open, priority: low }\n---\n`;
+      `---\ncollection: tickets\nitems:\n  - { id: sample-ticket-01, number: ${number}, title: T, summary: S, state: draft, quest: main, status: open, priority: low }\n---\n`;
     expect(validateSource(ticket('1')).ok).toBe(true);
     expect(validateSource(ticket('0')).ok).toBe(false);
     expect(validateSource(ticket('1.5')).ok).toBe(false);

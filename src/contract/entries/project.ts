@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { altTextWhenPublished } from '../media/alt-text';
 import { photoSchema } from '../media/photo';
 import { ruleCheck } from '../shared/check';
 import { blockTempWhenPublic } from '../shared/temp-rule';
@@ -41,27 +42,34 @@ const projectBase = z.strictObject({
  * Project (content-model.md §4.2 and §4.3). Track is fixed to builds. The project's skills are its
  * stack. Not used: place. Whether exactly one published project is featured is a whole-site rule.
  */
-export const projectSchema = blockTempWhenPublic(
-  ruleCheck(
+export const projectSchema = altTextWhenPublished(
+  blockTempWhenPublic(
     ruleCheck(
       ruleCheck(
-        projectBase,
-        'STRUCT-PROJECT-LEARNING-NOTE',
-        'A project built while learning needs an "added" note.',
-        (project) => !project.builtWhileLearning || project.addedNote !== undefined,
-        ['addedNote'],
+        ruleCheck(
+          projectBase,
+          'STRUCT-PROJECT-LEARNING-NOTE',
+          'A project built while learning needs an "added" note.',
+          (project) => !project.builtWhileLearning || project.addedNote !== undefined,
+          ['addedNote'],
+        ),
+        'STRUCT-PROJECT-PROGRESS-STATUS',
+        'Progress is only used for a rough cut.',
+        (project) => project.progress === undefined || project.status === 'rough-cut',
+        ['progress'],
       ),
-      'STRUCT-PROJECT-PROGRESS-STATUS',
-      'Progress is only used for a rough cut.',
-      (project) => project.progress === undefined || project.status === 'rough-cut',
-      ['progress'],
+      'STRUCT-NOT-USED-FIELD',
+      'Cause of death is only used for a project in the drawer.',
+      (project) => project.causeOfDeath === undefined || project.status === 'drawer',
+      ['causeOfDeath'],
     ),
-    'STRUCT-NOT-USED-FIELD',
-    'Cause of death is only used for a project in the drawer.',
-    (project) => project.causeOfDeath === undefined || project.status === 'drawer',
-    ['causeOfDeath'],
+    (project) => project.state === 'published',
   ),
   (project) => project.state === 'published',
+  (project) => [
+    { path: ['cover'], photo: project.cover },
+    ...project.photos.map((photo, index) => ({ path: ['photos', index], photo })),
+  ],
 );
 
 export type Project = z.output<typeof projectSchema>;

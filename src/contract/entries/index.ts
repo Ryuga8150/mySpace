@@ -22,6 +22,8 @@ export {
 export { roleSchema, type Role } from './role';
 export {
   ticketSchema,
+  expectedTicketId,
+  ticketIdMatchesNumber,
   TICKET_PRIORITIES,
   TICKET_QUESTS,
   TICKET_STATUSES,

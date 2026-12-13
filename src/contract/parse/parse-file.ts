@@ -31,6 +31,8 @@ export interface ParsedFile {
 
 type Path = readonly (string | number)[];
 
+const BUILD_LOG_HEADING_DEPTH = 3;
+
 class Reader {
   readonly diagnostics: Diagnostic[] = [];
 
@@ -78,14 +80,14 @@ function isDirective(node: MdNode): boolean {
   return node.type === 'containerDirective' || node.type === 'leafDirective';
 }
 
-/** The prose of a section: its Markdown source, with any stray `:::` blocks reported and left out. */
+/** The prose of a section: its Markdown source, with any stray `:::` sections reported and left out. */
 function proseOf(reader: Reader, nodes: readonly MdNode[], path: Path): string {
   const parts: string[] = [];
   for (const node of nodes) {
     if (isDirective(node)) {
       reader.report(
         'FORMAT-UNKNOWN-DIRECTIVE',
-        `A "${node.name ?? ''}" block isn't allowed here. The only block is "${BUILD_LOG_DIRECTIVE}", inside a project's "${BUILD_LOG_HEADING}" section.`,
+        `":::${node.name ?? ''}" isn't allowed here. The only ":::" section is a build-log entry (":::${BUILD_LOG_DIRECTIVE}"), inside a project's "${BUILD_LOG_HEADING}" section.`,
         path,
       );
     } else {
@@ -153,7 +155,10 @@ function mergeFields(
   }
 }
 
-/** One `:::build-log` block: a YAML block of fields, then "What changed" and "What's next". */
+/**
+ * One `:::build-log` entry: a YAML code block of fields, then "### What changed" and "### What's next".
+ * Only those level-3 headings split it into sections; deeper headings (####) are part of the prose.
+ */
 function readBuildLogBlock(reader: Reader, block: MdNode, index: number): Record<string, unknown> {
   const path: Path = ['buildLog', index];
   const children = (block.children ?? []).filter((node) => !isComment(node));
@@ -173,15 +178,28 @@ function readBuildLogBlock(reader: Reader, block: MdNode, index: number): Record
   } else {
     reader.report(
       'FORMAT-BUILD-LOG',
-      'A build-log block starts with a fenced ```yaml block holding its fields (id, date, state ...).',
+      'A build-log entry starts with a fenced ```yaml code block holding its fields (id, date, state ...).',
       path,
     );
   }
-  const { preamble, sections } = splitSections(rest, (node) => node.type === 'heading');
+  const misplaced = rest.filter(
+    (node) => node.type === 'heading' && (node.depth ?? 0) < BUILD_LOG_HEADING_DEPTH,
+  );
+  for (const node of misplaced) {
+    reader.report(
+      'FORMAT-BUILD-LOG',
+      `Headings inside a build-log entry start at "###" ("${textOf(node).trim()}" uses ${'#'.repeat(node.depth ?? 1)}).`,
+      path,
+    );
+  }
+  const { preamble, sections } = splitSections(
+    rest.filter((node) => !misplaced.includes(node)),
+    (node) => node.type === 'heading' && node.depth === BUILD_LOG_HEADING_DEPTH,
+  );
   if (preamble.length > 0) {
     reader.report(
       'FORMAT-UNEXPECTED-CONTENT',
-      'Text must sit under a heading inside a build-log block.',
+      'Text in a build-log entry must sit under a "### What changed" or "### What\'s next" heading.',
       path,
     );
   }
@@ -203,7 +221,32 @@ function readEntryBody(
     body,
     (node) => node.type === 'heading' && node.depth === 2,
   );
-  if (preamble.length > 0) {
+  // Level-1 headings are never used (the title is in the front matter); level-3 and deeper headings are
+  // only prose inside a section, so they can't come before the first "##".
+  const headingProblems = new Set<MdNode>();
+  const checkHeadings = (nodes: readonly MdNode[], beforeFirstSection: boolean): void => {
+    for (const node of nodes) {
+      if (node.type !== 'heading') continue;
+      const depth = node.depth ?? 0;
+      const title = textOf(node).trim();
+      if (depth === 1) {
+        headingProblems.add(node);
+        reader.report(
+          'FORMAT-UNEXPECTED-CONTENT',
+          `The "# ${title}" heading isn't used. The title goes in the front matter, and sections start at "##".`,
+        );
+      } else if (depth >= 3 && beforeFirstSection) {
+        headingProblems.add(node);
+        reader.report(
+          'FORMAT-UNEXPECTED-CONTENT',
+          `The "${'#'.repeat(depth)} ${title}" heading is outside a section. Put it under one of the "##" sections.`,
+        );
+      }
+    }
+  };
+  checkHeadings(preamble, true);
+  for (const section of sections) checkHeadings(section.nodes, false);
+  if (preamble.some((node) => !headingProblems.has(node))) {
     reader.report(
       'FORMAT-UNEXPECTED-CONTENT',
       'Text must sit under a "##" heading. Nothing goes before the first heading.',
@@ -233,7 +276,7 @@ function readEntryBody(
         } else {
           reader.report(
             'FORMAT-BUILD-LOG',
-            `The "${BUILD_LOG_HEADING}" section holds only ":::${BUILD_LOG_DIRECTIVE}" blocks.`,
+            `The "${BUILD_LOG_HEADING}" section holds only build-log entries (":::${BUILD_LOG_DIRECTIVE}").`,
             ['buildLog'],
           );
         }
@@ -262,7 +305,7 @@ function requireEmptyBody(reader: Reader, body: readonly MdNode[], what: string)
 
 /**
  * Read a content file into data. Front matter is YAML (read with `yaml`); the body is read from the syntax
- * tree (headings and `:::` blocks), never with regular expressions (D-139).
+ * tree (headings and `:::build-log` entries), never with regular expressions (D-139).
  */
 export function parseContentFile(source: string, file = '(input)'): ParsedFile {
   const reader = new Reader(file, source);

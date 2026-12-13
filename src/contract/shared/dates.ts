@@ -57,7 +57,8 @@ export const dateValueSchema = ruleCheck(
   dateText,
   'STRUCT-DATE-INVALID',
   'That is not a real calendar date.',
-  (value) => parseDate(value) !== undefined,
+  // Only judged once the text has the right shape, so a badly written date is reported once.
+  (value) => !DATE_TEXT.test(value) || parseDate(value) !== undefined,
 );
 
 /** A date that must be given to the day (build-log entries). */
@@ -65,7 +66,7 @@ export const dayDateSchema = ruleCheck(
   dateValueSchema,
   'STRUCT-DATE-INVALID',
   'This date needs day precision, for example 2024-04-12.',
-  (value) => parseDate(value)?.precision === 'day',
+  (value) => parseDate(value) === undefined || parseDate(value)?.precision === 'day',
 );
 
 const dateEndSchema = z.union([z.literal(NOW), dateValueSchema]);

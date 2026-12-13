@@ -5,6 +5,7 @@ import { BLOCK_NAMES } from '@/contract/blocks';
 import { ENTRY_TYPES } from '@/contract/entries';
 import { RULES, getRule } from '@/contract/rules';
 import {
+  FORMAT_FIXTURES,
   RULE_FIXTURES,
   VALID_FIXTURES,
   markdownFiles,
@@ -115,4 +116,35 @@ describe('rule fixtures (fixtures/content/rules)', () => {
       }
     });
   }
+});
+
+describe('format fixtures (fixtures/content/format)', () => {
+  // FORMAT-* codes say a file could not be understood. They aren't content-model.md section 7 rules.
+  it('has a fixture for the ticket ID check, and each file triggers it', () => {
+    expect(subfolders(FORMAT_FIXTURES)).toEqual(['FORMAT-TICKET-ID']);
+    for (const file of markdownFiles(join(FORMAT_FIXTURES, 'FORMAT-TICKET-ID'))) {
+      const text = readFileSync(file, 'utf8');
+      expect(text).toContain('SYNTHETIC');
+      const result = validateFile(file);
+      expect(new Set(result.diagnostics.map((d) => d.code)), file).toEqual(
+        new Set(['FORMAT-TICKET-ID']),
+      );
+      expect(result.ok).toBe(false);
+    }
+  });
+});
+
+describe('rule fixtures with more than one case', () => {
+  it('keeps SITE-FEATURED-PROJECT cases in sub-folders: two featured, and none featured', () => {
+    const base = join(RULE_FIXTURES, 'SITE-FEATURED-PROJECT');
+    expect(subfolders(base)).toEqual(['none-featured', 'two-featured']);
+    const featuredPublished = (folder: string) =>
+      markdownFiles(join(base, folder))
+        .flatMap((file) => [...validateFile(file).records])
+        .filter(
+          (r) => 'type' in r && r.type === 'project' && r.state === 'published' && r.featured,
+        );
+    expect(featuredPublished('two-featured')).toHaveLength(2);
+    expect(featuredPublished('none-featured')).toHaveLength(0);
+  });
 });

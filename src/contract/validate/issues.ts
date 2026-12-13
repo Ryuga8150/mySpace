@@ -6,6 +6,7 @@ import { BLOCK_SCHEMAS } from '../blocks';
 import { ENTRY_SCHEMAS, momentsFileSchema, ticketsFileSchema } from '../entries';
 
 type Issue = z.core.$ZodIssue;
+type Path = readonly (string | number)[];
 
 /** Every field name any entry, block or collection file uses. Used to tell "not used here" from "unknown". */
 function allFieldNames(): ReadonlySet<string> {
@@ -25,28 +26,39 @@ function wasMissing(issue: Issue): boolean {
   return 'input' in issue && issue.input === undefined;
 }
 
-/** The rule tag a nested union branch carries, if any. */
-function taggedCode(issue: Issue): string | undefined {
-  return splitTag(issue.message)?.code;
+function pathOf(issue: Issue): (string | number)[] {
+  return issue.path.filter((part): part is string | number => typeof part !== 'symbol');
 }
 
-function findTaggedInUnion(issue: Issue): DiagnosticCode | undefined {
-  if (issue.code !== 'invalid_union') return undefined;
+/** A diagnostic code carried in an issue's message tag, if it names a known rule or format code. */
+function taggedCode(issue: Issue): DiagnosticCode | undefined {
+  const code = splitTag(issue.message)?.code;
+  return code !== undefined && (isRuleId(code) || isFormatCode(code)) ? code : undefined;
+}
+
+/**
+ * A union (for example "a date or a date range") reports one issue holding what every branch said. Pick
+ * the branch that got furthest into the value (the longest path), the first one on a tie, and report
+ * its issues in place of the union's own vague "Invalid input".
+ */
+function expandUnion(issue: Issue, base: Path): { issue: Issue; path: Path }[] {
+  if (issue.code !== 'invalid_union') return [{ issue, path: base }];
+  let best: Issue[] = [];
+  let bestDepth = -1;
   for (const branch of issue.errors) {
-    for (const nested of branch) {
-      const code = taggedCode(nested);
-      if (code && (isRuleId(code) || isFormatCode(code))) return code;
-      const deeper = findTaggedInUnion(nested);
-      if (deeper) return deeper;
+    const depth = Math.max(-1, ...branch.map((nested) => pathOf(nested).length));
+    if (branch.length > 0 && depth > bestDepth) {
+      best = branch;
+      bestDepth = depth;
     }
   }
-  return undefined;
+  if (best.length === 0) return [{ issue, path: base }];
+  return best.flatMap((nested) => expandUnion(nested, [...base, ...pathOf(nested)]));
 }
 
-/** Map one Zod issue to a contract diagnostic code, following the order in the module comment below. */
 function codeFor(issue: Issue): DiagnosticCode {
-  const tagged = splitTag(issue.message)?.code;
-  if (tagged && (isRuleId(tagged) || isFormatCode(tagged))) return tagged;
+  const tagged = taggedCode(issue);
+  if (tagged) return tagged;
   if (wasMissing(issue)) return 'STRUCT-REQUIRED-FIELD';
   if (
     issue.code === 'too_small' &&
@@ -55,13 +67,7 @@ function codeFor(issue: Issue): DiagnosticCode {
   ) {
     return 'STRUCT-REQUIRED-FIELD';
   }
-  const fromUnion = findTaggedInUnion(issue);
-  if (fromUnion) return fromUnion;
   return 'FORMAT-INVALID-VALUE';
-}
-
-function plainMessage(issue: Issue): string {
-  return splitTag(issue.message)?.text ?? issue.message;
 }
 
 function severityOf(code: DiagnosticCode): 'error' | 'warning' {
@@ -78,33 +84,35 @@ function severityOf(code: DiagnosticCode): 'error' | 'warning' {
  */
 export function issuesToDiagnostics(issues: readonly Issue[], file: string): Diagnostic[] {
   const result: Diagnostic[] = [];
-  for (const issue of issues) {
-    const path = issue.path.filter((part): part is string | number => typeof part !== 'symbol');
-    if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys) {
-        const code: DiagnosticCode = FIELD_NAMES.has(key)
-          ? 'STRUCT-NOT-USED-FIELD'
-          : 'FORMAT-UNKNOWN-FIELD';
-        result.push({
-          code,
-          severity: 'error',
-          message:
-            code === 'STRUCT-NOT-USED-FIELD'
-              ? `"${key}" is not used by this type, so it must stay empty.`
-              : `"${key}" is not a field of this type.`,
-          file,
-          path: [...path, key],
-        });
+  for (const top of issues) {
+    for (const { issue, path } of expandUnion(top, pathOf(top))) {
+      if (issue.code === 'unrecognized_keys') {
+        for (const key of issue.keys) {
+          const code: DiagnosticCode = FIELD_NAMES.has(key)
+            ? 'STRUCT-NOT-USED-FIELD'
+            : 'FORMAT-UNKNOWN-FIELD';
+          result.push({
+            code,
+            severity: 'error',
+            message:
+              code === 'STRUCT-NOT-USED-FIELD'
+                ? `"${key}" is not used by this type, so it must stay empty.`
+                : `"${key}" is not a field of this type.`,
+            file,
+            path: [...path, key],
+          });
+        }
+        continue;
       }
-      continue;
+      const code = codeFor(issue);
+      const tagged = splitTag(issue.message);
+      const field = String(path[path.length - 1] ?? 'This value');
+      const message =
+        code === 'STRUCT-REQUIRED-FIELD' && tagged === undefined
+          ? `"${field}" is required for this type and is missing or empty.`
+          : (tagged?.text ?? issue.message);
+      result.push({ code, severity: severityOf(code), message, file, path });
     }
-    const code = codeFor(issue);
-    const field = String(path[path.length - 1] ?? 'This value');
-    const message =
-      code === 'STRUCT-REQUIRED-FIELD' && splitTag(issue.message) === undefined
-        ? `"${field}" is required for this type and is missing or empty.`
-        : plainMessage(issue);
-    result.push({ code, severity: severityOf(code), message, file, path });
   }
   return result;
 }

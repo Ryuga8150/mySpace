@@ -1,7 +1,7 @@
 /**
  * The shape of an entry file's body (D-139, content-model.md §3 and §9): which level-2 headings it has and
  * which field each heading fills. Structured fields live in the YAML front matter; long prose lives under
- * these headings; the only `:::` block is a build-log entry inside a project's "Build log" section.
+ * these headings; the only `:::` section is a build-log entry inside a project's "Build log" section.
  */
 export interface SectionSpec {
   /** The heading as authors write it. Matching ignores case and curly quotes. */
@@ -12,7 +12,7 @@ export interface SectionSpec {
 
 export interface BodyGrammar {
   readonly sections: readonly SectionSpec[];
-  /** Whether the file may have a "Build log" section holding `:::build-log` blocks. */
+  /** Whether the file may have a "Build log" section holding `:::build-log` entries. */
   readonly buildLog: boolean;
 }
 
