@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { altTextWhenPublished } from '../media/alt-text';
+import { photoRulesWhenPublished } from '../media/url-rules';
 import { photoSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { tempField } from '../shared/collections';
@@ -30,7 +30,7 @@ const siteSettingsBase = z.strictObject({
   ...tempField,
 });
 
-export const siteSettingsSchema = altTextWhenPublished(
+export const siteSettingsSchema = photoRulesWhenPublished(
   blockTempWhenPublic(siteSettingsBase, alwaysPublic),
   alwaysPublic,
   (settings) => [{ path: ['previewImage'], photo: settings.previewImage }],
@@ -67,7 +67,7 @@ const heroBase = z.strictObject({
   ...tempField,
 });
 
-export const heroSchema = altTextWhenPublished(
+export const heroSchema = photoRulesWhenPublished(
   blockTempWhenPublic(heroBase, alwaysPublic),
   alwaysPublic,
   (hero) => [{ path: ['photo'], photo: hero.photo }],

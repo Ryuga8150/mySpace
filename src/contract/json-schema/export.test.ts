@@ -33,6 +33,9 @@ describe('JSON Schema export (D-140)', () => {
       'STRUCT-PROJECT-PROGRESS-STATUS',
       'STRUCT-DATE-INVALID',
       'SAFE-ALT-TEXT',
+      'MEDIA-URL-SYNTAX',
+      'MEDIA-URL-HTTPS',
+      'MEDIA-SHARING-PAGE',
       'SAFE-TEMP-MARKER',
     ]) {
       expect(rules, rule).toContain(rule);

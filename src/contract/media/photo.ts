@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { textSchema } from '../shared/primitives';
 
 /**
- * The URL of a photo at its external host (D-152). T2 only requires a non-empty string here.
- * T3 adds the URL rules (valid syntax, HTTPS only, not a sharing page: MEDIA-URL-SYNTAX, MEDIA-URL-HTTPS,
- * MEDIA-SHARING-PAGE) by extending this schema.
+ * The URL of a photo at its external host (D-152). The field itself only requires a non-empty string.
+ * The URL rules (valid syntax, HTTPS only, not a sharing page: MEDIA-URL-SYNTAX, MEDIA-URL-HTTPS,
+ * MEDIA-SHARING-PAGE) apply to *published* photos only, so, like SAFE-ALT-TEXT, they are enforced by the
+ * record that holds the photo (`photoRulesWhenPublished`, url-rules.ts), not by this field.
  */
 export const photoUrlSchema = textSchema;
 

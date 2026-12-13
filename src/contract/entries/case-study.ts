@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { altTextWhenPublished } from '../media/alt-text';
+import { photoRulesWhenPublished } from '../media/url-rules';
 import { photoSchema, photoUrlSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { tag } from '../rules/tag';
@@ -43,10 +43,11 @@ const caseStudyBase = z.strictObject({
   ...tempField,
 });
 
-export const caseStudySchema = altTextWhenPublished(
+export const caseStudySchema = photoRulesWhenPublished(
   blockTempWhenPublic(caseStudyBase, (study) => study.state === 'published'),
   (study) => study.state === 'published',
   (study) => [{ path: ['cover'], photo: study.cover }],
+  (study) => [{ path: ['diagram', 'url'], url: study.diagram?.url }],
 );
 
 export type CaseStudy = z.output<typeof caseStudySchema>;

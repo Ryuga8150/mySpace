@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { altTextWhenPublished } from '../media/alt-text';
+import { photoRulesWhenPublished } from '../media/url-rules';
 import { photoSchema } from '../media/photo';
 import { ruleCheck } from '../shared/check';
 import { blockTempWhenPublic } from '../shared/temp-rule';
@@ -42,7 +42,7 @@ const projectBase = z.strictObject({
  * Project (content-model.md §4.2 and §4.3). Track is fixed to builds. The project's skills are its
  * stack. Not used: place. Whether exactly one published project is featured is a whole-site rule.
  */
-export const projectSchema = altTextWhenPublished(
+export const projectSchema = photoRulesWhenPublished(
   blockTempWhenPublic(
     ruleCheck(
       ruleCheck(

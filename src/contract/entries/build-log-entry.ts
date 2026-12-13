@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { altTextWhenPublished } from '../media/alt-text';
+import { photoRulesWhenPublished } from '../media/url-rules';
 import { photoSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { collectionFields, tempField } from '../shared/collections';
@@ -28,7 +28,7 @@ export const buildLogEntryShape = {
 
 const isPublished = (entry: { state: string }) => entry.state === 'published';
 
-export const buildLogEntrySchema = altTextWhenPublished(
+export const buildLogEntrySchema = photoRulesWhenPublished(
   blockTempWhenPublic(z.strictObject(buildLogEntryShape), isPublished),
   isPublished,
   (entry) => entry.photos.map((photo, index) => ({ path: ['photos', index], photo })),

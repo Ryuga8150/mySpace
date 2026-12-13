@@ -66,7 +66,7 @@ describe('rule fixtures (fixtures/content/rules)', () => {
   const folders = subfolders(RULE_FIXTURES);
 
   it('has one folder per content-level rule, and only those', () => {
-    const expected = RULES.filter((r) => r.stage !== 'output' && r.owner !== 'T3').map((r) => r.id);
+    const expected = RULES.filter((r) => r.stage !== 'output').map((r) => r.id);
     expect(folders).toEqual([...expected].sort());
   });
 
@@ -85,7 +85,7 @@ describe('rule fixtures (fixtures/content/rules)', () => {
         }
       });
 
-      if (rule?.stage === 'schema' && rule.owner === 'T2') {
+      if (rule?.stage === 'schema' && (rule.owner === 'T2' || rule.owner === 'T3')) {
         it(`every file triggers ${folder}, and nothing else`, () => {
           for (const file of files) {
             const result = validateFile(file);

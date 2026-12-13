@@ -34,7 +34,7 @@ describe('photo reference (D-152)', () => {
     ).toBe(false);
   });
 
-  it('does not check the URL itself yet: syntax, HTTPS and sharing-page rules belong to T3', () => {
+  it('leaves the URL rules to the record that holds the photo: they apply to published photos only (url-rules.ts)', () => {
     expect(photoSchema.safeParse({ url: 'http://example.com/a.jpg', alt: 'x' }).success).toBe(true);
   });
 
