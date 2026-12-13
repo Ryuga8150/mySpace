@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-13: T5 and T6 merged (`f4267f2`, `18cc60c`) on the owner's approval ("Yes, merge both"); suite passes with the real app; worktrees removed, branches kept.
 > - 2026-12-13: T3 merged (`befd285`). Owner's go-ahead to run T5 and T6 in parallel; T5a (published data shape and Node-runnable contract) added first as the shared piece (D-119); T5a brief added.
 > - 2026-12-13: T2 and T4 hand-offs, reviews, fixes and re-reviews recorded; owner's T4 defaults and T2 authoring decisions recorded; T4 merged (`56632cf`) and T2 merged (`01cd500`); suite passes on the PCR branch; T2 and T4 worktrees removed, branches kept. T3 brief added and T3 started.
 > - 2026-12-13: T1 merged into the PCR (owner approved, keeping TypeScript 6.0.3 and ESLint 9.39.5); suite passes on the PCR branch; T1 worktree removed, branch kept. Task and QA agents now run on Sonnet at high effort (owner's instruction).
@@ -35,8 +36,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | re-reviewed, merge recommended (`d816140`) |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | re-reviewed, merge recommended (`7fb6bbc`); merges after T5 |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
@@ -827,6 +828,12 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 
 - **After T5a (2026-12-13):** merge commit `de82e02`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 22 test files, 372 tests; the guard passes; working tree clean. T5 and T6 started from here.
+
+- **After T5 (2026-12-13):** merge commit `f4267f2`. Clean `npm ci` and `npm run suite` (now ending with
+  `publish`): exit 0, 29 test files, 641 tests; verify 0 errors, 0 warnings; the guard passes.
+- **After T6 (2026-12-13):** merge commit `18cc60c`. Clean `npm ci` and `npm run suite`: exit 0, 35 test
+  files, 701 tests; publish builds every sample page, `404.html` and `sitemap.xml` with the real app; verify
+  0 errors, 0 warnings; Home's first visit about 185 kB compressed; the guard passes; working tree clean.
 
 **Backlog (not blocking):** tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
