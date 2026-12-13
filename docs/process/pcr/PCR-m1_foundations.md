@@ -30,7 +30,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | in review (`b1dbedf`) |
-| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | reviewed, merge recommended (`8c21a7c`) |
+| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
@@ -344,6 +344,14 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **After T1 (2026-12-13):** merge commit `3828c41`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0; `out/index.html` and `out/404.html` built; working tree clean; no `AGENTS.md`.
 
+- **After T4 (2026-12-13):** merge commit `56632cf`. Clean `npm ci` and `npm run suite` on the PCR branch:
+  exit 0, 142 tests; the guard passes on the real workflows; working tree clean.
+
+**Backlog (not blocking):** lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+step; an optional `guard:workflows` npm script (T7).
+
 **Owner decisions recorded here:**
 - 2026-12-13: keep TypeScript 6.0.3 and ESLint 9.39.5 until eslint-config-next supports newer majors.
 - 2026-12-13: development and QA agents run on Sonnet at high effort.
+- 2026-12-13 (T4 merge): the basic header set (no CSP yet; to design with the real pages), the `ubuntu-24.04`
+  runner pin, no npm cache in CI, the strict guard kept, and the stable staging address decided in Phase D.
