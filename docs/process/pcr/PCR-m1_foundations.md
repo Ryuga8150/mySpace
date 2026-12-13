@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-13: T3 merged (`befd285`). Owner's go-ahead to run T5 and T6 in parallel; T5a (published data shape and Node-runnable contract) added first as the shared piece (D-119); T5a brief added.
 > - 2026-12-13: T2 and T4 hand-offs, reviews, fixes and re-reviews recorded; owner's T4 defaults and T2 authoring decisions recorded; T4 merged (`56632cf`) and T2 merged (`01cd500`); suite passes on the PCR branch; T2 and T4 worktrees removed, branches kept. T3 brief added and T3 started.
 > - 2026-12-13: T1 merged into the PCR (owner approved, keeping TypeScript 6.0.3 and ESLint 9.39.5); suite passes on the PCR branch; T1 worktree removed, branch kept. Task and QA agents now run on Sonnet at high effort (owner's instruction).
 
@@ -33,11 +34,13 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | **merged** (`01cd500`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
+| `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | in progress |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
-**Order:** T1 → T2 and T4 in parallel → T3 → T5 and T6 in parallel → T7. Parallel work starts only with
+**Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
+T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
 the owner's go-ahead for it (workflow.md §12).
 
 ## Shared hot spots
@@ -51,7 +54,18 @@ the owner's go-ahead for it (workflow.md §12).
   check → resolve → build → verify for the source `resolveSource()` picks from the CI context. T4 passes no
   source flags. On `develop`, a missing `out/` fails the job; on `main` in `pre-content`, publish builds
   nothing and nothing is uploaded.
-- `.gitignore` → T1 (later additions proposed in the hand-off).
+- `.gitignore` → T1 (later additions proposed in the hand-off); T5a adds the `.generated/` line.
+- **The published data shape** (the Contract's "published data shape", modules.md §3) → **T5a**, before T5 and
+  T6. T5 produces data of that shape; T6's data access reads it. Neither changes it; a needed change is
+  proposed in the hand-off.
+- **The file interface between T5 and T6:** the pipeline writes the resolved public data to
+  `.generated/public/site.json` and the preview data to `.generated/preview/site.json` (both git-ignored), then
+  runs `next build`. The app's data access reads the public file by default; the pipeline points it at the
+  preview file only for a local preview build. Each page carries only its own slice (D-142, evaluation.md §5).
+- **Running TypeScript in the pipeline:** Node 26 runs `.ts` files directly (type stripping), with no runner
+  package. T5a makes the contract runnable that way (relative imports with `.ts` extensions,
+  `allowImportingTsExtensions` and `erasableSyntaxOnly` in `tsconfig.json`), so T5's CLI is plain
+  `node src/pipeline/cli.ts`.
 
 ## Briefs
 
@@ -209,6 +223,61 @@ Out of bounds:  docs/ and every canonical doc (D-132), CLAUDE.md, _handoff/, pac
                 the minimal registration noted under Owns, decisions, resolving contradictions (report them),
                 merging, deleting branches, pushing.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-media_references
+```
+
+### T5a · `feature/published_data`
+```
+Task:           feature/published_data · Parent: PCR-m1_foundations · Role: Development
+Goal:           Two small shared foundations for T5 and T6, done first so they can run in parallel: the
+                published data shape (what the pipeline outputs and the app reads), and a contract that Node 26
+                can run directly as TypeScript.
+Implements:     modules.md §3 (Contract owns the published data shape), overview.md §3–§6, content-model.md
+                §4.1 (address mapping), §4.4 (blocks), §5 (derived content), §6 (drafts never in public data);
+                D-053, D-059, D-060, D-064, D-136, D-142, D-149, D-151 (SAMPLE DATA banner flag), D-152.
+Read:           docs/architecture/overview.md §3–§6, docs/architecture/modules.md §3, §5, §6, docs/product/
+                content-model.md §4–§6, docs/tech/evaluation.md §5, workflow.md §16.2, the PCR record's
+                "Shared hot spots", src/contract/** (T2/T3 code), fixtures/content/valid/**.
+Owns:           src/contract/published/** (new), fixtures/published/** (new), tsconfig.json (only the two flags
+                below), the relative import specifiers in src/contract/** and src/design-system/** (mechanical
+                edit only), .gitignore (one `.generated/` line), and tests next to the code.
+Depends on:     T2, T3 (merged)
+Acceptance:     1. src/contract/published/: a Zod schema and inferred types for the resolved PUBLIC data, as one
+                   JSON document: site-level values (from site settings: owner name, title, description, résumé
+                   link, preview image, home location; NOT the reviewed number exceptions, which are internal),
+                   section page metadata (from the Section pages block, canonical addresses per §4.1/overview §6),
+                   and one data slice per page: home, workbench, timeline, beyond-work, whats-next, each project
+                   page and each trip page, carrying the resolved entries and blocks that page shows and the
+                   derived values content-model §5 lists (Timeline, toolbox, map places, hero sub-line,
+                   exhibits, teaser), with anchors (fragment IDs) for anchored entries. Plus a top-level
+                   `build` object: { mode: 'public' | 'preview', sampleData: boolean, phase } for the banner.
+                2. Drafts and temp values are structurally impossible in the PUBLIC schema: no `state`, no `temp`
+                   fields; references resolved to the data they point to (or to {id, title, href}), never raw IDs
+                   that need content lookup. A separate PREVIEW schema (or a mode-dependent variant) may carry
+                   drafts and temp values, flagged, for the local preview only.
+                3. JSON-serialisable only (no Date objects, Maps, functions); dates kept as the contract's text
+                   with precision. Photos keep the contract's photo shape (url, alt, decorative, caption).
+                4. fixtures/published/sample-site.json: a hand-written example of the PUBLIC document that a
+                   resolve of fixtures/content/valid/ would plausibly produce (sample- IDs, example.com URLs,
+                   sampleData: true), validated by a test. T6 develops against it; T5 will test that its real
+                   output validates against the same schema. No real personal data, no emails.
+                5. Node 26 can run the contract directly: every relative import in src/contract/** and
+                   src/design-system/** gets its explicit extension (.ts / .tsx); tsconfig.json gains
+                   "allowImportingTsExtensions": true and "erasableSyntaxOnly": true (no other tsconfig change);
+                   fix any non-erasable syntax if the flag finds some. A test (or a small script run by a test)
+                   proves `node` can import src/contract/index.ts and validate a fixture file WITHOUT any runner
+                   package (e.g. spawn `node --input-type=module -e "import('./src/contract/index.ts')..."`).
+                6. .gitignore gains `.generated/`.
+                7. No behaviour change to existing contract rules: all existing tests pass unchanged except import
+                   paths; catalogue still 28 = 22 + 6.
+                8. No change to package.json, package-lock.json or next.config.ts; no new packages.
+                9. `npm run suite` passes from a clean `npm ci`.
+Checks:         npm run suite (clean npm ci first). git status clean after the commit.
+Deliverables:   Commits on feature/published_data (imperative, citing IDs, ending with the Co-Authored-By line),
+                and a hand-off report (collaboration.md §5 format) that summarises the shape for T5 and T6.
+Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, package.json, package-lock.json, next.config.ts, src/app/,
+                src/pipeline/, .github/, scripts/, any change to contract rules or behaviour, decisions,
+                resolving contradictions (report them), merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-published_data
 ```
 
 ### T4 · `feature/ci_workflows`
