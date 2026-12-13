@@ -6,6 +6,7 @@
 > **Change notes**
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-13: T1 merged into the PCR (owner approved, keeping TypeScript 6.0.3 and ESLint 9.39.5); suite passes on the PCR branch; T1 worktree removed, branch kept. Task and QA agents now run on Sonnet at high effort (owner's instruction).
 
 **Goal:** Build M1's foundations from the approved M1 plan (Revision 4 with C1–C10): the project scaffold,
 the content contract, external media references, CI workflows, the publishing pipeline, an unstyled site
@@ -26,7 +27,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
-| `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | reviewed, merge recommended (`e1192b0`) |
+| `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (except media), `templates/`, `fixtures/content/` | M1 plan §4 T2 | not started |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/` | M1 plan §4 T4 | not started |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
@@ -166,4 +167,9 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-project
 *(none)*
 
 ## Integration and verification
-*(not started)*
+- **After T1 (2026-12-13):** merge commit `3828c41`. Clean `npm ci` and `npm run suite` on the PCR branch:
+  exit 0; `out/index.html` and `out/404.html` built; working tree clean; no `AGENTS.md`.
+
+**Owner decisions recorded here:**
+- 2026-12-13: keep TypeScript 6.0.3 and ESLint 9.39.5 until eslint-config-next supports newer majors.
+- 2026-12-13: development and QA agents run on Sonnet at high effort.
