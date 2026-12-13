@@ -36,7 +36,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | in progress |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | reviewed, small fixes in progress |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | re-reviewed, merge recommended (`7fb6bbc`); merges after T5 |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
@@ -739,6 +739,14 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   other nits. FR-GLB-11's focus and announcement → backlog for the milestone that builds Navigation.
 - **Note:** the reviewer deleted `*.json`, `*.mjs` and `*.log` files in the shared scratchpad; no tracked
   files were affected.
+
+### T6 · fixes and QA re-review (2026-12-13)
+- **Fixes:** `7fb6bbc` (8 files in `src/app/` and `tests/unit/app/`): types only from the published entry
+  point and the client-safe `addresses.ts`, with a source test; tabs current for section, project and trip
+  pages; distinct accessible names. 432 tests; the sample build passes.
+- **Re-review (fresh reviewer):** recommend merge. All three items resolved; the boundary test catches
+  direct, relative, extensionless, re-export and dynamic imports; built HTML differs from `21161f6` only in
+  the intended places. Nits: the boundary test misses side-effect imports and `require` (unused).
 
 ## Proposals
 *(none yet)*
