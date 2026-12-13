@@ -1,5 +1,4 @@
 import {
-  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -45,11 +44,27 @@ export function subfolders(folder: string): string[] {
  * The content sets of a rule folder: one per sub-folder when it has any, otherwise the folder itself is one
  * set (the fixture convention of T2).
  */
-export function ruleSets(rule: string): { name: string; files: SourceFile[] }[] {
+export function ruleSets(
+  rule: string,
+  options: { withBaseline?: boolean } = {},
+): { name: string; files: SourceFile[] }[] {
   const base = join(RULE_FIXTURES, rule);
   const folders = subfolders(base);
-  if (folders.length === 0) return [{ name: rule, files: readFolder(base) }];
-  return folders.map((name) => ({ name: `${rule}/${name}`, files: readFolder(join(base, name)) }));
+  const extra = options.withBaseline ? [baselineProject()] : [];
+  if (folders.length === 0) return [{ name: rule, files: [...readFolder(base), ...extra] }];
+  return folders.map((name) => ({
+    name: `${rule}/${name}`,
+    files: [...readFolder(join(base, name)), ...extra],
+  }));
+}
+
+/**
+ * The one featured published project that the schema-warning rule folders cannot hold themselves (the
+ * contract tests need every file in those folders to trigger the rule). Added to those sets by the tests.
+ */
+export function baselineProject(): SourceFile {
+  const path = join(RULE_FIXTURES, 'baseline-featured-project.md');
+  return { path: posix(relative(REPO_ROOT, path)), text: readFileSync(path, 'utf8') };
 }
 
 export function validFiles(): SourceFile[] {
@@ -103,5 +118,3 @@ export function tempRoot(options: {
   if (options.content) write(options.content, 'content');
   return root;
 }
-
-export { cpSync };

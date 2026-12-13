@@ -30,7 +30,10 @@ describe('rule fixtures: every content rule is proven by an isolated content set
   for (const rule of RULES) {
     if (CASES[rule.id] !== 'content') continue;
     describe(rule.id, () => {
-      const sets = ruleSets(rule.id);
+      // The schema warnings are run as whole sets with the shared baseline featured project.
+      const sets = ruleSets(rule.id, {
+        withBaseline: rule.owner !== 'T5' && rule.severity === 'warning',
+      });
       it('has at least one content set', () => {
         expect(sets.length).toBeGreaterThan(0);
       });
@@ -38,9 +41,12 @@ describe('rule fixtures: every content rule is proven by an isolated content set
         it(`${set.name}: triggers ${rule.id} and nothing else, as a ${rule.severity}`, () => {
           // Rules the pipeline owns are checked as a whole set. Rules the contract enforces file by file
           // are checked file by file, as T2 and T3 defined them.
-          const subjects = rule.owner === 'T5' ? [set.files] : set.files.map((file) => [file]);
+          // A warning is always run as a whole set (with its baseline featured project), so the set as a
+          // whole is shown to trigger only that warning.
+          const wholeSet = rule.owner === 'T5' || rule.severity === 'warning';
+          const subjects = wholeSet ? [set.files] : set.files.map((file) => [file]);
           for (const files of subjects) {
-            const outcome = checkFiles(files, { crossEntry: rule.owner === 'T5' });
+            const outcome = checkFiles(files, { crossEntry: wholeSet });
             expect(codesOf(outcome), files.map((f) => f.path).join(', ')).toEqual(
               new Set([rule.id]),
             );
@@ -52,6 +58,25 @@ describe('rule fixtures: every content rule is proven by an isolated content set
       }
     });
   }
+
+  it('every warning set passes the check: publishing goes ahead', () => {
+    for (const rule of RULES.filter((r) => r.severity === 'warning' && r.stage !== 'output')) {
+      for (const set of ruleSets(rule.id, { withBaseline: rule.owner !== 'T5' })) {
+        const outcome = checkFiles(set.files);
+        expect(outcome.ok, set.name).toBe(true);
+        expect(outcome.errors, set.name).toEqual([]);
+        expect(
+          outcome.warnings.map((w) => w.code),
+          set.name,
+        ).toEqual([rule.id]);
+        // every warning set holds the featured baseline project, so no whole-site rule is involved
+        expect(
+          set.files.some((f) => f.path.endsWith('baseline-featured-project.md')),
+          set.name,
+        ).toBe(true);
+      }
+    }
+  });
 
   it('SITE-FEATURED-PROJECT is triggered by both none and two', () => {
     const messages = ruleSets('SITE-FEATURED-PROJECT').map(
