@@ -1,0 +1,176 @@
+/**
+ * Module guardrails (D-094, D-146; modules.md §3, §5, §7, §10). Run by `npm run guard:modules`; any
+ * violation fails the build. The rules are tested by tests/unit/guardrails/dependency-rules.test.ts, which
+ * seeds one violation per rule and checks each one is caught.
+ *
+ * The dependency directions (modules.md §2, §3):
+ *   Contract      imports nothing of ours.
+ *   Pipeline      imports Contract only.
+ *   Design system imports itself (tokens included) only. Content-agnostic.
+ *   App           imports Design system, and from Contract only the published data shape's public
+ *                 face (contract/published/index.ts) and its client-safe addresses.ts.
+ *   Nothing imports the App. Sections never import each other. No production code imports tests or fixtures.
+ */
+const fs = process.getBuiltinModule('node:fs');
+const nodePath = process.getBuiltinModule('node:path');
+
+/** Test code: test files, test-support helpers, the tests and fixtures folders. Production code is everything else. */
+const TEST_CODE = '(\\.test\\.[cm]?[jt]sx?$|/test-support(/|\\.[cm]?[jt]s$)|^tests/|^fixtures/)';
+
+/**
+ * The files that start with the "use client" directive, found by reading `src/` when this config loads, so a
+ * new client component is covered the moment it exists. (dependency-cruiser can't see directives itself.)
+ */
+function clientComponentFiles() {
+  const found = [];
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = nodePath.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.[cm]?[jt]sx?$/.test(entry.name)) {
+        const text = fs.readFileSync(full, 'utf8');
+        // Only comments may come before a directive.
+        const head = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(['"])use client\1/;
+        if (head.test(text))
+          found.push(nodePath.relative(process.cwd(), full).split(nodePath.sep).join('/'));
+      }
+    }
+  };
+  walk(nodePath.join(process.cwd(), 'src'));
+  return found;
+}
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const clientFiles = clientComponentFiles();
+// With no client component, match nothing at all.
+const CLIENT_COMPONENT =
+  clientFiles.length === 0 ? '(?!)' : `^(${clientFiles.map(escapeRegex).join('|')})$`;
+
+/** Packages from node_modules: any of these may be imported by any part. */
+const NPM = [
+  'npm',
+  'npm-dev',
+  'npm-optional',
+  'npm-peer',
+  'npm-bundled',
+  'npm-no-pkg',
+  'npm-unknown',
+];
+
+/** Node's built-in modules ("fs", "node:path", "fs/promises", ...), as a path pattern. */
+const NODE_BUILTINS = `^(node:)?(${process
+  .getBuiltinModule('node:module')
+  .builtinModules.filter((name) => !name.startsWith('_'))
+  .map(escapeRegex)
+  .join('|')})$`;
+
+/** The server-only code a browser bundle must never reach: Node's built-in modules and the data loader. */
+const SERVER_ONLY_FILES = '^src/app/_data/(load|index)\\.ts$';
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'design-system-imports-only-itself',
+      comment:
+        'The design system is content-agnostic: it imports only its own files (tokens included) and packages (modules.md §3).',
+      severity: 'error',
+      from: { path: '^src/design-system/', pathNot: TEST_CODE },
+      to: { pathNot: '^src/design-system/', dependencyTypesNot: NPM },
+    },
+    {
+      name: 'design-system-tests-import-only-the-design-system',
+      comment:
+        'A design-system test may also use Node built-ins (to read its own files), but nothing else of ours.',
+      severity: 'error',
+      from: { path: '^src/design-system/.*(\\.test\\.[cm]?[jt]sx?$|/test-support)' },
+      to: { pathNot: '^src/design-system/', dependencyTypesNot: [...NPM, 'core'] },
+    },
+    {
+      name: 'contract-imports-no-app-pipeline-or-design-system',
+      comment: 'The Contract depends on nothing of ours (modules.md §3).',
+      severity: 'error',
+      from: { path: '^src/contract/' },
+      to: { path: '^src/(pipeline|app|design-system)/' },
+    },
+    {
+      name: 'pipeline-imports-no-app-or-design-system',
+      comment: 'The Pipeline depends on the Contract only (modules.md §3).',
+      severity: 'error',
+      from: { path: '^src/pipeline/' },
+      to: { path: '^src/(app|design-system)/' },
+    },
+    {
+      name: 'app-imports-no-pipeline',
+      comment:
+        'Nothing in the App depends on the Pipeline: it reads only what the pipeline published (modules.md §3).',
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { path: '^src/pipeline/' },
+    },
+    {
+      name: 'app-imports-contract-through-its-public-face',
+      comment:
+        'The App uses the Contract only through contract/published (its public face) and the client-safe addresses.ts (modules.md §3, T6).',
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { path: '^src/contract/', pathNot: '^src/contract/published/(index|addresses)\\.ts$' },
+    },
+    {
+      name: 'sections-do-not-import-each-other',
+      comment:
+        'Sections never depend on each other. Shared code lives in the shared app area or the design system (modules.md §7).',
+      severity: 'error',
+      // A section is a file or folder directly under _sections/, named for the section ("HomeView.tsx" -> Home).
+      from: { path: '^src/app/_sections/([A-Za-z-]+?)(?:View)?(?:\\.[a-z]+|/)' },
+      to: {
+        path: '^src/app/_sections/',
+        pathNot: '^src/app/_sections/$1(?:View)?(?:\\.[a-z]+|/)',
+      },
+    },
+    {
+      name: 'client-components-stay-out-of-server-code',
+      comment:
+        'A component marked "use client" is bundled for the browser. It must not import, directly or through other files, Node built-ins (fs and the rest) or the data loader.',
+      severity: 'error',
+      from: { path: CLIENT_COMPONENT },
+      to: { path: SERVER_ONLY_FILES, reachable: true },
+    },
+    {
+      name: 'client-components-import-no-node-builtins',
+      comment:
+        'A component marked "use client" must not import Node built-ins such as fs or path, directly or through other files.',
+      severity: 'error',
+      from: { path: CLIENT_COMPONENT },
+      to: { path: NODE_BUILTINS, reachable: true },
+    },
+    {
+      name: 'production-code-imports-no-tests-or-fixtures',
+      comment:
+        'Tests, test helpers and fixtures never ship: no production code imports them (D-094, content inventory: temp content never ships).',
+      severity: 'error',
+      from: { path: '^src/', pathNot: TEST_CODE },
+      to: { path: TEST_CODE },
+    },
+    {
+      name: 'no-unresolved-imports',
+      comment:
+        'An import that cannot be resolved would slip past every rule above, so it is an error by itself.',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      mainFields: ['module', 'main', 'types'],
+    },
+    reporterOptions: { text: { highlightFocused: true } },
+  },
+};
