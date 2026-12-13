@@ -38,7 +38,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
-| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | in progress |
+| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | done (`d14819f`); in QA review |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -917,3 +917,18 @@ step; an optional `guard:workflows` npm script (T7).
 - 2026-12-13 (T2 authoring choices): keep the `:::build-log` format with its YAML fields section; keep the
   `temp:` list of field names; alt text required on **published** photos only (§7, relaxing T2's draft rule);
   enforce ticket IDs as `ticket-NN` matching the ticket's number (`sample-ticket-NN` in fixtures).
+### T7 · hand-off (2026-12-13)
+- **Commits:** `8ac55d7` test server, `2035cac` dependency check, `277232d` e2e, content-only and axe,
+  `3c2d6dd` NFR-PERF-02 measurement and Lighthouse config, `d14819f` wiring (5 commits on `7aaf71e`).
+- **Scope:** owned paths only, plus `tests/unit/ci/workflows.test.ts` (T4's test), updated because the brief's
+  Chromium install step changes the expected `checks.yml` steps. No `src/`, `docs/`, dependency or lockfile
+  changes.
+- **Suite:** lint, format, typecheck, 747 unit tests, guard (dependency check + credential guard), publish,
+  e2e and axe (191 passed, 1 conditional skip), weight report and Lighthouse (27 runs). Exit 0, about 3 min.
+- **NFR-PERF-02 (advisory):** Home first visit about 152.6 kB at 390 px and 1366 px, images stubbed.
+- **Lighthouse:** LCP at most 756 ms, CLS 0, TBT 0 on 9 pages; no uploads.
+- **Allowlisted in axe:** `target-size` on unstyled links (remove in M2); `region` for the SAMPLE DATA banner.
+- **Proposals for `src/` (not fixed):** Home canonical vs sitemap trailing slash; two robots metas on the 404;
+  the banner outside a landmark; how §6 counts a refused script.
+- **Phase D:** HTTP/2 and real compression on Vercel, real photo URLs, the suite on GitHub's runner.
+
