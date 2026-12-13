@@ -36,7 +36,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | in progress |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | in progress |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | reviewed, small fixes in progress |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
@@ -711,6 +711,35 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **Merged** as `de82e02` on the owner's standing approval for T5a (2026-12-13: "if you need to merge you
   can merge it and start the parallel processes don't wait for my approval"). This approval covers T5a only.
 
+### T6 · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Status:** done · **Commit:** `21161f6` (3 commits on `3e1d05c`; only `src/app/` and `tests/unit/app/`).
+- **Delivered:** data access (the only reader of `MYSPACE_DATA_FILE`, validated, no fixture fallback); the
+  frame (skip link, banners, owner name, five tabs as `<Link prefetch={false}>`, résumé and contact links);
+  per-page metadata and canonical URLs from `build.origin`; the plain rich-text renderer; all seven routes,
+  the 404 (noindex) and the sitemap; the D-142 trigger on Home; photos only through `Photo` (one priority,
+  the hero). Lint, format, typecheck and 426 tests pass; the sample build produces every page, `404.html` and
+  `sitemap.xml`. The plain suite build fails on this branch until T5, as planned.
+- **Proposals, orchestrator view:** a `robots.txt` with a Sitemap line → backlog for launch (M5);
+  `noindex` for sample-data builds → not needed (staging is a Vercel preview, which gets `noindex`, and
+  release mode refuses sample data).
+- **Review:** on `21161f6` (review worktree removed afterwards).
+
+### T6 · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. Criteria 1–9 met: every page in static HTML, each page's slice found in its
+  own HTML and no other section's data in any page or payload; anchors, links and headings checked across
+  every file; one priority image; D-142 trigger checked in code, tests and a real browser; no phone numbers
+  or emails; preview builds noindex. The plain build fails clearly without T5, with no fallback.
+- **Findings:** (minor) `_shared/format.ts` imports types from outside `contract/published`; (minor) the
+  404 copy appears in every page's payload (Next's root not-found boundary); nits on canonical slash, a
+  double noindex, repeated link text and the résumé link's new tab; FR-GLB-11 focus and announcement not
+  yet built.
+- **Orchestrator decisions:** fix the type imports (with a source test), mark the Workbench tab on project
+  pages and Beyond Work on trip pages, and fix the accessible names; accept the reversed prefetch order on
+  the wire (calls stay in tab order), the 404 copy in payloads (revisit in M2), the Home-only trigger and the
+  other nits. FR-GLB-11's focus and announcement → backlog for the milestone that builds Navigation.
+- **Note:** the reviewer deleted `*.json`, `*.mjs` and `*.log` files in the shared scratchpad; no tracked
+  files were affected.
+
 ## Proposals
 *(none yet)*
 
@@ -733,7 +762,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **After T5a (2026-12-13):** merge commit `de82e02`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 22 test files, 372 tests; the guard passes; working tree clean. T5 and T6 started from here.
 
-**Backlog (not blocking):** T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+**Backlog (not blocking):** FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
