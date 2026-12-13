@@ -5,6 +5,7 @@
 >
 > **Change notes**
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
+> - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
 > - 2026-12-13: T1 merged into the PCR (owner approved, keeping TypeScript 6.0.3 and ESLint 9.39.5); suite passes on the PCR branch; T1 worktree removed, branch kept. Task and QA agents now run on Sonnet at high effort (owner's instruction).
 
@@ -28,8 +29,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
-| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (except media), `templates/`, `fixtures/content/` | M1 plan §4 T2 | not started |
-| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/` | M1 plan §4 T4 | not started |
+| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | in progress |
+| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | in progress |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
@@ -43,7 +44,12 @@ the owner's go-ahead for it (workflow.md §12).
   later task that needs a package proposes it; it's added on its own, in sequence.
 - npm scripts → created by T1; later tasks fill in their own script's entry point, and T7 wires `suite`.
 - `src/app/layout.tsx` and `src/app/page.tsx` → placeholders from T1, then owned by T6.
-- `src/contract/` → T2; `src/contract/media/` → T3, after T2 is merged.
+- `src/contract/` → T2. T2 creates the photo-reference shape in `src/contract/media/photo.ts` (fields and
+  the alt-text rule); after T2 is merged, `src/contract/media/` passes to T3, which adds the URL rules.
+- The interface between T4 and T5: the build job runs `npm run publish`, which T5 implements as
+  check → resolve → build → verify for the source `resolveSource()` picks from the CI context. T4 passes no
+  source flags. On `develop`, a missing `out/` fails the job; on `main` in `pre-content`, publish builds
+  nothing and nothing is uploaded.
 - `.gitignore` → T1 (later additions proposed in the hand-off).
 
 ## Briefs
@@ -91,6 +97,105 @@ Out of bounds:  docs/ and every canonical doc (D-132), CLAUDE.md, _handoff/, fil
                 system or real routes (M2/T6), decisions, resolving conflicts (D-133), merging, deleting branches,
                 pushing, changing Git config other than this branch, global installs.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-project_scaffold
+```
+
+### T2 · `feature/content_contract`
+```
+Task:           feature/content_contract · Parent: PCR-m1_foundations · Role: Development
+Goal:           Define the content contract in code: Zod schemas for every entry type and block, the Markdown
+                parser, the rule catalogue for the D-055 checks, copy-ready templates and synthetic fixtures.
+Implements:     D-044, D-047–D-055, D-057, D-139, D-140, D-152 (photo-reference shape), NFR-MAINT-01/02;
+                docs/product/content-model.md §1–§7 and §9.
+Read:           docs/product/content-model.md (all), docs/architecture/modules.md §3 and the Contract parts,
+                docs/tech/evaluation.md §4, D-139/D-140/D-152 in docs/decisions.md, workflow.md §16.2 (sample IDs).
+Owns:           src/contract/** (including src/contract/media/photo.ts, which passes to T3 after merge),
+                templates/**, fixtures/content/**, and tests next to the code (src/contract/**/*.test.ts).
+Depends on:     T1 (merged)
+Acceptance:     1. Zod schemas for the shared structure (ID, title, summary, dates with their precision, track,
+                   publish state, temp markers, tags, skills, collections) and for all 8 entry types and all 11
+                   blocks exactly as content-model.md §4 defines them; "not used" fields rejected.
+                2. Photo-reference shape in src/contract/media/photo.ts: url (non-empty string), alt (required
+                   unless decorative: true), decorative, optional caption. URL syntax/HTTPS/sharing-page rules are
+                   NOT in T2 (T3 adds them).
+                3. Markdown parsing with unified + remark-parse + remark-frontmatter + remark-directive into a
+                   syntax tree; front matter parsed with yaml; contract parsing/validation of prose headings and
+                   `:::` blocks runs on the tree. No regular expressions to validate blocks.
+                4. A rule catalogue covering EVERY rule in content-model.md §7: stable rule ID, severity
+                   (error | warning) exactly as §7 says, stage (schema | cross-entry | output) and owner task
+                   (T2 schema rules, T3 media URL rules, T5 cross-entry and output rules). Schema-stage rules are
+                   enforced by the Zod schemas now.
+                5. JSON Schema export of the structural contract using Zod's own conversion, configured to FAIL
+                   on anything it can't represent (D-140); a test proves it fails on an unrepresentable feature.
+                6. Copy-ready templates for every entry type and block checklist (content-model.md §9.1, §9.2)
+                   in templates/, plus templates/README.md explaining how to add an entry (mirrors §9.3).
+                   Templates must parse and validate as drafts.
+                7. Synthetic fixtures in fixtures/content/: one valid published sample of every entry type and
+                   block, and one fixture per content-level §7 rule (schema and cross-entry stages; not the
+                   T3 media-URL rules, not output-stage rules), each labelled with the rule ID it triggers.
+                   Every fixture ID starts with "sample-". No real personal data, no real names beyond "Sample",
+                   no email addresses. The phone-number fixture uses an obviously fictitious number and is
+                   marked synthetic.
+                8. Unit tests: every valid sample passes; every schema-stage rule fixture fails with its rule
+                   ID; the catalogue matches §7 (count and severities).
+                9. `npm run suite` passes; no change to package.json or package-lock.json (propose any needed
+                   package or script in the hand-off instead).
+Checks:         npm run suite (clean npm ci first). git status clean after the commit.
+Deliverables:   Commits on feature/content_contract (imperative, citing IDs, ending with the Co-Authored-By line),
+                and a hand-off report (collaboration.md §5 format).
+Out of bounds:  docs/ and every canonical doc (D-132), CLAUDE.md, _handoff/, package.json, package-lock.json,
+                src/app/, src/pipeline/, .github/, any other file not listed, decisions, resolving contradictions
+                (report them), merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-content_contract
+```
+
+### T4 · `feature/ci_workflows`
+```
+Task:           feature/ci_workflows · Parent: PCR-m1_foundations · Role: Development
+Goal:           Write the GitHub Actions workflows, the token-free prebuilt-output step, vercel.json and the
+                credential guard, exactly as D-150/D-151 and workflow.md §16 define them.
+Implements:     D-104, D-107, D-143, D-144 (as clarified), D-150, D-151; evaluation.md §7, §8, §14 items 2–5;
+                M1 plan T4 with C5, C6, C10.
+Read:           docs/process/workflow.md §16, docs/tech/evaluation.md §7–§8 and §14, D-143/D-144/D-150/D-151 in
+                docs/decisions.md, docs/process/setup.md (variable and secret names).
+Owns:           .github/** , vercel.json, scripts/ci/**, tests/unit/ci/**.
+Depends on:     T1 (merged)
+Acceptance:     1. .github/workflows/checks.yml: runs on every branch (push and pull_request); permissions
+                   contents: read only; no secrets; no id-token; Node from .nvmrc; npm ci; npm run suite.
+                2. .github/workflows/content-build.yml with two jobs:
+                   - build: triggers push to develop and main, plus workflow_dispatch; permissions contents: read;
+                     NO secrets referenced; npm ci; `npm run publish` (T5 implements it; pass no source flags);
+                     then `node scripts/ci/build-output.mjs`, which turns out/ into Vercel Build Output API v3
+                     (.vercel/output) WITHOUT the Vercel CLI or any token; uploads it as artifact "site".
+                     On develop a missing out/ fails the job; elsewhere (main in pre-content) no output means
+                     nothing is uploaded.
+                   - deploy-staging: needs build; runs only when github.event_name == 'push' and
+                     github.ref == 'refs/heads/develop' (re-checked in a first step); no checkout, runs no app
+                     code; downloads that run's "site" artifact; installs only the Vercel CLI at an exact pinned
+                     version with --ignore-scripts; runs `vercel deploy --prebuilt` (preview, never --prod) with
+                     VERCEL_TOKEN_STAGING (secret) and VERCEL_ORG_ID / VERCEL_PROJECT_ID (repository variables).
+                     It is the ONLY job that references the token. A concurrency group stops overlapping deploys.
+                   A manual (workflow_dispatch) run never deploys.
+                3. No production workflow, no production token, no id-token: write anywhere, no Google anything.
+                4. Every third-party action pinned to a full commit SHA, with the version in a comment.
+                5. vercel.json: git.deploymentEnabled false; clean addresses; the headers the docs require;
+                   no rewrites or redirects. build-output.mjs reads vercel.json as the single source and writes
+                   the equivalent config.json (clean addresses, headers, real 404: unknown paths serve 404.html
+                   with HTTP 404, no catch-all). Choosing this script over `vercel build` is the C5 "to verify"
+                   choice, because C10 keeps the Vercel CLI out of the build job: say so in the hand-off.
+                6. scripts/ci/check-workflow-credentials.mjs (the guard): fails if any job other than
+                   deploy-staging references VERCEL_TOKEN_STAGING, if any workflow requests id-token: write, or
+                   if any action isn't SHA-pinned. Tests in tests/unit/ci/ prove it passes on the real workflows
+                   and fails on seeded violations of each rule.
+                7. Tests in tests/unit/ci/ for build-output.mjs, run against a small synthetic out/ fixture:
+                   config.json is valid v3, has the headers, no rewrites/catch-all, 404 handled with status 404,
+                   clean addresses.
+                8. `npm run suite` passes; no change to package.json or package-lock.json (propose instead).
+Checks:         npm run suite (clean npm ci first); YAML of both workflows parses; guard passes on the real files.
+Deliverables:   Commits on feature/ci_workflows (imperative, citing IDs, Co-Authored-By line) and a hand-off.
+Out of bounds:  docs/ and every canonical doc, CLAUDE.md, _handoff/, package.json, package-lock.json, src/**,
+                any other file not listed, creating or changing anything on GitHub or Vercel, running workflows,
+                using any token, decisions, merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_workflows
 ```
 
 ## Hand-off reports and reviews
