@@ -35,7 +35,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | reviewed, privacy fixes in progress |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | re-reviewed, date false-positive fix in progress |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | re-reviewed, merge recommended (`7fb6bbc`); merges after T5 |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
@@ -777,6 +777,22 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   detection should fail closed; an empty `content/` passes the checks context in the content phase.
 - **Orchestrator decision:** fix all of them in T5 before merge (normalise before matching, scan visible
   text in verify, redact numbers in every message, whole-candidate exceptions, and the minor items).
+
+### T5 · fixes and QA re-review (2026-12-13)
+- **Fixes:** `3840dcc`, `7ad20e1`, `7150821`, `443b8a5`: text normalised before matching (entities, escapes,
+  NFKC, invisible characters, every digit script), wider separators (a comma counts only without a following
+  space, so prose year lists pass), glued-letter boundaries, visible-text scan in verify, phone-scheme links
+  always blocked; central redaction; whole-candidate exceptions; failed verify clears outputs; photo URLs
+  checked early; symlinks fail closed; warning fixtures as sets; CI detection fails closed; empty `content/`
+  fails in the content phase; `.generated/**` ignored by ESLint (one line in T1's file, orchestrator-approved).
+  636 tests; suite exit 0.
+- **Re-review (fresh reviewer):** changes needed. Every fix resolved (about 250 probes, no number in any
+  output). But the trial with T6 fails: an untitled build-log entry renders its date twice and verify reads
+  the two dates as one 14-digit number. Also: random chunk names can look phone-like (rare, flaky); some
+  invisible characters outside `\p{Cf}` aren't stripped. Accepted gap: a number written with comma and space
+  (`98765, 43210`); accidental pastes don't take that form.
+- **Orchestrator decision:** fix all three in T5 (ISO dates and block tags as hard boundaries, asset URLs
+  dropped before scanning, the extra invisible characters), and T5 re-runs the T6 trial itself.
 
 ## Proposals
 *(none yet)*
