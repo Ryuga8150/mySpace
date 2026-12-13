@@ -6,16 +6,21 @@
 // Rules (each violation names its rule):
 //   token-scope      the staging token is referenced anywhere except the deploy-staging job
 //                    of content-build.yml
-//   token-form       in deploy-staging the token is only an `env` value of one step
-//   secrets-scope    any `secrets.*` reference outside deploy-staging
-//   secrets-dynamic  `secrets: inherit`, `secrets[...]` or `toJSON(secrets)` anywhere
+//   token-form       in deploy-staging the token is only an `env` value of one step (not
+//                    job-level or workflow-level env)
+//   secrets-scope    any `secrets.NAME` reference outside deploy-staging, or any NAME other
+//                    than the staging token inside it
+//   secrets-dynamic  any use of the secrets context as a whole, in any letter case:
+//                    `secrets: inherit`, `secrets.*`, `secrets[...]`, `toJSON(secrets)`,
+//                    a bare `secrets`
 //   id-token         any workflow or job that requests `id-token` (or `write-all`)
 //   permissions      permissions missing at workflow level, or more than `contents: read`
 //   pinned           an action not pinned to a full 40-character commit SHA
 //   version-comment  a pinned action without a "# vX.Y.Z" comment on the same line
 //   trigger          pull_request_target or workflow_run
-//   deploy-shape     deploy-staging without the develop-push condition, the re-check step,
-//                    `needs: build`, or with a checkout
+//   deploy-shape     deploy-staging whose `if` isn't exactly the develop-push condition,
+//                    whose first step isn't exactly the re-check, without `needs: build`
+//                    or `permissions: {}`, or with a checkout
 //   production       any production deploy flag
 //   google           any Google, Workload Identity or gcloud reference
 //
@@ -31,8 +36,20 @@ export const DEPLOY_JOB = 'deploy-staging';
 const TOKEN_NAME = 'VERCEL_TOKEN_STAGING';
 
 const TOKEN_PATTERN = /VERCEL_TOKEN/i;
-const SECRET_REF = /\bsecrets\s*\.\s*([A-Za-z0-9_-]+)/g;
-const DYNAMIC_SECRETS = /\bsecrets\s*\[|toJSON\(\s*secrets\b/;
+// Every mention of the word "secrets", in any letter case. A mention that is not followed by
+// ".NAME" (secrets.*, secrets[...], toJSON(secrets), a bare secrets, "secrets: inherit") is a
+// whole-context access.
+const SECRETS_WORD = /\bsecrets\b(?:\s*\.\s*([A-Za-z0-9_-]+))?/gi;
+const DEPLOY_CONDITION = [
+  "github.event_name=='push'&&github.ref=='refs/heads/develop'",
+  "github.ref=='refs/heads/develop'&&github.event_name=='push'",
+];
+const RECHECK_SCRIPT = normalise(`
+  if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+    echo "Refusing to deploy: not a push to develop." >&2
+    exit 1
+  fi`);
+const TOKEN_ENV_VALUE = `\${{secrets.${TOKEN_NAME}}}`;
 const GOOGLE_PATTERN = /google|gcloud|workload[_-]?identity|\bgcp\b/i;
 const PRODUCTION_PATTERN =
   /(^|\s)--prod(\s|=|$)|--(environment|target)[ =]production|vercel\s+promote/;
@@ -41,6 +58,10 @@ const PINNED = /^[\w.-]+\/[\w.-]+(\/[\w./-]+)?@[0-9a-f]{40}$/;
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const asText = (value) => JSON.stringify(value ?? null);
 const asList = (value) => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
+
+function normalise(text) {
+  return String(text).trim().replace(/\s+/g, ' ');
+}
 
 function triggerNames(on) {
   if (typeof on === 'string') return [on];
@@ -100,22 +121,20 @@ function checkPinned(where, uses, line, violations) {
 function checkSecretsInScope(file, scope, value, violations) {
   const text = asText(value);
   const allowedHere = file === DEPLOY_WORKFLOW && scope === DEPLOY_JOB;
-  if (DYNAMIC_SECRETS.test(text)) {
-    violations.push(`[secrets-dynamic] ${file} · ${scope}: dynamic access to the secrets context.`);
-  }
-  if (isObject(value) && value.secrets !== undefined) {
-    violations.push(`[secrets-dynamic] ${file} · ${scope}: passes secrets to another workflow.`);
-  }
   if (TOKEN_PATTERN.test(text) && !allowedHere) {
     violations.push(
       `[token-scope] ${file} · ${scope}: references a Vercel token; only ${DEPLOY_WORKFLOW} · ${DEPLOY_JOB} may.`,
     );
   }
-  for (const match of text.matchAll(SECRET_REF)) {
+  for (const match of text.matchAll(SECRETS_WORD)) {
     const name = match[1];
-    if (!allowedHere) {
+    if (name === undefined) {
+      violations.push(
+        `[secrets-dynamic] ${file} · ${scope}: uses the secrets context as a whole (secrets.*, secrets[...], toJSON(secrets), a bare secrets, or "secrets:").`,
+      );
+    } else if (!allowedHere) {
       violations.push(`[secrets-scope] ${file} · ${scope}: references secrets.${name}.`);
-    } else if (name !== TOKEN_NAME) {
+    } else if (name.toUpperCase() !== TOKEN_NAME) {
       violations.push(
         `[secrets-scope] ${file} · ${scope}: references secrets.${name}; only ${TOKEN_NAME} is allowed.`,
       );
@@ -128,20 +147,36 @@ function checkDeployJob(file, job, violations) {
   if (!asList(job.needs).includes('build')) {
     violations.push(`[deploy-shape] ${where}: must declare "needs: build".`);
   }
-  const condition = String(job.if ?? '').replace(/[\s]/g, '');
-  if (
-    !condition.includes("github.event_name=='push'") ||
-    !condition.includes("github.ref=='refs/heads/develop'")
-  ) {
+  // Exactly the condition, ignoring whitespace and an optional ${{ }} wrapper. Anything added
+  // (|| always(), || github.event_name == 'workflow_dispatch') is a violation.
+  const condition = String(job.if ?? '')
+    .replace(/\s/g, '')
+    .replace(/^\$\{\{(.*)\}\}$/, '$1');
+  if (!DEPLOY_CONDITION.includes(condition)) {
     violations.push(
-      `[deploy-shape] ${where}: "if" must require github.event_name == 'push' and github.ref == 'refs/heads/develop'.`,
+      `[deploy-shape] ${where}: "if" must be exactly github.event_name == 'push' && github.ref == 'refs/heads/develop'.`,
     );
   }
-  const steps = asList(job.steps);
-  const first = String(steps[0]?.run ?? '');
-  if (!/GITHUB_EVENT_NAME/.test(first) || !/GITHUB_REF/.test(first) || !/develop/.test(first)) {
+  // The token may be an env value of the one deploy step only: never job-level or workflow-level.
+  const jobLevel = { ...job, steps: undefined };
+  if (asText(jobLevel).includes(TOKEN_NAME) || /\bsecrets\b/i.test(asText(jobLevel))) {
     violations.push(
-      `[deploy-shape] ${where}: the first step must re-check GITHUB_EVENT_NAME and GITHUB_REF.`,
+      `[token-form] ${where}: the token or the secrets context appears outside the steps (job-level env?).`,
+    );
+  }
+  if (!isObject(job.permissions) || Object.keys(job.permissions).length > 0) {
+    violations.push(`[deploy-shape] ${where}: must declare "permissions: {}" (no token scopes).`);
+  }
+  const steps = asList(job.steps);
+  const firstStep = steps[0] ?? {};
+  if (
+    normalise(firstStep.run ?? '') !== RECHECK_SCRIPT ||
+    firstStep.if !== undefined ||
+    firstStep['continue-on-error'] !== undefined ||
+    firstStep.shell !== undefined
+  ) {
+    violations.push(
+      `[deploy-shape] ${where}: the first step must be exactly the GITHUB_EVENT_NAME / GITHUB_REF re-check, with no "if", "continue-on-error" or "shell".`,
     );
   }
   const tokenSteps = [];
@@ -158,8 +193,11 @@ function checkDeployJob(file, job, violations) {
   }
   for (const step of tokenSteps) {
     const envValues = isObject(step.env) ? Object.values(step.env).map(String) : [];
-    if (!envValues.some((value) => value.includes(`secrets.${TOKEN_NAME}`))) {
-      violations.push(`[token-form] ${where}: the token must be passed as an "env" value.`);
+    const withToken = envValues.filter((value) => /\bsecrets\b/i.test(value));
+    if (withToken.length !== 1 || withToken[0]?.replace(/\s/g, '') !== TOKEN_ENV_VALUE) {
+      violations.push(
+        `[token-form] ${where}: the step's env must carry the token exactly as "\${{ secrets.${TOKEN_NAME} }}", once.`,
+      );
     }
     const rest = { ...step, env: undefined };
     if (asText(rest).includes(TOKEN_NAME) || /\bsecrets\b/.test(asText(rest))) {

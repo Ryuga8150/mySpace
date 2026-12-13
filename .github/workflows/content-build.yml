@@ -61,6 +61,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # No GITHUB_TOKEN scopes: downloading this run's artifact needs none.
+    permissions: {}
     # One deploy at a time; a newer push waits rather than cancelling a running deploy.
     concurrency:
       group: deploy-staging

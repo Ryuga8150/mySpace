@@ -283,6 +283,173 @@ describe('the guard fails on a seeded violation', () => {
         '        run: npm ci\n        env:\n          X: ${{ vars.GOOGLE_PROJECT }}\n',
       ),
     ],
+    // Whole-context access to secrets, in any letter case (review finding 2).
+    ...(
+      [
+        ['secrets.*', '${{ secrets.* }}'],
+        ['bare secrets', '${{ secrets }}'],
+        ['toJSON(secrets)', '${{ toJSON(secrets) }}'],
+        ['tojson(secrets), lower case', '${{ tojson(secrets) }}'],
+        ['TOJSON(SECRETS), upper case', '${{ TOJSON(SECRETS) }}'],
+        ['secrets with brackets', "${{ secrets['VERCEL_TOKEN_STAGING'] }}"],
+        ['secrets with spaces before the bracket', '${{ secrets ["X"] }}'],
+        ['Secrets, mixed case', '${{ Secrets }}'],
+      ] as const
+    ).flatMap(([label, expression]): Array<[string, string, string, string]> => [
+      [
+        'secrets-dynamic',
+        `${label} in the build job`,
+        DEPLOY_WORKFLOW,
+        seed(build, PUBLISH_STEP, `${PUBLISH_STEP}        env:\n          ALL: ${expression}\n`),
+      ],
+      [
+        'secrets-dynamic',
+        `${label} in checks.yml`,
+        'checks.yml',
+        seed(
+          checks,
+          '        run: npm ci\n',
+          `        run: npm ci\n        env:\n          ALL: ${expression}\n`,
+        ),
+      ],
+      [
+        'secrets-dynamic',
+        `${label} in deploy-staging`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          '          VERCEL_ORG_ID:',
+          `          ALL: ${expression}\n          VERCEL_ORG_ID:`,
+        ),
+      ],
+    ]),
+    [
+      'secrets-dynamic',
+      'a with-input carrying the whole secrets context',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '          persist-credentials: false\n',
+        '          persist-credentials: false\n          token: ${{ secrets }}\n',
+      ),
+    ],
+    [
+      'secrets-scope',
+      'SECRETS.OTHER in upper case in the build job',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        PUBLISH_STEP,
+        `${PUBLISH_STEP}        env:\n          T: \${{ SECRETS.OTHER }}\n`,
+      ),
+    ],
+    // The token only as env on the single deploy step (review finding 3a).
+    [
+      'token-form',
+      'the token as job-level env in deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '    timeout-minutes: 15\n',
+        `    timeout-minutes: 15\n    env:\n      VERCEL_TOKEN: ${TOKEN_ENV}\n`,
+      ),
+    ],
+    [
+      'token-scope',
+      'the token as workflow-level env',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        'permissions:\n  contents: read\n',
+        `permissions:\n  contents: read\nenv:\n  VERCEL_TOKEN: ${TOKEN_ENV}\n`,
+      ),
+    ],
+    [
+      'token-form',
+      'the token env value changed to an expression with extra logic',
+      DEPLOY_WORKFLOW,
+      seed(build, TOKEN_ENV, "${{ secrets.VERCEL_TOKEN_STAGING || 'x' }}"),
+    ],
+    // The deploy condition and the re-check, exactly (review finding 3b).
+    ...(
+      [
+        [
+          '|| always()',
+          "github.event_name == 'push' && github.ref == 'refs/heads/develop' || always()",
+        ],
+        [
+          '|| workflow_dispatch',
+          "github.event_name == 'push' && github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'",
+        ],
+        ['|| true', "github.event_name == 'push' && github.ref == 'refs/heads/develop' || true"],
+        [
+          'a wrapping that ors the push alone',
+          "github.event_name == 'push' || github.ref == 'refs/heads/develop'",
+        ],
+        ['a negated ref', "github.event_name == 'push' && github.ref != 'refs/heads/develop'"],
+        ['a different branch', "github.event_name == 'push' && github.ref == 'refs/heads/main'"],
+        [
+          'an extra clause',
+          "github.event_name == 'push' && github.ref == 'refs/heads/develop' && always()",
+        ],
+      ] as const
+    ).map(([label, condition]): [string, string, string, string] => [
+      'deploy-shape',
+      `deploy-staging if with ${label}`,
+      DEPLOY_WORKFLOW,
+      seed(build, "github.event_name == 'push' && github.ref == 'refs/heads/develop'", condition),
+    ]),
+    [
+      'deploy-shape',
+      'the re-check step that exits 0',
+      DEPLOY_WORKFLOW,
+      seed(build, '            exit 1\n', '            exit 0\n'),
+    ],
+    [
+      'deploy-shape',
+      'the re-check step with || true',
+      DEPLOY_WORKFLOW,
+      seed(build, '            exit 1\n', '            exit 1 || true\n'),
+    ],
+    [
+      'deploy-shape',
+      'the re-check step that no longer tests the ref',
+      DEPLOY_WORKFLOW,
+      seed(build, ' || [ "$GITHUB_REF" != "refs/heads/develop" ]', ''),
+    ],
+    [
+      'deploy-shape',
+      'the re-check step with a condition of its own',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Confirm this is a push to develop\n',
+        '      - name: Confirm this is a push to develop\n        if: always()\n',
+      ),
+    ],
+    [
+      'deploy-shape',
+      'the re-check step with continue-on-error',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Confirm this is a push to develop\n',
+        '      - name: Confirm this is a push to develop\n        continue-on-error: true\n',
+      ),
+    ],
+    // Least privilege (review finding 7).
+    [
+      'deploy-shape',
+      'deploy-staging without permissions: {}',
+      DEPLOY_WORKFLOW,
+      seed(build, '    permissions: {}\n', ''),
+    ],
+    [
+      'deploy-shape',
+      'deploy-staging with contents: read instead of {}',
+      DEPLOY_WORKFLOW,
+      seed(build, '    permissions: {}\n', '    permissions:\n      contents: read\n'),
+    ],
     ['parse', 'YAML that does not parse', 'checks.yml', 'jobs: [unclosed'],
     ['parse', 'a file with no jobs', 'checks.yml', 'name: nothing\n'],
   ];

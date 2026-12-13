@@ -74,7 +74,8 @@ describe('content-build.yml', () => {
   it('has read-only contents permission and no id-token', () => {
     expect(content.permissions).toEqual({ contents: 'read' });
     expect(build.permissions).toBeUndefined();
-    expect(deploy.permissions).toBeUndefined();
+    // deploy-staging asks for no GITHUB_TOKEN scopes at all.
+    expect(deploy.permissions).toEqual({});
     expect(JSON.stringify(content)).not.toContain('id-token');
   });
 
