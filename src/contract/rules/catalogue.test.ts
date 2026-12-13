@@ -86,10 +86,16 @@ describe('rule catalogue (content-model.md §7)', () => {
     });
   });
 
-  it('enforces exactly the schema-stage T2 rules now', () => {
-    expect(enforcedNowRules().map((r) => r.id)).toEqual(
-      RULES.filter((r) => r.stage === 'schema' && r.owner === 'T2').map((r) => r.id),
+  it('enforces exactly the schema-stage T2 and T3 rules now (13 + 3)', () => {
+    const enforced = enforcedNowRules();
+    expect(enforced.map((r) => r.id)).toEqual(
+      RULES.filter((r) => r.stage === 'schema' && (r.owner === 'T2' || r.owner === 'T3')).map(
+        (r) => r.id,
+      ),
     );
+    expect(enforced.filter((r) => r.owner === 'T2')).toHaveLength(13);
+    expect(enforced.filter((r) => r.owner === 'T3')).toHaveLength(3);
+    expect(RULES).toHaveLength(28);
   });
 
   it('looks rules up by ID', () => {

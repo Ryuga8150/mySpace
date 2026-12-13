@@ -305,7 +305,9 @@ export function isFormatCode(value: string): value is FormatCode {
   return (FORMAT_CODES as readonly string[]).includes(value);
 }
 
-/** Rules the Zod schemas and schema-stage checks enforce today (T3 adds the media ones later). */
+/** Rules the Zod schemas and schema-stage checks enforce today: the T2 contract rules and the T3 media URL rules. */
 export function enforcedNowRules(): readonly RuleDefinition[] {
-  return RULES.filter((rule) => rule.stage === 'schema' && rule.owner === 'T2');
+  return RULES.filter(
+    (rule) => rule.stage === 'schema' && (rule.owner === 'T2' || rule.owner === 'T3'),
+  );
 }
