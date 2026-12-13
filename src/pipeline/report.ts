@@ -1,7 +1,32 @@
+import { redactPhoneLike } from './phone.ts';
 import type { Finding } from './types.ts';
+
+/**
+ * A finding with phone-like text removed from its message, file and path. Every rule that echoes a value (a
+ * link address, a tag or skill name, a file name) goes through this one function, so no log or report can
+ * print a phone number (D-010).
+ */
+export function redactFinding(finding: Finding): Finding {
+  return {
+    ...finding,
+    message: redactPhoneLike(finding.message),
+    ...(finding.file === undefined ? {} : { file: redactPhoneLike(finding.file) }),
+    ...(finding.path === undefined
+      ? {}
+      : {
+          path: finding.path.map((part) =>
+            typeof part === 'string' ? redactPhoneLike(part) : part,
+          ),
+        }),
+  };
+}
 
 /** One line of text for a finding. Messages never carry a line break, so a log line is one finding. */
 export function formatFinding(finding: Finding): string {
+  return formatRedacted(redactFinding(finding));
+}
+
+function formatRedacted(finding: Finding): string {
   const label = finding.severity === 'error' ? 'error  ' : 'warning';
   const where =
     finding.file === undefined

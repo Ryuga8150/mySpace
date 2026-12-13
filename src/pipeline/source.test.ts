@@ -54,8 +54,38 @@ describe('resolveSource: local runs', () => {
     expect(decision).toMatchObject({ preview: true, checkLinks: true, releaseMode: false });
   });
 
-  it('treats GITHUB_ACTIONS that is not "true" as a local run', () => {
-    expect(run({ GITHUB_ACTIONS: 'false' }, 'pre-content').context).toBe('local');
+  it('treats a missing or empty GITHUB_ACTIONS as a local run', () => {
+    expect(run({}, 'pre-content').context).toBe('local');
+    expect(run({ GITHUB_ACTIONS: '' }, 'pre-content').context).toBe('local');
+  });
+});
+
+describe('resolveSource: CI detection fails closed', () => {
+  const flags = { ...NO_FLAGS, content: true };
+  it('any non-empty GITHUB_ACTIONS value is CI, so the CI rules apply', () => {
+    for (const value of ['true', 'false', '1', 'TRUE', 'yes']) {
+      expect(() => run({ GITHUB_ACTIONS: value }, 'pre-content', flags), value).toThrow(
+        SourceError,
+      );
+    }
+  });
+
+  it('GITHUB_WORKFLOW_REF or GITHUB_EVENT_NAME alone also means CI', () => {
+    expect(() => run({ GITHUB_WORKFLOW_REF: 'x' }, 'pre-content', flags)).toThrow(SourceError);
+    expect(() => run({ GITHUB_EVENT_NAME: 'push' }, 'pre-content', flags)).toThrow(SourceError);
+    expect(() => run({ GITHUB_EVENT_NAME: '' }, 'pre-content')).toThrow(SourceError);
+    expect(() => run({ GITHUB_ACTIONS: 'false' }, 'pre-content')).toThrow(
+      /does not name a workflow/,
+    );
+  });
+
+  it('refuses a source flag and override variables when only GITHUB_EVENT_NAME is set', () => {
+    expect(() => run({ GITHUB_EVENT_NAME: 'push' }, 'pre-content', flags)).toThrow(
+      /local runs only/,
+    );
+    expect(() =>
+      run({ GITHUB_EVENT_NAME: 'push', MYSPACE_DATA_FILE: '/x' }, 'pre-content'),
+    ).toThrow(/override variables/);
   });
 });
 

@@ -6,12 +6,14 @@ import { ConfigError, isPlaceholderOrigin, readOrigin, readPhase } from './confi
 import { externalLinks, unreachableLinkWarnings, type LinkFetch } from './links.ts';
 import {
   CONTENT_DIR,
+  ContentLoadError,
   FIXTURES_DIR,
   filesUnderFixtures,
   readContentFiles,
   type SourceFile,
 } from './load.ts';
-import { dedupe, printFindings, summary } from './report.ts';
+import { dedupe, printFindings, redactFinding, summary } from './report.ts';
+import { redactPhoneLike } from './phone.ts';
 import { resolveContent } from './resolve.ts';
 import {
   resolveSource,
@@ -20,7 +22,7 @@ import {
   type SourceDecision,
   type SourceFlags,
 } from './source.ts';
-import { errorsOf, warningsOf, type Finding } from './types.ts';
+import { errorsOf, type Finding } from './types.ts';
 import { leakTargetsOf, verifyOutput } from './verify.ts';
 
 /**
@@ -46,6 +48,8 @@ export interface PipelineResult {
   readonly exitCode: 0 | 1 | 2;
   readonly decision?: SourceDecision;
   readonly findings: readonly Finding[];
+  /** Findings from the owner's real content that are reported but do not block (pre-content checks). */
+  readonly nonBlocking: readonly Finding[];
   /** The stages that ran, in order. */
   readonly stages: readonly string[];
 }
@@ -53,14 +57,18 @@ export interface PipelineResult {
 const SOURCE_DIR = { fixtures: FIXTURES_DIR, content: CONTENT_DIR } as const;
 
 export async function runPipeline(command: Command, deps: PipelineDeps): Promise<PipelineResult> {
-  const { root, log } = deps;
+  const { root } = deps;
+  // Every line the pipeline prints, and every finding it returns, passes through the one redaction (D-010).
+  const log = (line: string): void => deps.log(redactPhoneLike(line));
   const read = deps.readFiles ?? readContentFiles;
   const stages: string[] = [];
   const all: Finding[] = [];
+  const nonBlocking: Finding[] = [];
 
   const done = (exitCode: 0 | 1 | 2, decision?: SourceDecision): PipelineResult => ({
     exitCode,
-    findings: all,
+    findings: all.map(redactFinding),
+    nonBlocking: nonBlocking.map(redactFinding),
     stages,
     ...(decision ? { decision } : {}),
   });
@@ -88,13 +96,28 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
   log(`${command} · ${decision.context} · phase ${decision.phase} · ${decision.reason}`);
 
   if (decision.source === 'none') {
+    // Nothing is built here, and nothing stale is left behind either (a dirty checkout may hold an old out/).
+    cleanPublicOutputs(root);
     log(`${command}: nothing to do. No content is built here, and no out/ is written.`);
     return done(0, decision);
   }
 
-  const report = (heading: string, findings: readonly Finding[]) => {
+  const report = (heading: string, findings: readonly Finding[], indent = '') => {
     log(`${heading}: ${summary(findings)}`);
-    printFindings(log, findings, '');
+    printFindings(log, findings, indent);
+  };
+
+  // A symbolic link in the content folder stops the run (exit 2) with a plain message, never a stack trace.
+  const readSafely = (dir: string): SourceFile[] | undefined => {
+    try {
+      return read(root, dir);
+    } catch (error) {
+      if (error instanceof ContentLoadError) {
+        log(`${command}: ${error.message}`);
+        return undefined;
+      }
+      throw error;
+    }
   };
 
   // --- release mode refusals (D-151) -----------------------------------------------------------
@@ -111,9 +134,10 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
     }
   }
 
-  const files = read(root, SOURCE_DIR[decision.source]);
+  const files = readSafely(SOURCE_DIR[decision.source]);
+  if (files === undefined) return done(2, decision);
   if (decision.releaseMode) {
-    for (const path of filesUnderFixtures(root, files)) {
+    for (const path of filesUnderFixtures(files)) {
       refusals.push({
         code: 'PIPELINE-RELEASE-MODE',
         severity: 'error',
@@ -127,6 +151,9 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
     report(`${command}: release mode`, refusals);
     return done(1, decision);
   }
+
+  const nonBlockingNote = (): string =>
+    nonBlocking.length === 0 ? '' : `. Real content, non-blocking: ${summary(nonBlocking)}`;
 
   // --- verify only ------------------------------------------------------------------------------
   if (command === 'verify') {
@@ -146,18 +173,41 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
   }
 
   if (decision.realCheck !== 'none') {
-    const realFiles = read(root, CONTENT_DIR);
+    const realFiles = readSafely(CONTENT_DIR);
+    if (realFiles === undefined) return done(2, decision);
+    const blocking = decision.realCheck === 'blocking';
     if (realFiles.length === 0) {
-      log(`check (real content, ${CONTENT_DIR}/): no content files yet.`);
+      if (blocking) {
+        const missing: Finding = {
+          code: 'PIPELINE-CONTENT-MISSING',
+          severity: 'error',
+          message: `${CONTENT_DIR}/ holds no content files, but the content phase needs the owner's content (config/content-phase.json is "content").`,
+          file: CONTENT_DIR,
+        };
+        all.push(missing);
+        report(`check (real content, ${CONTENT_DIR}/, blocking)`, [missing]);
+      } else {
+        log(
+          `check (real content, ${CONTENT_DIR}/): no content files yet (not blocking in pre-content).`,
+        );
+      }
     } else {
       const real = checkFiles(realFiles);
-      const blocking = decision.realCheck === 'blocking';
-      report(
-        `check (real content, ${CONTENT_DIR}/, ${real.fileCount} files, ${blocking ? 'blocking' : 'not blocking in pre-content'})`,
-        real.findings,
-      );
-      if (blocking) all.push(...real.findings);
-      else all.push(...warningsOf(real.findings));
+      if (blocking) {
+        all.push(...real.findings);
+        report(
+          `check (real content, ${CONTENT_DIR}/, ${real.fileCount} files, blocking)`,
+          real.findings,
+        );
+      } else {
+        // Reported and counted on their own: they never decide the exit code in pre-content.
+        nonBlocking.push(...real.findings);
+        report(
+          `check (real content, ${CONTENT_DIR}/, ${real.fileCount} files, NON-BLOCKING in pre-content)`,
+          real.findings,
+          '[non-blocking] ',
+        );
+      }
     }
   }
 
@@ -173,12 +223,12 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
   }
 
   if (errorsOf(all).length > 0) {
-    log(`${command}: blocked. ${summary(all)}.`);
+    log(`${command}: blocked. ${summary(all)}${nonBlockingNote()}.`);
     if (command === 'publish' && !decision.preview) cleanPublicOutputs(root);
     return done(1, decision);
   }
   if (command === 'check') {
-    log(`check: passed. ${summary(all)}.`);
+    log(`check: passed. ${summary(all)}${nonBlockingNote()}.`);
     return done(0, decision);
   }
 
@@ -252,10 +302,12 @@ export async function runPipeline(command: Command, deps: PipelineDeps): Promise
       );
     }
     if (errorsOf(all).length > 0) {
-      log(`${command}: the output failed verification. ${summary(all)}.`);
+      // A failed output is never left where something could deploy it.
+      cleanPublicOutputs(root);
+      log(`${command}: the output failed verification, and out/ was removed. ${summary(all)}.`);
       return done(1, decision);
     }
-    log(`${command}: done. ${summary(all)}.`);
+    log(`${command}: done. ${summary(all)}${nonBlockingNote()}.`);
     return done(0, decision);
   }
 }

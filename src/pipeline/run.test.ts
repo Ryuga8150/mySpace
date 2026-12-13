@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { published } from '../contract/index.ts';
 import type { NextBuild } from './build.ts';
 import { runPipeline, type PipelineDeps } from './run.ts';
 import { NO_FLAGS, type SourceFlags } from './source.ts';
+import { normalise } from './phone.ts';
 import { tempRoot, validFiles, validFilesWith } from './test-support.ts';
 import type { LinkFetch } from './links.ts';
 
@@ -344,8 +345,12 @@ describe('the CI contexts, end to end', () => {
     });
     expect(result.exitCode).toBe(0);
     expect(result.text).toContain('real content');
-    expect(result.text).toContain('not blocking');
-    expect(result.text).toContain('STRUCT-REQUIRED-FIELD');
+    expect(result.text).toContain('NON-BLOCKING');
+    expect(result.text).toContain('[non-blocking]   error   STRUCT-REQUIRED-FIELD');
+    // counted on their own: the main findings are clean, and the closing line says what was set aside
+    expect(result.findings).toEqual([]);
+    expect(result.nonBlocking.map((f) => f.code)).toEqual(['STRUCT-REQUIRED-FIELD']);
+    expect(result.text).toMatch(/Real content, non-blocking: 1 error, 0 warnings/);
     // The built site is the fixtures, not the real content.
     expect(readJson(root, '.generated/public/site.json').build.sampleData).toBe(true);
   });
@@ -355,6 +360,17 @@ describe('the CI contexts, end to end', () => {
     const result = await run('check', root, { env: ci('checks.yml', 'refs/heads/feature/x') });
     expect(result.exitCode).toBe(0);
     expect(result.text).toContain('no content files yet');
+  });
+
+  it('checks in the content phase with an empty content/ fails', async () => {
+    const root = tempRoot({ phase: 'content' });
+    const result = await run('check', root, { env: ci('checks.yml', 'refs/heads/feature/x') });
+    expect(result.exitCode).toBe(1);
+    expect(result.findings.map((f) => f.code)).toEqual(['PIPELINE-CONTENT-MISSING']);
+    // and a content/ with only a README or dotfiles is empty too
+    mkdirSync(join(root, 'content'), { recursive: true });
+    writeFileSync(join(root, 'content/README.md'), '# notes');
+    expect((await run('check', root, { env: ci('checks.yml', 'refs/heads/x') })).exitCode).toBe(1);
   });
 
   it('checks in content phase: real content problems block', async () => {
@@ -476,5 +492,257 @@ describe('--check-links (local only)', () => {
     });
     expect(fetched).toEqual([]);
     expect(result.text).toContain('links: not checked');
+  });
+});
+
+describe('failed outputs are removed, and a main run in pre-content leaves nothing', () => {
+  const leave = (root: string) => {
+    mkdirSync(join(root, 'out'), { recursive: true });
+    writeFileSync(join(root, 'out/index.html'), 'stale');
+    mkdirSync(join(root, '.generated/public'), { recursive: true });
+    writeFileSync(join(root, '.generated/public/site.json'), '{}');
+  };
+  const gone = (root: string) =>
+    !existsSync(join(root, 'out')) && !existsSync(join(root, '.generated/public'));
+
+  it('a failed verify inside publish removes out/ and .generated/public', async () => {
+    const root = tempRoot({});
+    const result = await run('publish', root, {
+      next: fakeNext({ html: '<html><body><p>Call 98765 43210</p></body></html>' }).next,
+    });
+    expect(result.exitCode).toBe(1);
+    expect(new Set(result.findings.map((f) => f.code))).toEqual(new Set(['SAFE-PHONE-LIKE']));
+    expect(gone(root)).toBe(true);
+    expect(result.text).toContain('out/ was removed');
+  });
+
+  it('a failed verify command removes them too', async () => {
+    const root = tempRoot({});
+    await run('publish', root, { next: fakeNext().next });
+    expect(existsSync(join(root, 'out/index.html'))).toBe(true);
+    writeFileSync(join(root, 'out/sneaky.png'), 'x');
+    const failed = await run('verify', root);
+    expect(failed.exitCode).toBe(1);
+    expect(gone(root)).toBe(true);
+  });
+
+  it('a passing verify leaves them', async () => {
+    const root = tempRoot({});
+    await run('publish', root, { next: fakeNext().next });
+    expect((await run('verify', root)).exitCode).toBe(0);
+    expect(existsSync(join(root, 'out/index.html'))).toBe(true);
+  });
+
+  it('main in pre-content removes a stale out/ so none is ever deployed', async () => {
+    const root = tempRoot({});
+    leave(root);
+    const result = await run('publish', root, { env: ci('content-build.yml', 'refs/heads/main') });
+    expect(result.exitCode).toBe(0);
+    expect(gone(root)).toBe(true);
+  });
+});
+
+describe('symbolic links in the content folder stop the run cleanly', () => {
+  const noStack = (text: string) => expect(text).not.toMatch(/\n\s+at /);
+
+  it('a symlinked content/ root fails closed with exit 2', async () => {
+    const root = tempRoot({ content: validFiles() });
+    rmSync(join(root, 'content'), { recursive: true });
+    symlinkSync(join(root, 'fixtures/content/valid'), join(root, 'content'));
+    const result = await run('check', root, { flags: { content: true } });
+    expect(result.exitCode).toBe(2);
+    expect(result.text).toContain('content/ is a symbolic link');
+    noStack(result.text);
+    // the same in CI, where content/ is read for the real-content check
+    const inCi = await run('check', root, { env: ci('checks.yml', 'refs/heads/feature/x') });
+    expect(inCi.exitCode).toBe(2);
+    expect(inCi.text).toContain('symbolic link');
+  });
+
+  it('a symlink inside content/ fails closed with exit 2', async () => {
+    const root = tempRoot({ content: validFiles() });
+    symlinkSync(join(root, 'fixtures/content/valid/blocks/hero.md'), join(root, 'content/link.md'));
+    const result = await run('publish', root, { flags: { content: true }, next: fakeNext().next });
+    expect(result.exitCode).toBe(2);
+    expect(result.text).toContain('content/link.md is a symbolic link');
+    noStack(result.text);
+    expect(existsSync(join(root, 'out'))).toBe(false);
+  });
+
+  it('a symlinked fixtures folder fails closed too', async () => {
+    const root = tempRoot({});
+    rmSync(join(root, 'fixtures/content/valid'), { recursive: true });
+    mkdirSync(join(root, 'elsewhere'));
+    symlinkSync(join(root, 'elsewhere'), join(root, 'fixtures/content/valid'));
+    const result = await run('check', root);
+    expect(result.exitCode).toBe(2);
+    noStack(result.text);
+  });
+});
+
+describe('no log line or finding ever repeats a phone number (D-010)', () => {
+  const SEED = '9876543210';
+  const leaks = (text: string) => /98765|43210|9876543/.test(normalise(text));
+  const brokenWith = (path: string, edit: (text: string) => string) =>
+    validFilesWith({ replace: { [path]: edit } });
+  const everything = (result: Awaited<ReturnType<typeof run>>) =>
+    `${result.text}\n${JSON.stringify(result.findings)}`;
+
+  const cases: Record<string, { files: ReturnType<typeof validFiles>; code: string }> = {
+    'LINK-URL-SYNTAX (an http: address with a number in it)': {
+      files: brokenWith('sample-role-now.md', (t) =>
+        t.replace('https://example.com/sample-company', `http://example.com/call/${SEED}`),
+      ),
+      code: 'LINK-URL-SYNTAX',
+    },
+    'SAFE-PHONE-LIKE (a tel: link)': {
+      files: brokenWith('sample-role-now.md', (t) =>
+        t.replace('https://example.com/sample-company', `tel:+91${SEED}`),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+    'LINK-URL-SYNTAX (a whatsapp: address in contact links)': {
+      files: brokenWith('contact-links.md', (t) =>
+        t.replace('https://example.com/sample-linkedin', `whatsapp://send?phone=91${SEED}`),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+    'LINK-URL-SYNTAX (an ftp: address in contact links)': {
+      files: brokenWith('contact-links.md', (t) =>
+        t.replace('https://example.com/sample-github', `ftp://host/${SEED}`),
+      ),
+      code: 'LINK-URL-SYNTAX',
+    },
+    'prose tel: link': {
+      files: brokenWith('sample-case-study-one.md', (t) =>
+        t.replace(
+          'A synthetic problem statement for the sample case study.',
+          `[call](tel:+91${SEED})`,
+        ),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+    'prose sms: reference link': {
+      files: brokenWith('sample-case-study-one.md', (t) =>
+        t.replace(
+          'A synthetic problem statement for the sample case study.',
+          `[text me][1]\n\n[1]: sms:+91${SEED}`,
+        ),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+    'prose whatsapp: autolink': {
+      files: brokenWith('sample-case-study-one.md', (t) =>
+        t.replace(
+          'A synthetic problem statement for the sample case study.',
+          `<whatsapp://send?phone=91${SEED}>`,
+        ),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+    'prose address that is not allowed': {
+      files: brokenWith('sample-case-study-one.md', (t) =>
+        t.replace(
+          'A synthetic problem statement for the sample case study.',
+          `[x](ftp://host/${SEED}) and ${SEED}`,
+        ),
+      ),
+      code: 'LINK-URL-SYNTAX',
+    },
+    'LIST-NOT-IN-LIST (a skill name and a tag name)': {
+      files: brokenWith('moments.md', (t) =>
+        t.replace(
+          '    tags:\n      - sample personal',
+          `    skills:\n      - Phone ${SEED.slice(0, 5)} ${SEED.slice(5)}\n    tags:\n      - sample personal\n      - ９８７６５４３２１０`,
+        ),
+      ),
+      code: 'LIST-NOT-IN-LIST',
+    },
+    'REF-UNRESOLVED (an ID with a number in it)': {
+      files: brokenWith('sample-role-now.md', (t) =>
+        t.replace('related: []', `related:\n  - ref-${SEED}`),
+      ),
+      code: 'REF-UNRESOLVED',
+    },
+    'a structural error echoing a value': {
+      files: brokenWith('sample-role-now.md', (t) =>
+        t.replace('start: "2024-06"', `start: "${SEED}"`),
+      ),
+      code: 'STRUCT-DATE-INVALID',
+    },
+    'SAFE-PHONE-LIKE in text': {
+      files: brokenWith('moments.md', (t) =>
+        t.replace('A synthetic one-liner for a life moment.', `Call ${SEED}`),
+      ),
+      code: 'SAFE-PHONE-LIKE',
+    },
+  };
+
+  for (const [name, { files, code }] of Object.entries(cases)) {
+    it(`${name}`, async () => {
+      const root = tempRoot({ fixtures: files });
+      const result = await run('check', root);
+      expect(result.exitCode).toBe(1);
+      expect(
+        result.findings.map((f) => f.code),
+        name,
+      ).toContain(code);
+      expect(leaks(everything(result)), everything(result)).toBe(false);
+    });
+  }
+
+  it('a file name with a number in it', async () => {
+    const files = brokenWith('sample-role-now.md', (t) =>
+      t.replace('company: Sample Company\n', ''),
+    );
+    const root = tempRoot({});
+    const result = await run('check', root, {
+      deps: {
+        readFiles: () =>
+          files.map((file) =>
+            file.path.endsWith('sample-role-now.md')
+              ? { ...file, path: `fixtures/content/valid/roles/call-${SEED}.md` }
+              : file,
+          ),
+      },
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.findings.length).toBeGreaterThan(0);
+    expect(leaks(everything(result))).toBe(false);
+  });
+
+  it('a number in the real content, reported as non-blocking in pre-content', async () => {
+    const root = tempRoot({
+      content: brokenWith('moments.md', (t) =>
+        t.replace('A synthetic one-liner for a life moment.', `Call ${SEED}`),
+      ),
+    });
+    const result = await run('check', root, { env: ci('checks.yml', 'refs/heads/feature/x') });
+    expect(result.exitCode).toBe(0);
+    expect(result.text).toContain('SAFE-PHONE-LIKE');
+    expect(leaks(`${result.text}${JSON.stringify(result.nonBlocking)}`)).toBe(false);
+  });
+
+  it('a number in the verified output', async () => {
+    const root = tempRoot({});
+    const result = await run('publish', root, {
+      next: fakeNext({ html: `<p>Call ${SEED}</p>`, extra: { [`call-${SEED}.html`]: 'x' } }).next,
+    });
+    expect(result.exitCode).toBe(1);
+    expect(leaks(everything(result))).toBe(false);
+  });
+
+  it('a log line with a number is redacted even when a rule did not mean to echo it', async () => {
+    const lines: string[] = [];
+    await runPipeline('check', {
+      root: tempRoot({}),
+      env: {},
+      flags: NO_FLAGS,
+      log: (line) => lines.push(line),
+      readFiles: () => {
+        throw new Error('never');
+      },
+    }).catch(() => undefined);
+    expect(lines.join('\n')).not.toContain(SEED);
   });
 });

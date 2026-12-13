@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redactPhoneLike } from './phone.ts';
 import { runPipeline } from './run.ts';
 import { NO_FLAGS, type Command, type SourceFlags } from './source.ts';
 
@@ -52,7 +53,7 @@ const USAGE =
 export async function main(argv: readonly string[]): Promise<number> {
   const parsed = parseArgs(argv);
   if (parsed.problem !== undefined || parsed.command === undefined) {
-    console.error(`${parsed.problem ?? 'Give a command.'}\n${USAGE}`);
+    console.error(redactPhoneLike(`${parsed.problem ?? 'Give a command.'}\n${USAGE}`));
     return 2;
   }
   const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));

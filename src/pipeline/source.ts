@@ -127,7 +127,12 @@ function contextOf(env: SourceInput['env']): RunContext {
  */
 export function resolveSource(input: SourceInput): SourceDecision {
   const { env, phase, flags } = input;
-  const inCi = env['GITHUB_ACTIONS'] === 'true';
+  // Fail closed: anything that looks like GitHub's environment is CI, so a stray or odd value can never
+  // switch the CI rules off.
+  const inCi =
+    (env['GITHUB_ACTIONS'] ?? '') !== '' ||
+    env['GITHUB_WORKFLOW_REF'] !== undefined ||
+    env['GITHUB_EVENT_NAME'] !== undefined;
 
   if (!inCi) {
     return {
