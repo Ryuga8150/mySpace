@@ -14,6 +14,8 @@ import styles from './photo.module.scss';
  * - Lazy by default (`loading="lazy"`, `decoding="async"`). `priority` is for the one photo that is the
  *   page's main image (the hero): it loads eagerly with high fetch priority.
  * - Decorative photos get `alt=""` (nothing else is added, so assistive technology skips them).
+ * - A photo that is not decorative and has no alt text is a draft state (published content can't reach it:
+ *   SAFE-ALT-TEXT). It renders `alt=""` plus `data-missing-alt`, so preview tooling can spot it.
  * - Defence in depth: the content rules already reject a published photo that is not an https address
  *   (MEDIA-URL-HTTPS), but if one gets here anyway the slot renders empty, with no `<img>` and no request,
  *   and the alt text is kept on the empty slot for assistive technology.
@@ -37,8 +39,12 @@ export interface PhotoProps {
 
 export const DEFAULT_ASPECT_RATIO = '4 / 3';
 
-/** True for an absolute `https:` address with no user name or password. The only kind this renders. */
+/**
+ * True for an absolute `https:` address with no user name or password and no whitespace around it.
+ * The only kind this renders.
+ */
 export function isRenderableUrl(url: string): boolean {
+  if (url !== url.trim()) return false;
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' && parsed.username === '' && parsed.password === '';
@@ -57,6 +63,8 @@ export function Photo({
   className,
 }: PhotoProps) {
   const label = decorative ? '' : (alt ?? '');
+  const missingAlt = !decorative && label.trim() === '';
+  const missingAltMark = missingAlt ? { 'data-missing-alt': 'true' } : {};
   const slotStyle = { '--photo-aspect': aspectRatio } as CSSProperties;
   const slot = isRenderableUrl(url) ? (
     <div className={styles.slot} style={slotStyle}>
@@ -65,7 +73,8 @@ export function Photo({
       <img
         className={styles.image}
         src={url}
-        alt={label}
+        alt={missingAlt ? '' : label}
+        {...missingAltMark}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         fetchPriority={priority ? 'high' : undefined}
@@ -73,9 +82,10 @@ export function Photo({
     </div>
   ) : (
     <div
-      className={`${styles.slot} ${styles.empty}`}
+      className={styles.slot}
       style={slotStyle}
-      {...(label === '' ? {} : { role: 'img', 'aria-label': label })}
+      {...(missingAlt || decorative ? {} : { role: 'img', 'aria-label': label })}
+      {...missingAltMark}
     />
   );
   const classes = className === undefined ? styles.photo : `${styles.photo} ${className}`;

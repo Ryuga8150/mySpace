@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateSource } from '../test-support/fixtures';
-import { checkPhotoUrl } from './url-rules';
+import { checkPhotoUrl, judgePhotoUrl } from './url-rules';
 import { SHARING_PAGES, sharingPageOf } from './sharing-pages';
 
 describe('checkPhotoUrl: syntax, HTTPS and sharing pages by text alone (D-152)', () => {
@@ -102,8 +102,8 @@ describe('checkPhotoUrl: syntax, HTTPS and sharing pages by text alone (D-152)',
       'Google Docs',
       'Google Photos',
       'Dropbox',
-      'OneDrive',
-      'iCloud shared albums',
+      'OneDrive or SharePoint',
+      'iCloud shared album',
     ]);
     expect(sharingPageOf(new URL('https://photos.app.goo.gl/sample'))).toBe('Google Photos');
     expect(sharingPageOf(new URL('https://example.com/a.jpg'))).toBeUndefined();
@@ -119,6 +119,103 @@ describe('checkPhotoUrl: syntax, HTTPS and sharing pages by text alone (D-152)',
     } finally {
       globalThis.fetch = before;
     }
+  });
+});
+
+describe('review fixes: how a sharing page is recognised', () => {
+  const verdicts = (urls: readonly string[]) => urls.map(checkPhotoUrl);
+
+  it('sees through a trailing dot on the host', () => {
+    expect(
+      verdicts([
+        'https://drive.google.com./file/d/x/view',
+        'https://www.dropbox.com./s/x/a.jpg',
+        'https://1drv.ms./i/x',
+      ]),
+    ).toEqual(Array(3).fill('MEDIA-SHARING-PAGE'));
+    expect(checkPhotoUrl('https://example.com./a.jpg')).toBe('ok');
+  });
+
+  it('decodes the path before matching, and survives a path it cannot decode', () => {
+    expect(verdicts(['https://drive.google.com/%66ile/d/x/view'])).toEqual(['MEDIA-SHARING-PAGE']);
+    expect(verdicts(['https://www.dropbox.com/%73/x/a.jpg?dl=0'])).toEqual(['MEDIA-SHARING-PAGE']);
+    expect(
+      verdicts(['https://example.com/%E0%A4%A/a.jpg', 'https://drive.google.com/%E0%A4%A']),
+    ).toEqual(['ok', 'MEDIA-SHARING-PAGE']);
+  });
+
+  it('flags Google Drive Workspace and account paths and the bare root, but not direct forms', () => {
+    expect(
+      verdicts([
+        'https://drive.google.com/a/sample.example/file/d/x/view',
+        'https://drive.google.com/a/sample.example/open?id=x',
+        'https://drive.google.com/u/0/folders/x',
+        'https://drive.google.com/',
+        'https://drive.google.com',
+      ]),
+    ).toEqual(Array(5).fill('MEDIA-SHARING-PAGE'));
+    expect(
+      verdicts([
+        'https://drive.google.com/uc?export=view&id=x',
+        'https://drive.google.com/uc?id=x',
+        'https://drive.google.com/thumbnail?id=x',
+        'https://drive.google.com/a/sample.example/uc?id=x',
+        'https://drive.usercontent.google.com/download?id=x',
+        'https://lh3.googleusercontent.com/abc',
+        'https://dl.dropboxusercontent.com/s/x/a.jpg',
+        'https://dl.dropbox.com/s/x/a.jpg',
+      ]),
+    ).toEqual(Array(8).fill('ok'));
+  });
+
+  it('matches subdomains of the sharing hosts, and SharePoint', () => {
+    expect(
+      verdicts([
+        'https://m.dropbox.com/s/x/a.jpg?dl=0',
+        'https://m.photos.google.com/share/x',
+        'https://a.b.docs.google.com/document/d/x',
+        'https://sampletenant-my.sharepoint.com/personal/x/a.jpg',
+        'https://sampletenant.sharepoint.com/sites/x',
+        'https://m.1drv.ms/i/x',
+        'https://m.icloud.com/sharedalbum/#x',
+      ]),
+    ).toEqual(Array(7).fill('MEDIA-SHARING-PAGE'));
+    expect(verdicts(['https://m.dropbox.com/s/x/a.jpg?raw=1'])).toEqual(['ok']);
+    // Look-alikes that merely end in the same letters are not subdomains.
+    expect(
+      verdicts(['https://notdropbox.com/s/x/a.jpg', 'https://example.com/sharepoint.com']),
+    ).toEqual(['ok', 'ok']);
+  });
+
+  it('names the service in the sharing-page message', () => {
+    expect(judgePhotoUrl('https://www.dropbox.com/s/x/a.jpg?dl=0').service).toBe('Dropbox');
+    expect(judgePhotoUrl('https://x.sharepoint.com/a').service).toBe('OneDrive or SharePoint');
+    const trip = `---\ntype: trip\nid: sample-trip\ntitle: T\nsummary: S\ndate: { start: "2025-09-03", end: "2025-09-11" }\nstate: published\ncover: { url: "https://www.dropbox.com/s/x/a.jpg?dl=0", alt: "A." }\nplaces: [{ name: N, country: C }]\nphotos: [{ url: "https://example.com/b.jpg", alt: "B." }]\n---\n\n## Story\n\nA story.\n`;
+    const [diagnostic] = validateSource(trip).diagnostics;
+    expect(diagnostic?.code).toBe('MEDIA-SHARING-PAGE');
+    expect(diagnostic?.message).toContain('This is a Dropbox page, not a direct image address');
+  });
+
+  it('says in the syntax message that spaces and backslashes are errors', () => {
+    const trip = `---\ntype: trip\nid: sample-trip\ntitle: T\nsummary: S\ndate: { start: "2025-09-03", end: "2025-09-11" }\nstate: published\ncover: { url: "/a.jpg", alt: "A." }\nplaces: [{ name: N, country: C }]\nphotos: [{ url: "https://example.com/b.jpg", alt: "B." }]\n---\n\n## Story\n\nA story.\n`;
+    const message = validateSource(trip).diagnostics[0]?.message ?? '';
+    expect(message).toContain('spaces');
+    expect(message).toContain('backslashes');
+  });
+
+  it('treats an empty user name or password as credentials', () => {
+    expect(
+      verdicts([
+        'https://@example.com/a.jpg',
+        'https://:@example.com/a.jpg',
+        'https://:pass@example.com/a.jpg',
+        'https://example.com@example.org/a.jpg',
+      ]),
+    ).toEqual(Array(4).fill('MEDIA-URL-SYNTAX'));
+    expect(verdicts(['https://example.com/a@b.jpg', 'https://example.com/?e=a@b'])).toEqual([
+      'ok',
+      'ok',
+    ]);
   });
 });
 

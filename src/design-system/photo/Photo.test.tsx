@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Photo } from './Photo';
+import { Photo, isRenderableUrl } from './Photo';
 
 const URL = 'https://example.com/sample-media/a.jpg';
 const html = (props: Partial<Parameters<typeof Photo>[0]> = {}) =>
@@ -80,6 +80,26 @@ describe('Photo (D-080, D-152)', () => {
       expect(markup, bad).not.toContain('src=');
       expect(markup, bad).toContain('class="');
     }
+  });
+
+  it('refuses an address with whitespace around it', () => {
+    for (const bad of [` ${URL}`, `${URL} `, `${URL}\n`]) {
+      expect(html({ url: bad }), JSON.stringify(bad)).not.toContain('<img');
+    }
+    expect(isRenderableUrl(URL)).toBe(true);
+    expect(isRenderableUrl(` ${URL}`)).toBe(false);
+  });
+
+  it('marks a non-decorative photo with no alt text, and leaves other photos unmarked', () => {
+    for (const props of [{ alt: undefined }, { alt: '' }, { alt: '   ' }]) {
+      const markup = html(props);
+      expect(markup).toContain('alt=""');
+      expect(markup).toContain('data-missing-alt="true"');
+    }
+    expect(html({ alt: undefined, url: 'http://example.com/a.jpg' })).toContain('data-missing-alt');
+    expect(html({ alt: undefined, url: 'http://example.com/a.jpg' })).not.toContain('role=');
+    expect(html()).not.toContain('data-missing-alt');
+    expect(html({ alt: undefined, decorative: true })).not.toContain('data-missing-alt');
   });
 
   it('keeps the alt text of a refused photo available to assistive technology', () => {

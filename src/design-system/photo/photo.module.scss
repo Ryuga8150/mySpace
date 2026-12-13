@@ -16,11 +16,6 @@
   object-fit: cover;
 }
 
-// The slot of a photo that was refused (not https): still a slot, with nothing in it.
-.empty {
-  min-height: 0;
-}
-
 .caption {
   margin: 0;
 }
