@@ -29,7 +29,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
-| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | reviewed, merge recommended (`b1dbedf`) |
+| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | re-reviewed, merge recommended (`b31e967`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
@@ -351,6 +351,30 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   triggers only its rule. MEDIA-OUTPUT-COPY is the D-152 reading of §7's last media item ("no media files in
   `out/`").
 
+### T2 · fixes hand-off (development agent, 2026-12-13)
+- **Commit:** `b31e967` (1194d0c code and tests, b31e967 fixtures and templates; on `b1dbedf`). Only owned paths.
+- **Owner decisions applied:** alt text enforced for published photos only (`altTextWhenPublished()` in
+  `src/contract/media/alt-text.ts`, applied in every record that holds photos; build-log entries judged by their
+  own state); ticket IDs `ticket-NN` matching `number` (FORMAT-TICKET-ID, outside the §7 catalogue, which stays
+  22 + 6); the build-log format and `temp:` list unchanged.
+- **Findings fixed:** blank values count as missing; blank "not used" fields pass; one date diagnostic per
+  problem; `#` headings reported; build-log sub-headings allowed; "build-log entry" wording; a zero-featured
+  fixture (`SITE-FEATURED-PROJECT/none-featured/`; a rule folder with sub-folders holds one content set per
+  sub-folder).
+- **Checks (reported):** clean `npm ci`, suite exit 0, 133 tests.
+- **For T3:** URL rules extend `photoUrlSchema`; decide whether they apply to published photos only (§7 says
+  "published photo URL"); new photo-holding fields must use `altTextWhenPublished()`.
+- **Re-review:** on `b31e967` (review worktree removed afterwards).
+
+### T2 · QA re-review (fresh independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. Decisions A–C and findings 2–8 resolved, checked with about 70 probe cases; every
+  photo-holding field is wrapped by the published-only alt rule; the catalogue still 22 + 6; union flattening
+  and `ruleCheckEach` hide no errors (date diagnostics are now more precise). Suite exit 0 (133 tests).
+- **Minor, carried forward:** (1) the fixture convention (a rule folder with sub-folders holds one content set
+  per sub-folder) goes into the T5 brief; (2) `""` or `[]` in a "not used" field still errors (backlog, small);
+  (3) a null list item gives a type message; (4) `Ticket-01` or number 0 reports two codes; (5) the tickets
+  template's `ticket-07` should be a placeholder; (6) cross-field checks wait until required fields are fixed.
+
 ## Proposals
 *(none yet)*
 
@@ -364,7 +388,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **After T4 (2026-12-13):** merge commit `56632cf`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 142 tests; the guard passes on the real workflows; working tree clean.
 
-**Backlog (not blocking):** lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+**Backlog (not blocking):** T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
