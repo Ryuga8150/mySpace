@@ -10,5 +10,8 @@ date:
   start: "2024-06"
   end: now
 state: published
+caseStudies:
+  - sample-case-study-a1
+  - sample-case-study-a2
 
 ---
