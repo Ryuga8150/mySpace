@@ -1,11 +1,12 @@
 # Scope and releases
 
-> **Status:** Approved · **Planning step:** 2 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 2 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-11: Filled in after Step 2 was approved (D-023 to D-033).
 > - 2026-12-12: Moved "How I cut it" (trip pages) out of v1 into Polish & media (D-045, Step 3).
+> - 2026-12-13: M1 (D-152): the Polish & media prerequisite now points to D-152 (external video hosting) and Q-4 (which provider).
 
 The long-term vision is in [product-structure.md](product-structure.md). This document says **which part
 of that vision ships in each release**. A feature being in the vision doesn't mean it's in v1.
@@ -119,7 +120,7 @@ after launch.
 
 | Candidate group | Contents | Depends on |
 |---|---|---|
-| **Polish & media** | Night mode, trip films and "How I cut it" (D-045), cut transitions, shuttlecock arcs, passport and outtakes, future routes map | Semantic tokens; the video hosting decision (Step 10); outtakes content |
+| **Polish & media** | Night mode, trip films and "How I cut it" (D-045), cut transitions, shuttlecock arcs, passport and outtakes, future routes map | Semantic tokens; the video provider (hosting is external, D-152; which provider is Q-4 in STATUS); outtakes content |
 | **Cinematic timeline** | Multi-track, scrubbable and zoomable timeline | Enough content to fill it; entry dates and tracks from v1 |
 | **Interactive** | Editor dashboard + sign-in; live Guestbook + moderation, together or with the dashboard first | The content contract (Step 4); the dynamic boundary (Step 5) |
 | **Later** | Badminton mini game, deferred content types, Lab rebuild | An extensible content model |

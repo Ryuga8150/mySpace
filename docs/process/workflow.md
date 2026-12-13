@@ -1,25 +1,25 @@
 # Development workflow
 
-> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 8 was approved (D-099 to D-121).
 > - 2026-12-12: Step 10 updates (D-143 to D-148): originals in private Drive (§1); staging host (§7); worktree tools confirmed (§12); new §16 on CI, deployments and credentials.
 > - 2026-12-12: Step 9 updates (D-130 to D-133): sync merges into direct branches (§3.5); canonical documents and STATUS (§8, §10.2); checkouts and review worktrees (§12); orchestrator duties, cross-PCR overlap (§13); PCR record (§14); example (§15).
+> - 2026-12-13: M1 updates (D-150 to D-152): no originals, media by external URL (§1); staging uses sample fixtures until the M4 switch (§7); the originals scan becomes a content-media scan (§10); §16 rewritten for GitHub Free, the content-source rules and the guards.
 
 How work gets done once building starts: the repository, branches, review and approval, checks, the
 Definition of Done, the release gate, worktrees for parallel subagents, and the orchestrator's limits.
 Tools and hosting were chosen in Step 10 ([../tech/evaluation.md](../tech/evaluation.md)). The order of work is
 in [roadmap.md](roadmap.md).
 
-## 1. Repository and visibility (D-099, D-145)
-- **One private repository** holds the code, content, original photos and docs. This settled Q-2: drafts,
-  temp content, early confidential ION drafts and originals are never exposed.
+## 1. Repository and visibility (D-099, D-152)
+- **One private repository** holds the code, content and docs. This settled Q-2: drafts, temp content and
+  early confidential ION drafts are never exposed.
 - A public showcase, if wanted later, is a **fresh, code-only repository**, never this one made public.
-- **Originals aren't in the repository.** They stay in a **private Google Drive**, are never publicly
-  shared, and are read through the Drive API by a read-only service account (D-145, superseding D-100).
-  Entries refer to them by Drive file ID. Originals are therefore outside Git history.
+- **No media files are stored.** Photos are hosted externally and referenced by public HTTPS URL (D-152,
+  superseding D-145). The owner prepares them before publishing (NFR-PRIV-03).
 
 ## 2. Version control and doc history (D-101, D-102)
 - Version control started when Step 8 was approved.
@@ -131,10 +131,13 @@ and the owner decides.
 - **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at the end of each
   milestone as an approved baseline. The first public publish is the v1 release.
 
-## 7. Staging (D-105)
+## 7. Staging (D-105, D-151)
 `develop` builds a **non-public staging site** from published content only (never drafts, D-064). It's not
 indexed and not linked from anywhere. It's a protected Vercel preview with `noindex`, at its default Vercel
 address (D-143); how it's deployed is in §16.
+
+**Before real content (D-151):** until the M4 switch, staging is built from **synthetic sample fixtures**
+with a visible **SAMPLE DATA** banner. After the switch it's built from published real content only.
 
 ## 8. Commits, merges and docs (D-106, D-121)
 - **Commit messages:** a short imperative summary plus the reason, citing decision or requirement IDs
@@ -172,7 +175,7 @@ merges without explicit authorisation**.
 ### 10.1 By type of change
 | Applies to | Done means |
 |---|---|
-| **Every change** | Acceptance checks met · automated checks pass (§10.2) · no phone number, temp content or originals in the output · docs and decisions updated (D-106) · owner approved the merge |
+| **Every change** | Acceptance checks met · automated checks pass (§10.2) · no phone number, temp content or content media files in the output · docs and decisions updated (D-106) · owner approved the merge |
 | **+ Code and UI** | No new automated accessibility errors · keyboard and screen-reader spot check · tidy mode and reduced motion checked · no layout shift added · weight warning reviewed (D-082) |
 | **+ Design** | New colour pairs added to the contrast table · new components shown in the preview sheet |
 | **+ Content** | Alt text · confidential framing for ION work (NFR-CONT-02) · facts match the résumé |
@@ -191,7 +194,7 @@ merges without explicit authorisation**.
 - content checks (D-055)
 - the dependency check and content-only check (D-094)
 - automated accessibility checks
-- the phone, temp and originals scans
+- the phone and temp scans, and the scan for content media files in the output (D-152)
 - the module tests that exist
 
 The site is small, so running everything everywhere is cheap, and a change can't pass at task level and then fail on `develop`.
@@ -316,24 +319,57 @@ Acceptance:    <the PCR's own acceptance criteria>
 8. **The PCR merges into `develop`.** The orchestrator recommends the merge and you approve. Staging updates.
 9. **At the end of M3, `develop` merges into `main` as a baseline**, with your approval. At M5, the same promotion, declared as the v1 release, runs the release gate, gets tagged, and goes live.
 
-## 16. CI, deployments and credentials (D-143, D-144, D-145)
-GitHub Actions runs the full suite (D-120) on every branch. **Each credential is given to a job only for its
-purpose**, not because the job runs on `develop` or `main`. Vercel's own Git deployments are off; deploys
-use prebuilt output (`vercel deploy --prebuilt`).
+## 16. CI, deployments and credentials (D-143, D-144, D-150, D-151)
+GitHub Actions runs the full suite (D-120) on every branch. The repository is private on **GitHub Free**,
+which has no environments or environment secrets, so **none are used** (D-150). Vercel's own Git
+deployments are off; deploys use prebuilt output (`vercel deploy --prebuilt`).
 
-| Job | Branch | Full suite | Drive federation (`drive-content` environment) | Vercel token | Deploys |
-|---|---|---|---|---|---|
-| Checks | Task, direct and PCR branches | Yes, with fixtures and sample photos | **No** | **No** | **No** |
-| Content build and validation | `develop` | Yes, with real content | **Yes**: only this job, with `id-token: write` | No | — |
-| Staging deploy | `develop` | Uses the validated build | No | **Yes**: `staging` environment, deployable only from `develop` | Protected preview (§7) |
-| Content build and validation | `main` | Yes, with real content | **Yes**: only this job | No | — |
-| Production deploy, **before the v1 release** | `main` | — | No | **No.** The `production` environment holds no token. | **No** (§6) |
-| Production deploy, **after the v1 release** | `main` | Uses the validated build | No | **Yes**: `production` environment, deployable only from `main`. Its token is created as part of the owner-approved v1 release. | Production |
+### 16.1 Jobs and credentials
+| Workflow · job | Runs on | Does | Credentials | Deploys |
+|---|---|---|---|---|
+| `checks.yml` · checks | Every branch | The full suite with fixtures and deterministic tests; `contents: read`; no OIDC | **None** | No |
+| `content-build.yml` · `build` | Pushes to `develop` and `main`; manual runs | check → resolve → build → verify for the source in §16.2, then the token-free prebuilt output, uploaded as the `site` artifact | **None** | No |
+| `content-build.yml` · `deploy-staging` | Only a push to `develop`, after `build` succeeds | Checks the ref and event; downloads that run's `site` artifact; installs only the Vercel CLI, without lifecycle scripts; runs no app code; `vercel deploy --prebuilt` | **`VERCEL_TOKEN_STAGING`**, a repository secret | Protected preview (§7) |
+| Production deploy | — | Not configured before the v1 release (§6) | **No production token** before v1 | No |
 
-- **Drive federation** is OIDC with Google Workload Identity Federation and service-account
-  impersonation, restricted to this repository, the content-build workflow, `develop` and `main`, and the
-  `drive-content` environment. No long-lived key exists.
-- Staging and production use **separate Vercel tokens**.
-- Turning on production deployment is a repository-settings change, which needs the owner's approval (§9).
+- **Residual risk, accepted for M1 (D-150):** a repository-level secret isn't technically limited to one
+  branch, workflow or job. A workflow added or changed on any pushed branch could read it if written to.
+- **Compensating controls (detective, not a hard boundary):**
+  - a full-suite guard fails if any job other than `deploy-staging` references the token
+  - a guard fails if any workflow requests `id-token: write` without an approved reason
+  - QA reviews every change under `.github/`
+  - the repository stays private, with write access limited to trusted contributors
+  - staging stays behind Vercel Deployment Protection
+- **No Google credentials** of any kind (D-150, D-152).
+- A manual run never deploys. Every action is pinned to a commit hash.
+- Production deployment and its credential protection are an owner decision at the v1 release.
+  Turning it on is a repository-settings change, which needs the owner's approval (§9).
 - Every deployment still follows an owner-approved merge (D-107). Nothing here changes §6 or §9.
 
+### 16.2 Content sources (D-151)
+`resolveSource()` chooses the source from the **CI run context** (checks, `develop`, `main` or release),
+which can't be overridden, and the committed, reviewed **`config/content-phase.json`** (`pre-content` or
+`content`). CI rejects source flags and environment-variable overrides. Local preview flags may choose
+local content, and local output is never deployed.
+
+| Context | `pre-content` | `content` | Output |
+|---|---|---|---|
+| Local preview | Fixtures by default; the owner's local content with `--content` | Same | Never deployed |
+| Checks | Fixtures; real content also checked and reported, non-blocking | Fixtures, plus real content checked in full and blocking | Not deployed |
+| `develop` | Fixtures, with the SAMPLE DATA banner | Published real content, with its external media references | Protected staging |
+| `main` | No content build | Real content in release mode | No deployment before v1 |
+| Release | Not permitted | Real content in release mode | Production, only after the v1 approval |
+
+**Release mode** is set by the CI context, never by a flag. It refuses any file under `fixtures/`, fails if
+the output contains a fixture ID or the banner marker, and fails in phase `pre-content`. CI never depends
+on external media hosts being reachable.
+
+### 16.3 The M4 switch
+1. Real content goes into `content/` through the normal workflow while the phase is `pre-content`; checks
+   report on it without blocking.
+2. Once it passes every D-055 check, the orchestrator opens `feature/content_phase_switch`, which changes
+   only `config/content-phase.json`.
+3. Checks run on the real content in full, blocking mode. QA reviews the change and the owner approves the
+   merge. Staging then uses published real content.
+4. A later owner-approved merge of `develop` into `main` starts release-mode builds there.
+5. Returning to `pre-content` is also a reviewed change that needs the owner's approval.

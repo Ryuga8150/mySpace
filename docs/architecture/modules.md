@@ -1,11 +1,12 @@
 # Component and module organisation
 
-> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 7 was approved (D-085 to D-098).
 > - 2026-12-12: Step 10 (D-137, D-142, D-145, D-146, D-147): Navigation built on the App Router; Data access owns the prefetch policy and page data travels inside page files; originals in private Drive; analytics deferred, with the announcements kept; guardrail tools named.
+> - 2026-12-13: M1 (D-152): photos referenced by external URL; the pipeline has no media stage (§3); Films slot and pipeline ownership wording updated (§13, §15).
 
 How the code is organised: its parts, which way dependencies point, who owns what, and the rules that keep
 the content-only rule (D-044) true. Modules are described by responsibility; the tools are in
@@ -39,14 +40,14 @@ Nothing depends on the APP. Sections never depend on each other. Each module has
 ## 3. Top-level parts (D-085, D-088)
 | Part | Holds | May depend on |
 |---|---|---|
-| **Content** | Entries and blocks: the content store. Originals are referenced by Drive file ID and kept in a private Google Drive (D-145). | Nothing (data) |
+| **Content** | Entries and blocks: the content store. Photos are referenced by public HTTPS URL at their external hosts (D-152). | Nothing (data) |
 | **Contract** | The single definition of entry types, blocks, fields, the checks (D-055) and the published data shape | Nothing |
-| **Pipeline** | Check → resolve → media → build → verify (overview.md §4) | Contract |
+| **Pipeline** | Check → resolve → build → verify (overview.md §4); photo references are checked, never downloaded (D-152) | Contract |
 | **Design system** | Tokens, record components, scrap pieces, motion styles, placement | Tokens only |
 | **App** | Everything that runs in the browser (§5) | Contract (data shape), Design system |
 
-Nothing depends on the App. Everything lives in one private repository (D-099), except originals, which
-stay in a private Google Drive (D-145).
+Nothing depends on the App. Everything lives in one private repository (D-099). Photos live at their
+external hosts and are only referenced (D-152).
 
 ## 4. Design system layers (D-086, D-087)
 | Layer | Holds |
@@ -182,7 +183,7 @@ This is the case where D-044 allows code changes.
 |---|---|
 | **Editor dashboard** | A separate part that writes the content store and runs the same pipeline and contract checks. It's not an app module. |
 | **Guestbook** | Its own service and data access, plus an optional app module, planned with its release |
-| **Films** | The pipeline's media stage, plus a video component in the design system |
+| **Films** | An external video reference checked by the pipeline against a provider list (D-152), plus a video component in the design system |
 
 Nothing is created for these in v1.
 
@@ -229,4 +230,4 @@ Nothing is created for these in v1.
 | Data loading and the prefetch policy (D-142) | Data access |
 | Analytics counting (later, not in v1: D-147) | Analytics |
 | Sending announcements (*page viewed* on page navigation, *entry opened* on in-place expansion only) | Navigation |
-| Publishing checks, derived content, media, sitemap, no-script fallback | Pipeline |
+| Publishing checks (including photo references), derived content, sitemap, no-script fallback | Pipeline |
