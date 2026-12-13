@@ -56,12 +56,17 @@ describe('checks.yml', () => {
     expect(JSON.stringify(checks)).not.toMatch(/secrets|id-token|vars\./);
   });
 
-  it('uses Node from .nvmrc, then npm ci, then npm run suite', () => {
+  it("uses Node from .nvmrc, then npm ci, then installs Playwright's Chromium, then npm run suite", () => {
     const steps = (checks.jobs.checks as Job).steps;
     expect(steps.find((step) => step.uses?.startsWith('actions/setup-node'))?.with).toEqual({
       'node-version-file': '.nvmrc',
     });
-    expect(steps.map((step) => step.run).filter(Boolean)).toEqual(['npm ci', 'npm run suite']);
+    // `npx` runs the Playwright that `npm ci` installed, so the browser matches the lockfile (T7).
+    expect(steps.map((step) => step.run).filter(Boolean)).toEqual([
+      'npm ci',
+      'npx playwright install --with-deps chromium',
+      'npm run suite',
+    ]);
   });
 });
 

@@ -32,5 +32,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The browser checks (end-to-end, accessibility, performance) need Chromium. `npx` runs the
+      # Playwright installed by `npm ci`, so the browser matches the version in the lockfile.
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Run the full suite
         run: npm run suite
