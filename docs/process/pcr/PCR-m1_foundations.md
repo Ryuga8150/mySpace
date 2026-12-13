@@ -38,7 +38,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
-| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | brief ready; waits for the browser download approval |
+| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | in progress |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -909,6 +909,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
+- 2026-12-13 (T7): Playwright's Chromium downloaded locally on the owner's approval ("ok download"): Chrome for Testing 160.0.8195.19, its headless shell and FFmpeg from cdn.playwright.dev into `~/Library/Caches/ms-playwright` (about 250 MB downloaded, 590 MB unpacked).
 - 2026-12-13: keep TypeScript 6.0.3 and ESLint 9.39.5 until eslint-config-next supports newer majors.
 - 2026-12-13: development and QA agents run on Sonnet at high effort.
 - 2026-12-13 (T4 merge): the basic header set (no CSP yet; to design with the real pages), the `ubuntu-24.04`
