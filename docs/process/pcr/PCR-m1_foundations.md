@@ -35,7 +35,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | in progress |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | reviewed, privacy fixes in progress |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | re-reviewed, merge recommended (`7fb6bbc`); merges after T5 |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
@@ -747,6 +747,36 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **Re-review (fresh reviewer):** recommend merge. All three items resolved; the boundary test catches
   direct, relative, extensionless, re-export and dynamic imports; built HTML differs from `21161f6` only in
   the intended places. Nits: the boundary test misses side-effect imports and `require` (unused).
+
+### T5 · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Status:** done · **Commit:** `9848e71` (4 commits on `3e1d05c`). Changes in `src/pipeline/`, `config/`,
+  `fixtures/content/rules/` and the four script entries in `package.json`; `scripts/not-implemented.mjs`
+  deleted.
+- **Delivered:** the CLI (`node src/pipeline/cli.ts check|publish|verify`, no runner); `resolveSource()` for
+  every context and phase, refusing CI overrides and failing closed; check (all 28 rules, errors block,
+  warnings report, links never fetched in CI, phone detector with reviewed exceptions); resolve to the
+  published shape (equal to T5a's sample); build (public in `out/`, preview in `.generated/preview/out`);
+  verify (drafts, temp, phone, media copies, 404, release markers, weight warning). Cross-entry fixtures fixed
+  so each set triggers only its rule. `suite` now ends with `publish`. 581 tests; suite exit 0; guard passes.
+- **Proposal:** tighten the content-side link schema (it accepts any scheme; the pipeline reports the gap as
+  LINK-URL-SYNTAX) in a small contract follow-up.
+- **Review:** on `9848e71` (interrupted by a usage limit, resumed; review worktree removed afterwards).
+
+### T5 · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** changes needed, for two privacy findings (D-010). Everything else met: every D-151 row in both
+  phases, CI overrides refused, main in pre-content builds nothing, release mode refuses fixtures and
+  placeholders; all rule fixtures trigger only their rule (coverage test mutation-tested); resolve output
+  equals the sample; public and preview never mix; verify catches every seeded violation.
+- **Trial integration with T6 (`7fb6bbc`):** suite exit 0, 641 tests; publish builds every page, `404.html`
+  and the sitemap; verify clean; the banner on every page; no false phone positives. Merging T5 then T6
+  keeps the PCR suite green.
+- **Findings:** (major) the phone detector misses numbers written with invisible characters, non-ASCII
+  digits, some separators, glued letters or split by markup; (major) some messages print the full number
+  (LINK-URL-SYNTAX, LIST-NOT-IN-LIST); (minor) exceptions mask substrings; a failed verify leaves `out/`;
+  photo URLs only checked at verify; symlink handling; three warning fixtures not run as sets; (nits) CI
+  detection should fail closed; an empty `content/` passes the checks context in the content phase.
+- **Orchestrator decision:** fix all of them in T5 before merge (normalise before matching, scan visible
+  text in verify, redact numbers in every message, whole-candidate exceptions, and the minor items).
 
 ## Proposals
 *(none yet)*
