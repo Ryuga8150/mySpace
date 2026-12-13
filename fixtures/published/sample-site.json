@@ -1,6 +1,10 @@
 {
   "schemaVersion": 1,
-  "build": { "mode": "public", "sampleData": true, "phase": "pre-content" },
+  "build": {
+    "mode": "public",
+    "sampleData": true,
+    "phase": "pre-content"
+  },
   "site": {
     "ownerName": "Sample Owner",
     "siteTitle": "Sample Site",
@@ -77,7 +81,10 @@
             "id": "sample-case-study-one",
             "type": "case-study",
             "title": "Sample case study one",
-            "date": { "start": "2024-09", "end": "2025-02" },
+            "date": {
+              "start": "2024-09",
+              "end": "2025-02"
+            },
             "href": "/timeline#sample-case-study-one"
           }
         },
@@ -88,7 +95,10 @@
             "id": "sample-project-featured",
             "type": "project",
             "title": "Sample featured project",
-            "date": { "start": "2024-03", "end": "2024-08" },
+            "date": {
+              "start": "2024-03",
+              "end": "2024-08"
+            },
             "href": "/projects/sample-project-featured"
           }
         },
@@ -99,7 +109,10 @@
             "id": "sample-education",
             "type": "education",
             "title": "Sample Degree",
-            "date": { "start": "2020", "end": "2024-05" },
+            "date": {
+              "start": "2020",
+              "end": "2024-05"
+            },
             "href": "/timeline#sample-education"
           }
         }
@@ -111,7 +124,10 @@
           "track": "work",
           "title": "Sample Job Title",
           "summary": "A synthetic context line for the sample role.",
-          "date": { "start": "2024-06", "end": "now" },
+          "date": {
+            "start": "2024-06",
+            "end": "now"
+          },
           "href": "/timeline#sample-role-now"
         },
         {
@@ -134,10 +150,22 @@
         }
       ],
       "now": [
-        { "label": "building", "text": "a sample project" },
-        { "label": "learning", "text": "a sample skill" },
-        { "label": "next trip", "text": "somewhere sample" },
-        { "label": "eating", "text": "sample noodles" }
+        {
+          "label": "building",
+          "text": "a sample project"
+        },
+        {
+          "label": "learning",
+          "text": "a sample skill"
+        },
+        {
+          "label": "next trip",
+          "text": "somewhere sample"
+        },
+        {
+          "label": "eating",
+          "text": "sample noodles"
+        }
       ]
     },
     "workbench": {
@@ -159,7 +187,10 @@
               "title": "Sample featured project",
               "summary": "A synthetic pitch for the featured sample project.",
               "status": "final-cut",
-              "date": { "start": "2024-03", "end": "2024-08" },
+              "date": {
+                "start": "2024-03",
+                "end": "2024-08"
+              },
               "cover": {
                 "url": "https://example.com/sample-media/project-featured-cover.jpg",
                 "alt": "A synthetic sample project cover.",
@@ -170,8 +201,14 @@
               "skills": ["Sample Skill A", "Sample Skill B"],
               "tags": ["sample tag"],
               "links": [
-                { "label": "Sample repository", "url": "https://example.com/sample-repo" },
-                { "label": "Sample demo", "url": "https://example.com/sample-demo" }
+                {
+                  "label": "Sample repository",
+                  "url": "https://example.com/sample-repo"
+                },
+                {
+                  "label": "Sample demo",
+                  "url": "https://example.com/sample-demo"
+                }
               ]
             }
           ]
@@ -212,7 +249,10 @@
               "title": "Sample drawer project",
               "summary": "A synthetic pitch for the sample drawer project.",
               "status": "drawer",
-              "date": { "start": "2022-01-10", "end": "2022-02-01" },
+              "date": {
+                "start": "2022-01-10",
+                "end": "2022-02-01"
+              },
               "cover": {
                 "url": "https://example.com/sample-media/project-drawer-cover.jpg",
                 "alt": "A synthetic sample cover.",
@@ -236,7 +276,10 @@
           "title": "Sample featured project",
           "summary": "A synthetic pitch for the featured sample project.",
           "status": "final-cut",
-          "date": { "start": "2024-03", "end": "2024-08" },
+          "date": {
+            "start": "2024-03",
+            "end": "2024-08"
+          },
           "cover": {
             "url": "https://example.com/sample-media/project-featured-cover.jpg",
             "alt": "A synthetic sample project cover.",
@@ -247,8 +290,14 @@
           "skills": ["Sample Skill A", "Sample Skill B"],
           "tags": ["sample tag"],
           "links": [
-            { "label": "Sample repository", "url": "https://example.com/sample-repo" },
-            { "label": "Sample demo", "url": "https://example.com/sample-demo" }
+            {
+              "label": "Sample repository",
+              "url": "https://example.com/sample-repo"
+            },
+            {
+              "label": "Sample demo",
+              "url": "https://example.com/sample-demo"
+            }
           ]
         },
         "buildLog": [
@@ -258,7 +307,17 @@
             "anchor": "sample-project-featured-log-2024-05-20",
             "href": "/projects/sample-project-featured#sample-project-featured-log-2024-05-20",
             "date": "2024-05-20",
-            "changed": "A second synthetic log entry, with a photo.",
+            "changed": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A second synthetic log entry, with a photo."
+                  }
+                ]
+              }
+            ],
             "photos": [
               {
                 "url": "https://example.com/sample-media/log-2024-05-20.jpg",
@@ -279,8 +338,28 @@
             "href": "/projects/sample-project-featured#sample-project-featured-log-2024-04-12",
             "title": "Sample first log entry",
             "date": "2024-04-12",
-            "changed": "A synthetic description of what changed.",
-            "next": "A synthetic note on what comes next.",
+            "changed": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic description of what changed."
+                  }
+                ]
+              }
+            ],
+            "next": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic note on what comes next."
+                  }
+                ]
+              }
+            ],
             "photos": [],
             "skills": ["Sample Skill A"],
             "tags": [],
@@ -309,7 +388,10 @@
           "company": "Sample Company",
           "summary": "A synthetic context line for the sample role.",
           "place": "Sample City",
-          "date": { "start": "2024-06", "end": "now" },
+          "date": {
+            "start": "2024-06",
+            "end": "now"
+          },
           "caseStudies": [
             {
               "type": "case-study",
@@ -319,18 +401,90 @@
               "title": "Sample case study one",
               "summary": "A synthetic TL;DR for the first sample case study.",
               "outcome": "A sample result, stated first.",
-              "date": { "start": "2024-09", "end": "2025-02" },
+              "date": {
+                "start": "2024-09",
+                "end": "2025-02"
+              },
               "cover": {
                 "url": "https://example.com/sample-media/case-study-one.jpg",
                 "alt": "A synthetic sample cover.",
                 "decorative": false,
                 "caption": "A sample caption."
               },
-              "problem": "A synthetic problem statement for the sample case study.",
-              "myPart": "A synthetic description of the sample owner's part.",
-              "constraints": "- A sample constraint.\n- A sample trade-off.",
-              "outcomeDetail": "A synthetic, full outcome section with a relative metric: about half the sample time.",
-              "whatIdDoDifferently": "A synthetic note on what would change next time.",
+              "problem": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A synthetic problem statement for the sample case study."
+                    }
+                  ]
+                }
+              ],
+              "myPart": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A synthetic description of the sample owner's part."
+                    }
+                  ]
+                }
+              ],
+              "constraints": [
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    [
+                      {
+                        "type": "paragraph",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "A sample constraint."
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "type": "paragraph",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "A sample trade-off."
+                          }
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ],
+              "outcomeDetail": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A synthetic, full outcome section with a relative metric: about half the sample time."
+                    }
+                  ]
+                }
+              ],
+              "whatIdDoDifferently": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A synthetic note on what would change next time."
+                    }
+                  ]
+                }
+              ],
               "diagram": {
                 "url": "https://example.com/sample-media/diagram-one.png",
                 "description": "A synthetic text description of a redrawn sample diagram with three boxes in a row."
@@ -348,11 +502,61 @@
               "title": "Sample case study two",
               "summary": "A synthetic TL;DR for the second sample case study.",
               "outcome": "Another sample result.",
-              "problem": "A second synthetic problem.",
-              "myPart": "A second synthetic part.",
-              "constraints": "A second synthetic constraint.",
-              "outcomeDetail": "A second synthetic outcome.",
-              "whatIdDoDifferently": "A second synthetic lesson.",
+              "problem": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A second synthetic problem."
+                    }
+                  ]
+                }
+              ],
+              "myPart": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A second synthetic part."
+                    }
+                  ]
+                }
+              ],
+              "constraints": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A second synthetic constraint."
+                    }
+                  ]
+                }
+              ],
+              "outcomeDetail": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A second synthetic outcome."
+                    }
+                  ]
+                }
+              ],
+              "whatIdDoDifferently": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A second synthetic lesson."
+                    }
+                  ]
+                }
+              ],
               "skills": ["Sample Skill C"],
               "tags": [],
               "links": [],
@@ -362,7 +566,10 @@
           "skills": ["Sample Skill A"],
           "tags": ["sample tag"],
           "links": [
-            { "label": "Sample company page", "url": "https://example.com/sample-company" }
+            {
+              "label": "Sample company page",
+              "url": "https://example.com/sample-company"
+            }
           ],
           "related": []
         },
@@ -402,8 +609,16 @@
           "track": "travel",
           "title": "Sample trip",
           "summary": "A synthetic one-line summary of the sample trip.",
-          "date": { "start": "2025-09-03", "end": "2025-09-11" },
-          "places": [{ "name": "Sample City", "country": "Sampleland" }],
+          "date": {
+            "start": "2025-09-03",
+            "end": "2025-09-11"
+          },
+          "places": [
+            {
+              "name": "Sample City",
+              "country": "Sampleland"
+            }
+          ],
           "tags": ["sample work trip"]
         },
         {
@@ -414,12 +629,21 @@
           "title": "Sample featured project",
           "summary": "A synthetic pitch for the featured sample project.",
           "status": "final-cut",
-          "date": { "start": "2024-03", "end": "2024-08" },
+          "date": {
+            "start": "2024-03",
+            "end": "2024-08"
+          },
           "skills": ["Sample Skill A", "Sample Skill B"],
           "tags": ["sample tag"],
           "links": [
-            { "label": "Sample repository", "url": "https://example.com/sample-repo" },
-            { "label": "Sample demo", "url": "https://example.com/sample-demo" }
+            {
+              "label": "Sample repository",
+              "url": "https://example.com/sample-repo"
+            },
+            {
+              "label": "Sample demo",
+              "url": "https://example.com/sample-demo"
+            }
           ]
         },
         {
@@ -432,10 +656,15 @@
           "institution": "Sample University",
           "summary": "A synthetic summary of the sample degree.",
           "place": "Sample City",
-          "date": { "start": "2020", "end": "2024-05" },
+          "date": {
+            "start": "2020",
+            "end": "2024-05"
+          },
           "cgpa": "9.0 (synthetic)",
           "highlights": [
-            { "text": "A sample highlight with no link." },
+            {
+              "text": "A sample highlight with no link."
+            },
             {
               "text": "A sample highlight that links to a project.",
               "entry": {
@@ -472,15 +701,24 @@
           "title": "Sample drawer project",
           "summary": "A synthetic pitch for the sample drawer project.",
           "status": "drawer",
-          "date": { "start": "2022-01-10", "end": "2022-02-01" },
+          "date": {
+            "start": "2022-01-10",
+            "end": "2022-02-01"
+          },
           "skills": [],
           "tags": [],
           "links": []
         }
       ],
       "toolbox": [
-        { "name": "Sample group one", "skills": ["Sample Skill A", "Sample Skill B"] },
-        { "name": "Sample group two", "skills": ["Sample Skill C"] }
+        {
+          "name": "Sample group one",
+          "skills": ["Sample Skill A", "Sample Skill B"]
+        },
+        {
+          "name": "Sample group two",
+          "skills": ["Sample Skill C"]
+        }
       ]
     },
     "beyond-work": {
@@ -498,18 +736,30 @@
           "href": "/trips/sample-trip",
           "title": "Sample trip",
           "summary": "A synthetic one-line summary of the sample trip.",
-          "date": { "start": "2025-09-03", "end": "2025-09-11" },
+          "date": {
+            "start": "2025-09-03",
+            "end": "2025-09-11"
+          },
           "cover": {
             "url": "https://example.com/sample-media/trip-cover.jpg",
             "alt": "A synthetic sample trip cover.",
             "decorative": false
           },
-          "places": [{ "name": "Sample City", "country": "Sampleland" }],
+          "places": [
+            {
+              "name": "Sample City",
+              "country": "Sampleland"
+            }
+          ],
           "tags": ["sample work trip"]
         }
       ],
       "places": [
-        { "name": "Sample City", "home": true, "trips": [] },
+        {
+          "name": "Sample City",
+          "home": true,
+          "trips": []
+        },
         {
           "name": "Sample City",
           "country": "Sampleland",
@@ -525,12 +775,24 @@
         }
       ],
       "padThaiLedger": [
-        { "label": "sample stall one", "value": "9.0" },
-        { "label": "sample stall two", "value": "7.5" }
+        {
+          "label": "sample stall one",
+          "value": "9.0"
+        },
+        {
+          "label": "sample stall two",
+          "value": "7.5"
+        }
       ],
       "badmintonScoreSheet": [
-        { "label": "sample player one", "value": "three games" },
-        { "label": "sample player two", "value": "five games" }
+        {
+          "label": "sample player one",
+          "value": "three games"
+        },
+        {
+          "label": "sample player two",
+          "value": "five games"
+        }
       ]
     },
     "whats-next": {
@@ -620,7 +882,10 @@
         "title": "Sample featured project",
         "summary": "A synthetic pitch for the featured sample project.",
         "status": "final-cut",
-        "date": { "start": "2024-03", "end": "2024-08" },
+        "date": {
+          "start": "2024-03",
+          "end": "2024-08"
+        },
         "cover": {
           "url": "https://example.com/sample-media/project-featured-cover.jpg",
           "alt": "A synthetic sample project cover.",
@@ -631,12 +896,38 @@
         "skills": ["Sample Skill A", "Sample Skill B"],
         "tags": ["sample tag"],
         "links": [
-          { "label": "Sample repository", "url": "https://example.com/sample-repo" },
-          { "label": "Sample demo", "url": "https://example.com/sample-demo" }
+          {
+            "label": "Sample repository",
+            "url": "https://example.com/sample-repo"
+          },
+          {
+            "label": "Sample demo",
+            "url": "https://example.com/sample-demo"
+          }
         ]
       },
-      "whyIBuiltIt": "A synthetic reason for building the featured sample project.",
-      "lessons": "A synthetic lesson from the featured sample project.",
+      "whyIBuiltIt": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic reason for building the featured sample project."
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic lesson from the featured sample project."
+            }
+          ]
+        }
+      ],
       "photos": [
         {
           "url": "https://example.com/sample-media/project-featured-1.jpg",
@@ -655,7 +946,17 @@
           "anchor": "sample-project-featured-log-2024-05-20",
           "href": "/projects/sample-project-featured#sample-project-featured-log-2024-05-20",
           "date": "2024-05-20",
-          "changed": "A second synthetic log entry, with a photo.",
+          "changed": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A second synthetic log entry, with a photo."
+                }
+              ]
+            }
+          ],
           "photos": [
             {
               "url": "https://example.com/sample-media/log-2024-05-20.jpg",
@@ -676,8 +977,28 @@
           "href": "/projects/sample-project-featured#sample-project-featured-log-2024-04-12",
           "title": "Sample first log entry",
           "date": "2024-04-12",
-          "changed": "A synthetic description of what changed.",
-          "next": "A synthetic note on what comes next.",
+          "changed": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic description of what changed."
+                }
+              ]
+            }
+          ],
+          "next": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic note on what comes next."
+                }
+              ]
+            }
+          ],
           "photos": [],
           "skills": ["Sample Skill A"],
           "tags": [],
@@ -714,8 +1035,28 @@
         "tags": [],
         "links": []
       },
-      "whyIBuiltIt": "A synthetic reason.",
-      "lessons": "A synthetic lesson.",
+      "whyIBuiltIt": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic reason."
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic lesson."
+            }
+          ]
+        }
+      ],
       "photos": [],
       "buildLog": [],
       "related": []
@@ -733,7 +1074,10 @@
         "title": "Sample drawer project",
         "summary": "A synthetic pitch for the sample drawer project.",
         "status": "drawer",
-        "date": { "start": "2022-01-10", "end": "2022-02-01" },
+        "date": {
+          "start": "2022-01-10",
+          "end": "2022-02-01"
+        },
         "cover": {
           "url": "https://example.com/sample-media/project-drawer-cover.jpg",
           "alt": "A synthetic sample cover.",
@@ -746,8 +1090,28 @@
         "tags": [],
         "links": []
       },
-      "whyIBuiltIt": "A synthetic reason.",
-      "lessons": "A synthetic lesson.",
+      "whyIBuiltIt": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic reason."
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic lesson."
+            }
+          ]
+        }
+      ],
       "photos": [],
       "buildLog": [],
       "related": []
@@ -766,16 +1130,34 @@
         "href": "/trips/sample-trip",
         "title": "Sample trip",
         "summary": "A synthetic one-line summary of the sample trip.",
-        "date": { "start": "2025-09-03", "end": "2025-09-11" },
+        "date": {
+          "start": "2025-09-03",
+          "end": "2025-09-11"
+        },
         "cover": {
           "url": "https://example.com/sample-media/trip-cover.jpg",
           "alt": "A synthetic sample trip cover.",
           "decorative": false
         },
-        "places": [{ "name": "Sample City", "country": "Sampleland" }],
+        "places": [
+          {
+            "name": "Sample City",
+            "country": "Sampleland"
+          }
+        ],
         "tags": ["sample work trip"]
       },
-      "story": "A synthetic short story about the sample trip.",
+      "story": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic short story about the sample trip."
+            }
+          ]
+        }
+      ],
       "fieldNotes": ["a synthetic field note", "another synthetic field note"],
       "photos": [
         {

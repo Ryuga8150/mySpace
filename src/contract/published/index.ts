@@ -39,13 +39,20 @@
  * - JSON only: dates stay as the contract's text (`2024`, `2024-03`, `2024-04-12`, a `{ start, end }` range
  *   whose end may be `now`); photos keep `{ url, alt?, decorative, caption? }`. An absent optional value is
  *   left out, never `null`.
- * - Prose fields hold the authored text (Markdown source). Rendering is the app's concern.
+ * - Prose (case-study sections, project why/lessons, trip story, build-log changed/next) is `RichText`
+ *   (`rich-text.ts`): a strict JSON tree of paragraph, heading (levels 3-4), list, blockquote, code and
+ *   thematicBreak blocks, with text, emphasis, strong, delete, inlineCode, link (https:, mailto: or
+ *   site-relative only) and break inline nodes. The pipeline converts the content's Markdown syntax tree
+ *   (mdast) into it, dropping raw HTML (T5's checks may report it); there are no images in prose. The app
+ *   renders it with plain React elements and never uses dangerouslySetInnerHTML. Plain one-line values
+ *   (titles, summaries, labels, headlines, intros) stay strings.
  *
  * A change to this shape is proposed, not made, by T5 or T6 (PCR-m1_foundations).
  */
 export * from './addresses.ts';
 export * from './files.ts';
 export * from './primitives.ts';
+export * from './rich-text.ts';
 export * from './entries.ts';
 export * from './site.ts';
 export * from './home.ts';

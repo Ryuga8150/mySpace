@@ -18,6 +18,7 @@ import {
   publishedDiagramSchema,
   publishedPhotoSchema,
 } from './primitives.ts';
+import { richTextSchema } from './rich-text.ts';
 
 /**
  * The resolved entries (content-model.md §4.2, §4.3), in the forms the pages show them. There is no
@@ -71,8 +72,8 @@ export function addressed<
   ) as S;
 }
 
-/** Prose, as authored: plain text or Markdown source, one string per section (content-model.md §4.3). */
-const prose = textSchema;
+/** Prose (content-model.md §4.3): a rich-text tree, never a Markdown or HTML string (rich-text.ts). */
+const prose = richTextSchema;
 
 // --- Case study and role (Timeline) -------------------------------------------------------------
 

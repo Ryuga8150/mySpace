@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { textSchema } from '../shared/primitives.ts';
 import { buildLogItemSchema, projectCardSchema } from './entries.ts';
 import { entryRefSchema, pageMetaSchema, publishedPhotoSchema } from './primitives.ts';
+import { richTextSchema } from './rich-text.ts';
 import { projectPath } from './addresses.ts';
 
 /**
@@ -13,8 +13,8 @@ export const projectPageSchema = z
   .strictObject({
     meta: pageMetaSchema,
     project: projectCardSchema,
-    whyIBuiltIt: textSchema,
-    lessons: textSchema,
+    whyIBuiltIt: richTextSchema,
+    lessons: richTextSchema,
     photos: z.array(publishedPhotoSchema),
     buildLog: z.array(buildLogItemSchema),
     related: z.array(entryRefSchema),

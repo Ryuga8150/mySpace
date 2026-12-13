@@ -3,6 +3,7 @@ import { textSchema } from '../shared/primitives.ts';
 import { linkSchema } from '../shared/collections.ts';
 import { tripCardSchema } from './entries.ts';
 import { entryRefSchema, pageMetaSchema, publishedPhotoSchema } from './primitives.ts';
+import { richTextSchema } from './rich-text.ts';
 import { tripPath } from './addresses.ts';
 
 /**
@@ -13,7 +14,7 @@ export const tripPageSchema = z
   .strictObject({
     meta: pageMetaSchema,
     trip: tripCardSchema,
-    story: textSchema,
+    story: richTextSchema,
     fieldNotes: z.array(textSchema),
     photos: z.array(publishedPhotoSchema).min(1),
     skills: z.array(textSchema),
