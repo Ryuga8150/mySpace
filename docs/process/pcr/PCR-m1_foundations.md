@@ -35,7 +35,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | re-reviewed, date false-positive fix in progress |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | re-reviewed, merge recommended (`d816140`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | re-reviewed, merge recommended (`7fb6bbc`); merges after T5 |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
@@ -794,6 +794,18 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **Orchestrator decision:** fix all three in T5 (ISO dates and block tags as hard boundaries, asset URLs
   dropped before scanning, the extra invisible characters), and T5 re-runs the T6 trial itself.
 
+### T5 · final fix and QA re-review (2026-12-13)
+- **Fix:** `d816140` (`phone.ts`, `verify.ts` and their tests): complete ISO dates are hard boundaries; block
+  tags are hard breaks in verify's visible text (inline tags still join); asset URLs and the build ID skipped;
+  more invisible characters stripped. Suite exit 0, 641 tests; the T5 + T6 trial passes (701 tests, verify
+  clean).
+- **Re-review (fresh reviewer):** recommend merge. All four items resolved; 224-probe evasion matrix caught
+  (one invalid probe); no leaks in about 20 runs; trial with T6 plus added date cases clean, and a planted
+  number blocks publish. Accepted, recorded for the owner: a number split across separate blocks (list
+  items, paragraphs, cells) isn't joined by either stage; comma-and-space numbers aren't caught. Minor
+  hardening for later: the asset skip in verify allows a query or fragment after a static file name; a few
+  rare invisible characters remain.
+
 ## Proposals
 *(none yet)*
 
@@ -816,7 +828,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **After T5a (2026-12-13):** merge commit `de82e02`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 22 test files, 372 tests; the guard passes; working tree clean. T5 and T6 started from here.
 
-**Backlog (not blocking):** FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+**Backlog (not blocking):** tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
