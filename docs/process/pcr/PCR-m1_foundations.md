@@ -29,8 +29,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
-| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | in progress |
-| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | in progress |
+| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | in review (`b1dbedf`) |
+| `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | reviewed, merge recommended (`8c21a7c`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
@@ -264,6 +264,75 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 - **Verdict:** recommend merge.
 - **For the owner, with the merge request:** TypeScript held at 6.0.3 (latest 7.0.2) and ESLint at 9.39.5
   (latest 10.x, deprecated upstream), both forced by eslint-config-next 16.5.1's peer ranges.
+
+### T4 · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Status:** done · **Commit:** `9b767b8` (f9829a4 prebuilt-output script and `vercel.json`, 0cf77e3 workflows,
+  9b767b8 guard). Orchestrator check: only owned paths changed; `package.json` and lockfile untouched.
+- **Delivered:** `checks.yml` (every branch, `contents: read`, no secrets); `content-build.yml` (`build` with no
+  secrets, `npm run publish` then `scripts/ci/build-output.mjs`, artifact `site`; `deploy-staging` only on a push
+  to `develop`, no checkout, Vercel CLI 69.1.0 with `--ignore-scripts`, `--prebuilt --environment=preview`,
+  token only on that step); `vercel.json` (Git deployments off, clean addresses, no trailing slash, headers, no
+  rewrites); the guard with 33 seeded-violation tests; 99 tests in all; suite exit 0.
+- **C5 choice:** the token-free output comes from `build-output.mjs`, not `vercel build`, because C10 keeps the
+  CLI out of the build job. The agent compared its output locally with `vercel build` from CLI 69.1.0 on a
+  throwaway project (fake IDs, no token, no deploy): identical except the 404 route's pattern.
+- **Pins:** checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, download-artifact v8.0.2, each to a
+  full SHA.
+- **Owner questions raised:** the default header set (nosniff, strict-origin-when-cross-origin referrer,
+  X-Frame-Options DENY, immutable cache on hashed assets; no CSP); the `ubuntu-24.04` runner pin; no npm
+  cache in CI; the guard's extra rules.
+- **Limits:** only Phase D can show the workflows run on GitHub and deploy on Vercel; the build job fails at
+  `npm run publish` until T5 lands.
+- **Review:** on `9b767b8`, in a detached review worktree (removed afterwards).
+
+### T4 · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. Criteria 1–8 met; suite exit 0 (99 tests); guard passes on the real files; the
+  four action SHAs confirmed against the tags; the generated routes checked against Vercel's public source.
+- **Security:** only the deploy step references the token; no untrusted `${{ github.* }}` in `run:`; a manual or
+  pull-request run can't deploy; no path to production.
+- **Findings:** (1) the 404 route pattern differs from `vercel build`, justified, Phase D confirms; (2) the guard
+  misses `secrets.*`, lower-case `tojson(secrets)` and bare `secrets`; (3) the guard misses a job-level token
+  `env` in `deploy-staging` and checks the deploy `if` by substring; (4) each staging deploy gets a unique URL,
+  with no stable alias (owner question); (5)–(9) nits: token on the command line (masked; Vercel's documented
+  form), `/404` served with 200 as in upstream clean URLs, `deploy-staging` could use `permissions: {}`, checks
+  cancel-in-progress, no standalone guard script; (10) T5 must define the source for a manual run on another
+  branch and exit 0 with no output on `main` in `pre-content`.
+- **Orchestrator decision:** findings 2, 3 and 7 fixed on the branch before merging (hardening a D-150
+  compensating control); then a re-review. Findings 1, 6 and the T5 note go to Phase D and T5; finding 4 and the
+  header, runner, cache and extra-guard-rule questions go to the owner.
+
+### T4 · hardening hand-off (development agent, 2026-12-13)
+- **Commit:** `8c21a7c` (on `9b767b8`). The guard checks every `secrets` mention in any case (dynamic access,
+  whole-object, bare); allows the token only as the deploy step's env value, written exactly; checks the
+  deploy `if` and the first re-check step exactly; requires `permissions: {}` on `deploy-staging`, which is set.
+  103 more seeded violations; suite exit 0 (142 tests); guard passes on the real workflows.
+- **Owner question raised:** the guard is strict enough that a step merely named "Check secrets" fails it.
+- **Re-review:** on `8c21a7c` (review worktree removed afterwards).
+
+### T4 · QA re-review (fresh independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. F2, F3a, F3b and F7 resolved, each checked by seeding violations into the guard
+  CLI (about 85 cases, including a second workflow file, YAML tricks, `format()` and `join()` around secrets, and
+  multi-line `if`). No bypass of "only the deploy step can reference the token, and only on a push to `develop`"
+  by workflow shape. `permissions: {}` is safe for a same-run download according to the pinned action's own
+  docs; Phase D confirms. Criteria 1–8 still met; suite exit 0 (142 tests).
+- **Nits (backlog, not blocking):** `environment:` on `deploy-staging` and `env` overrides on the re-check
+  step aren't constrained (the exact job `if` still gates the job); what the deploy step does with the token is
+  beyond a detective guard.
+
+### T2 · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Status:** done · **Commit:** `b1dbedf` (5 commits on `312df98`). Orchestrator check: changes in
+  `src/contract/`, `templates/`, `fixtures/content/`, plus removal of the `fixtures/.gitkeep` placeholder
+  (harmless now that `fixtures/content/` exists). `package.json` and lockfile untouched.
+- **Delivered:** schemas for the shared structure, 8 entry types and 11 blocks; the photo-reference shape
+  (`photoUrlSchema` for T3 to extend); the parser on the syntax tree; `validateContentFile()`; JSON Schema export
+  that throws on anything unrepresentable; a catalogue of the 28 §7 rules (22 errors, 6 warnings; T2 13, T3 3,
+  T5 12); templates and README; 26 valid samples and 22 rule-fixture folders, all `sample-` IDs; 110 tests;
+  suite exit 0.
+- **Readings it chose where the docs are silent (reversible):** the file format (front matter plus fixed `##`
+  headings, `:::build-log` blocks), the `temp:` list, dates as quoted text, alt text required on drafts too,
+  field shapes for the ledger, score sheet, Now receipt and exhibits, a 160-character summary warning, and
+  others. Listed in full in the hand-off; the review judges which the owner should confirm.
+- **Review:** started on `b1dbedf`.
 
 ## Proposals
 *(none yet)*
