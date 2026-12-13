@@ -16,10 +16,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test --pass-with-no-tests",
-    "check": "node scripts/not-implemented.mjs check",
-    "publish": "node scripts/not-implemented.mjs publish",
-    "verify": "node scripts/not-implemented.mjs verify",
-    "suite": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
+    "check": "node src/pipeline/cli.ts check",
+    "publish": "node src/pipeline/cli.ts publish",
+    "verify": "node src/pipeline/cli.ts verify",
+    "suite": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run publish"
   },
   "dependencies": {
     "next": "16.5.1",

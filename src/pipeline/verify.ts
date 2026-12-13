@@ -1,0 +1,408 @@
+import { lstatSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join, relative, sep, extname } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import type { ContentSet } from './content-set.ts';
+import { describeMatch, findPhoneLike, normalise, type PhoneMatch } from './phone.ts';
+import type { Finding } from './types.ts';
+
+/**
+ * Stage 4, Verify (D-064, D-067, D-152; content-model.md §7). Reads the finished `out/` folder, never the
+ * content, and fails if the output is wrong:
+ *
+ * - DRAFT-IN-OUTPUT: a draft entry's ID, a temp value or a preview marker anywhere in the output.
+ * - SAFE-PHONE-LIKE: phone-like text in the pages and data that no reviewed exception covers, read twice
+ *   (the file as written, and the text a visitor reads once the tags are gone), plus any link with a phone
+ *   scheme.
+ * - MEDIA-OUTPUT-COPY: an image or video file in the output (photos stay at their own hosts, D-152). The
+ *   repository's own static assets are allowed by the explicit list below.
+ * - `404.html` exists (a real 404, FR-GLB-09).
+ * - Release mode only: no fixture ("sample-") ID, no SAMPLE DATA banner marker and no `sampleData: true`.
+ * - Home's first-visit weight: a WARNING over the 1 MB target (D-067, D-082). It never blocks.
+ */
+
+/** Files of the repository's own that the output may hold. Everything else with a media extension is a copy. */
+export const ALLOWED_STATIC_ASSETS: readonly string[] = ['favicon.ico'];
+
+/** The bundler's own folder for images and fonts imported from source code (never content). */
+export const ALLOWED_ASSET_FOLDERS: readonly string[] = ['_next/static/media/'];
+
+export const MEDIA_EXTENSIONS: readonly string[] = [
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.jfif',
+  '.gif',
+  '.webp',
+  '.avif',
+  '.apng',
+  '.bmp',
+  '.tif',
+  '.tiff',
+  '.heic',
+  '.heif',
+  '.ico',
+  '.svg',
+  '.mp4',
+  '.m4v',
+  '.mov',
+  '.webm',
+  '.mkv',
+  '.avi',
+  '.ogv',
+  '.mpeg',
+  '.mpg',
+];
+
+/** Files read as text. Anything else is binary and skipped. */
+const TEXT_EXTENSIONS = new Set([
+  '.html',
+  '.htm',
+  '.txt',
+  '.json',
+  '.xml',
+  '.js',
+  '.mjs',
+  '.css',
+  '.map',
+  '.webmanifest',
+  '.svg',
+]);
+/** Where phone-like text matters: the pages and the data, not the bundled code. */
+const PHONE_SCAN_EXTENSIONS = new Set(['.html', '.htm', '.txt', '.json', '.xml']);
+/** Where the release-mode markers are looked for (rendered output and data, not the code that could print them). */
+const MARKER_SCAN_EXTENSIONS = PHONE_SCAN_EXTENSIONS;
+
+export const BANNER_MARKER = 'data-banner="sample-data"';
+export const PREVIEW_MARKERS = ['data-banner="preview"', '"mode":"preview"', '"mode": "preview"'];
+export const WEIGHT_TARGET_BYTES = 1_000_000;
+
+export interface LeakTargets {
+  /** IDs of draft entries (including draft build-log entries). */
+  readonly draftIds: readonly string[];
+  /** Values a draft or a block marked temp. */
+  readonly tempValues: readonly string[];
+}
+
+export interface VerifyInput {
+  readonly outDir: string;
+  readonly releaseMode: boolean;
+  /** The reviewed number exceptions from the site settings. */
+  readonly numberExceptions: readonly string[];
+  readonly leaks: LeakTargets;
+}
+
+export interface WeightReport {
+  readonly bytes: number;
+  readonly files: readonly { path: string; bytes: number }[];
+}
+
+export interface VerifyResult {
+  readonly findings: readonly Finding[];
+  readonly weight: WeightReport | undefined;
+}
+
+const toPosix = (path: string): string => path.split(sep).join('/');
+
+/** The draft IDs and temp values a content set holds, which must not appear in public output. */
+export function leakTargetsOf(set: ContentSet): LeakTargets {
+  const draftIds = set.entries
+    .filter((item) => item.entry.state !== 'published')
+    .map((item) => item.entry.id);
+  const tempValues: string[] = [];
+  const read = (record: object, paths: readonly string[]) => {
+    for (const path of paths) {
+      let value: unknown = record;
+      for (const part of path.split('.')) {
+        value =
+          value !== null && typeof value === 'object'
+            ? (value as Record<string, unknown>)[part]
+            : undefined;
+      }
+      if (typeof value === 'string' && value.length >= 8) tempValues.push(value);
+    }
+  };
+  for (const item of set.entries) read(item.entry, item.entry.temp);
+  for (const item of set.blocks) read(item.block, item.block.temp);
+  return { draftIds, tempValues };
+}
+
+function walk(root: string): { files: string[]; problems: string[] } {
+  const files: string[] = [];
+  const problems: string[] = [];
+  const visit = (folder: string): void => {
+    for (const name of readdirSync(folder).sort()) {
+      const full = join(folder, name);
+      const info = lstatSync(full);
+      if (info.isSymbolicLink()) problems.push(toPosix(relative(root, full)));
+      else if (info.isDirectory()) visit(full);
+      else files.push(toPosix(relative(root, full)));
+    }
+  };
+  visit(root);
+  return { files, problems };
+}
+
+function isAllowedAsset(path: string): boolean {
+  return (
+    ALLOWED_STATIC_ASSETS.includes(path) ||
+    ALLOWED_ASSET_FOLDERS.some((folder) => path.startsWith(folder))
+  );
+}
+
+/** Text with the parts that are not for visitors to read removed: styles and comments. */
+function forPhoneScan(text: string, extension: string): string {
+  return extension === '.html' || extension === '.htm'
+    ? text.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
+    : text;
+}
+
+/** Tags that sit inside a line of text: digits on both sides of one are still one number. */
+const INLINE_TAGS =
+  'a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr';
+
+/**
+ * What a visitor reads on a page: scripts, styles and comments gone, inline tags removed without a gap
+ * (`<b>98765</b>43210` reads `9876543210`), every other tag a hard break (`|`, which is not a separator), so
+ * the text of two blocks is never one run of digits: `<h5>2024-05-20</h5><p>2024-05-20</p>` is two dates,
+ * not one number. Entities are decoded by the phone check.
+ *
+ * Cost of the hard breaks: a number split across two cells or items (`<li>98765</li><li>43210</li>`) is
+ * not read as one number. A number in one cell, or split by inline markup, is.
+ */
+export function visibleText(html: string): string {
+  return html
+    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, ' | ')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(new RegExp(`</?(?:${INLINE_TAGS})\\b[^>]*>`, 'gi'), '')
+    .replace(/<[^>]*>/g, ' | ');
+}
+
+/** File types of the site's own static assets. */
+const STATIC_EXTENSIONS =
+  'js|mjs|css|map|ico|png|jpe?g|gif|svg|webp|avif|woff2?|ttf|otf|json|webmanifest|xml|txt';
+
+/**
+ * The output with the addresses of the site's own static files taken out (D-010 is about text and external
+ * links, not about the names a bundler gives its chunks: `jkg5077259utx.js` is not a phone number).
+ * Removed: everything under `/_next/`, `static/chunks|media|css/...` paths in the page data, the build ID,
+ * and the value of a src, href or srcset attribute that points at a local file of a static type. Not
+ * removed: text, and any address with a scheme or on another host (`tel:` stays visible to the scan).
+ */
+export function withoutAssetUrls(text: string): string {
+  const local = new RegExp(
+    `^(?:\\./|/(?!/))[^:\\s]*\\.(?:${STATIC_EXTENSIONS})(?:[?#][^\\s]*)?$`,
+    'i',
+  );
+  return text
+    .replace(/\/_next\/[^\s"'<>()\\,]*/g, ' | ')
+    .replace(/(?<![\w/-])static\/[\w.-]+\/[^\s"'<>()\\,]*/g, ' | ')
+    .replace(/\\?"(?:b|buildId)\\?"\s*:\s*\\?"[\w-]+\\?"/g, ' | ')
+    .replace(
+      /(\b(?:src|href|srcset|imagesrcset)\s*=\s*)("([^"]*)"|'([^']*)')/gi,
+      (whole, head: string, quoted: string, double?: string, single?: string) => {
+        const value = (double ?? single ?? '').trim();
+        const parts = value.split(',').map((part) => part.trim().split(/\s+/)[0] ?? '');
+        return parts.length > 0 && parts.every((part) => local.test(part)) ? `${head}""` : whole;
+      },
+    );
+}
+
+/** A link in the output whose address starts a call or a text message (the scheme follows a quote or `=`). */
+const PHONE_LINK_IN_OUTPUT = /["'=(]\s*(?:tel|sms|callto|facetime|facetime-audio|whatsapp):/i;
+
+const idPattern = (id: string): RegExp =>
+  new RegExp(`(?<![a-z0-9-])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`);
+
+/** Home's first-visit weight, estimated from the files: gzip size of the page and the local files it references. */
+export function homeWeight(outDir: string): WeightReport | undefined {
+  const indexPath = join(outDir, 'index.html');
+  if (!existsSync(indexPath)) return undefined;
+  const html = readFileSync(indexPath, 'utf8');
+  const wanted = new Set<string>(['index.html']);
+  for (const match of html.matchAll(
+    /<(?:script|link|img|source)\b[^>]*?\b(?:src|href)=["']([^"'#?]+)[^"']*["'][^>]*>/gi,
+  )) {
+    const tag = match[0];
+    const url = match[1] ?? '';
+    if (/<link\b/i.test(tag) && !/\brel=["'](?:stylesheet|preload|modulepreload)["']/i.test(tag))
+      continue;
+    if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) continue; // another host
+    const local = url.startsWith('/') ? url.slice(1) : url;
+    if (existsSync(join(outDir, local)) && lstatSync(join(outDir, local)).isFile())
+      wanted.add(local);
+  }
+  const files = [...wanted].sort().map((path) => ({
+    path,
+    bytes: gzipSync(readFileSync(join(outDir, path)), { level: 6 }).length,
+  }));
+  return { bytes: files.reduce((total, file) => total + file.bytes, 0), files };
+}
+
+function phoneFinding(match: PhoneMatch, file: string): Finding {
+  return {
+    code: 'SAFE-PHONE-LIKE',
+    severity: 'error',
+    message: `The output has text that ${describeMatch(match)} looks like a phone number, and it is not a reviewed exception.`,
+    file,
+  };
+}
+
+export function verifyOutput(input: VerifyInput): VerifyResult {
+  const findings: Finding[] = [];
+  const add = (finding: Finding) => findings.push(finding);
+
+  if (!existsSync(input.outDir) || !lstatSync(input.outDir).isDirectory()) {
+    add({
+      code: 'PIPELINE-OUTPUT-MISSING',
+      severity: 'error',
+      message: 'There is no out/ folder to verify. Run publish first.',
+    });
+    return { findings, weight: undefined };
+  }
+  const { files, problems } = walk(input.outDir);
+  for (const link of problems) {
+    add({
+      code: 'PIPELINE-OUTPUT-MISSING',
+      severity: 'error',
+      message: `out/${link} is a symbolic link, which is not allowed in the output.`,
+      file: `out/${link}`,
+    });
+  }
+  if (!files.includes('404.html')) {
+    add({
+      code: 'PIPELINE-OUTPUT-MISSING',
+      severity: 'error',
+      message: 'out/404.html is missing. Unknown addresses need a real 404 page (FR-GLB-09).',
+      file: 'out/404.html',
+    });
+  }
+
+  // MEDIA-OUTPUT-COPY
+  for (const path of files) {
+    if (MEDIA_EXTENSIONS.includes(extname(path).toLowerCase()) && !isAllowedAsset(path)) {
+      add({
+        code: 'MEDIA-OUTPUT-COPY',
+        severity: 'error',
+        message: `out/${path} is an image or video file. Photos stay at their own host and are never copied into the output (D-152). If this is one of the repository's own assets, add it to ALLOWED_STATIC_ASSETS.`,
+        file: `out/${path}`,
+      });
+    }
+  }
+
+  const draftPatterns = input.leaks.draftIds.map((id) => ({ id, pattern: idPattern(id) }));
+  for (const path of files) {
+    const extension = extname(path).toLowerCase();
+    if (!TEXT_EXTENSIONS.has(extension)) continue;
+    const text = readFileSync(join(input.outDir, path), 'utf8');
+    const file = `out/${path}`;
+
+    // DRAFT-IN-OUTPUT
+    for (const { id, pattern } of draftPatterns) {
+      if (pattern.test(text)) {
+        add({
+          code: 'DRAFT-IN-OUTPUT',
+          severity: 'error',
+          message: `The ID of the draft entry "${id}" appears in the output.`,
+          file,
+        });
+      }
+    }
+    for (const value of input.leaks.tempValues) {
+      if (text.includes(value)) {
+        add({
+          code: 'DRAFT-IN-OUTPUT',
+          severity: 'error',
+          message: 'A value marked temp appears in the output.',
+          file,
+        });
+      }
+    }
+    // Data inside a page is escaped (\"mode\":\"preview\"), so markers are looked for with the escapes removed.
+    const plain = text.replaceAll('\\"', '"');
+    if (MARKER_SCAN_EXTENSIONS.has(extension)) {
+      for (const marker of PREVIEW_MARKERS) {
+        if (plain.includes(marker)) {
+          add({
+            code: 'DRAFT-IN-OUTPUT',
+            severity: 'error',
+            message: `A preview marker (${marker}) appears in the public output. Preview output is never deployed.`,
+            file,
+          });
+        }
+      }
+      if (/"state"\s*:\s*"draft"/.test(plain)) {
+        add({
+          code: 'DRAFT-IN-OUTPUT',
+          severity: 'error',
+          message: 'A draft entry ("state":"draft") appears in the output.',
+          file,
+        });
+      }
+    }
+
+    // SAFE-PHONE-LIKE
+    if (PHONE_SCAN_EXTENSIONS.has(extension)) {
+      const scanned = withoutAssetUrls(text);
+      const readings = [forPhoneScan(scanned, extension)];
+      if (extension === '.html' || extension === '.htm') readings.push(visibleText(scanned));
+      const reported = new Set<string>();
+      for (const reading of readings) {
+        for (const match of findPhoneLike(reading, input.numberExceptions)) {
+          const digits = match.text.replace(/\D/g, '');
+          if (reported.has(digits)) continue;
+          reported.add(digits);
+          add(phoneFinding(match, file));
+        }
+      }
+      if (PHONE_LINK_IN_OUTPUT.test(normalise(text))) {
+        add({
+          code: 'SAFE-PHONE-LIKE',
+          severity: 'error',
+          message:
+            'The output has a link that starts a phone call or a text message. Phone links are never published, and no exception applies.',
+          file,
+        });
+      }
+    }
+
+    // Release mode: no fixtures in the output.
+    if (input.releaseMode && MARKER_SCAN_EXTENSIONS.has(extension)) {
+      if (plain.includes(BANNER_MARKER)) {
+        add({
+          code: 'PIPELINE-RELEASE-MODE',
+          severity: 'error',
+          message: `Release mode: the SAMPLE DATA banner marker (${BANNER_MARKER}) is in the output.`,
+          file,
+        });
+      }
+      if (/"sampleData"\s*:\s*true/.test(plain)) {
+        add({
+          code: 'PIPELINE-RELEASE-MODE',
+          severity: 'error',
+          message: 'Release mode: the output says its data is sample data ("sampleData":true).',
+          file,
+        });
+      }
+      const ids = new Set(plain.match(/(?<![a-z0-9-])sample-[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? []);
+      for (const id of ids) {
+        add({
+          code: 'PIPELINE-RELEASE-MODE',
+          severity: 'error',
+          message: `Release mode: the fixture ID "${id}" is in the output.`,
+          file,
+        });
+      }
+    }
+  }
+
+  // Weight (a warning, never blocks).
+  const weight = homeWeight(input.outDir);
+  if (weight !== undefined && weight.bytes > WEIGHT_TARGET_BYTES) {
+    add({
+      code: 'PIPELINE-WEIGHT',
+      severity: 'warning',
+      message: `Home's first visit is about ${(weight.bytes / 1_000_000).toFixed(2)} MB compressed (the page and the files it loads), over the 1 MB target. This is advisory (D-067, D-082).`,
+    });
+  }
+  return { findings, weight };
+}
