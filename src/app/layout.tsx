@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { getFrame } from './_data/index.ts';
+import { Frame } from './_frame/Frame.tsx';
+import { rootMetadata } from './_navigation/metadata.ts';
 
-// Placeholder root layout (T1). Replaced by the real frame in T6/M2.
-export const metadata: Metadata = {
-  title: 'mySpace',
-};
+export function generateMetadata(): Metadata {
+  return rootMetadata(getFrame());
+}
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Frame frame={getFrame()}>{children}</Frame>
+      </body>
     </html>
   );
 }
