@@ -34,7 +34,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | **merged** (`01cd500`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
-| `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | in progress |
+| `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | review fixes in progress |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | not started |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
@@ -301,7 +301,7 @@ Read:           the PCR record ("Shared hot spots", the T4 and T5a hand-offs), d
                 evaluation.md §4–§5, §7, D-055/D-064/D-067/D-151 in docs/decisions.md, src/contract/** (rules
                 catalogue, validateContentFile, published shape), .github/workflows/content-build.yml,
                 scripts/ci/build-output.mjs.
-Owns:           src/pipeline/** (new), config/content-phase.json (new, value "pre-content"), the "check",
+Owns:           src/pipeline/** (new), config/content-phase.json (new, value "pre-content"), config/site.json (new), the "check",
                 "publish", "verify" and "suite" entries in package.json scripts (nothing else in package.json),
                 scripts/not-implemented.mjs (delete once unused), fixtures/content/rules/** folders of T5-owned
                 rules (add or adjust fixtures), src/contract/test-support/** and src/contract/fixtures.test.ts only
@@ -310,6 +310,9 @@ Depends on:     T5a (merged)
 Acceptance:     1. CLI run directly by Node 26 (`node src/pipeline/cli.ts <check|publish|verify> [--preview]
                    [--content]`), no runner package. `npm run check` = check only; `npm run publish` = check →
                    resolve → build → verify; `npm run verify` = verify an existing out/.
+                2a. config/site.json { "origin": "https://example.com" } (a placeholder until the owner chooses the
+                   domain) feeds the published build.origin; release mode fails while the origin is a
+                   placeholder (example.com / reserved test domains).
                 2. resolveSource() + config/content-phase.json exactly per workflow.md §16.2: contexts local,
                    checks, develop, main, release, from GitHub's env (GITHUB_ACTIONS, GITHUB_EVENT_NAME,
                    GITHUB_REF, GITHUB_WORKFLOW_REF / GITHUB_JOB); in CI any source flag or override variable
@@ -674,6 +677,29 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   untagged refinement still makes the export throw); no regressions; no direct images falsely flagged.
   Residual, not blocking: `/ucfoo` counts as direct; two trailing dots escape detection (academic);
   the media check duplicates `ruleCheckEach`'s tagging on purpose.
+
+### T5a · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Commit:** `59fd69d` (3 commits on `ba65614`): `.ts` import extensions and the two tsconfig flags (Node 26
+  runs the contract with no runner, proved by a spawn test); the published data shape in
+  `src/contract/published/` (one document: `build`, `site`, `sections`, a slice per page, `notFound`,
+  project and trip pages, a preview-only sidecar); prose as a strict `richText` tree (orchestrator decision:
+  no Markdown strings, no HTML, no images, safe link schemes only); `fixtures/published/sample-site.json`.
+  Suite exit 0, 356 tests.
+- **Readings accepted by the orchestrator:** hero sub-line place; a case study's `confidential` flag stays
+  out of public data; the Workbench carries the featured project's build log; the pipeline sorts the Timeline
+  newest first with "now" first; build-log titles fall back to a readable label; a preview sidecar.
+
+### T5a · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** changes needed, for one finding: public link fields (résumé, contact, `links[].url`) accepted
+  any scheme, including `javascript:` and `tel:`. Everything else met (about 90 schema probes; the mechanical
+  commit changes no behaviour; Node imports the contract with no runner; `next build` accepts the `.ts`
+  imports; every public field and derived value present; nothing internal leaked).
+- **Minor:** ordering of tickets and shelves not enforced; anchors not checked for uniqueness; internal
+  links inside rich text not checked. **Gap:** no site origin for canonical URLs and the sitemap anywhere.
+- **Orchestrator decisions:** fix all of these in T5a (links https or `mailto:` only, never `tel:`, D-010);
+  add `build.origin`, filled by the pipeline from a committed `config/site.json`, `https://example.com` until
+  the owner chooses the domain, and refused by release mode while it's a placeholder. Commit history not
+  rewritten (an import line lands one commit early; accepted).
 
 ## Proposals
 *(none yet)*
