@@ -7,7 +7,7 @@ import {
   dayDateSchema,
   endsInNow,
   parseDate,
-} from './dates';
+} from './dates.ts';
 
 describe('dates (D-051)', () => {
   it('records precision as year, month or day', () => {

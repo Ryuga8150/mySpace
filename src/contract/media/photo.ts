@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { textSchema } from '../shared/primitives';
+import { textSchema } from '../shared/primitives.ts';
 
 /**
  * The URL of a photo at its external host (D-152). The field itself only requires a non-empty string.

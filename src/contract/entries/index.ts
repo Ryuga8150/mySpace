@@ -1,25 +1,25 @@
 import { z } from 'zod';
-import { buildLogEntrySchema } from './build-log-entry';
-import { caseStudySchema } from './case-study';
-import { educationSchema } from './education';
-import { momentSchema } from './moment';
-import { projectSchema } from './project';
-import { roleSchema } from './role';
-import { ticketSchema } from './ticket';
-import { tripSchema } from './trip';
+import { buildLogEntrySchema } from './build-log-entry.ts';
+import { caseStudySchema } from './case-study.ts';
+import { educationSchema } from './education.ts';
+import { momentSchema } from './moment.ts';
+import { projectSchema } from './project.ts';
+import { roleSchema } from './role.ts';
+import { ticketSchema } from './ticket.ts';
+import { tripSchema } from './trip.ts';
 
-export { buildLogEntrySchema, type BuildLogEntry } from './build-log-entry';
-export { caseStudySchema, diagramSchema, type CaseStudy } from './case-study';
-export { educationSchema, highlightSchema, type Education } from './education';
-export { momentSchema, type Moment } from './moment';
+export { buildLogEntrySchema, type BuildLogEntry } from './build-log-entry.ts';
+export { caseStudySchema, diagramSchema, type CaseStudy } from './case-study.ts';
+export { educationSchema, highlightSchema, type Education } from './education.ts';
+export { momentSchema, type Moment } from './moment.ts';
 export {
   projectSchema,
   projectStatusSchema,
   PROJECT_STATUSES,
   type Project,
   type ProjectStatus,
-} from './project';
-export { roleSchema, type Role } from './role';
+} from './project.ts';
+export { roleSchema, type Role } from './role.ts';
 export {
   ticketSchema,
   expectedTicketId,
@@ -28,9 +28,9 @@ export {
   TICKET_QUESTS,
   TICKET_STATUSES,
   type Ticket,
-} from './ticket';
-export { tripSchema, placeSchema, type Trip } from './trip';
-export { ticketsFileSchema, momentsFileSchema } from './collections';
+} from './ticket.ts';
+export { tripSchema, placeSchema, type Trip } from './trip.ts';
+export { ticketsFileSchema, momentsFileSchema } from './collections.ts';
 
 /** The 8 entry types, by the name used in the `type` field (docs: modules.md §9 naming). */
 export const ENTRY_SCHEMAS = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPhotoUrl } from '@/contract/media';
-import { BAD_URLS, EXAMPLE_PHOTOS } from '../../../fixtures/media/urls';
+import { BAD_URLS, EXAMPLE_PHOTOS } from '../../../fixtures/media/urls.ts';
 
 describe('media fixtures', () => {
   it('has example photo addresses that the media URL rules accept, all on example.com', () => {

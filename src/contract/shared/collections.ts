@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idSchema, linkUrlSchema, textSchema } from './primitives';
+import { idSchema, linkUrlSchema, textSchema } from './primitives.ts';
 
 /** A link: a label and an address (content-model.md §4.2). */
 export const linkSchema = z.strictObject({ label: textSchema, url: linkUrlSchema });

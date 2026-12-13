@@ -1,5 +1,5 @@
-export { photoSchema, photoUrlSchema, type Photo } from './photo';
-export { altTextWhenPublished, hasAltOrIsDecorative, type PhotoAt } from './alt-text';
+export { photoSchema, photoUrlSchema, type Photo } from './photo.ts';
+export { altTextWhenPublished, hasAltOrIsDecorative, type PhotoAt } from './alt-text.ts';
 export {
   checkPhotoUrl,
   judgePhotoUrl,
@@ -8,10 +8,10 @@ export {
   type UrlAt,
   type UrlJudgement,
   type UrlVerdict,
-} from './url-rules';
+} from './url-rules.ts';
 export {
   SHARING_PAGES,
   sharingPageOf,
   type SharingPagePattern,
   type SharingTarget,
-} from './sharing-pages';
+} from './sharing-pages.ts';

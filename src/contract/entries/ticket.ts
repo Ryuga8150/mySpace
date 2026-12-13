@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { ruleCheck } from '../shared/check';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateValueSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { ruleCheck } from '../shared/check.ts';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateValueSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 export const TICKET_STATUSES = ['open', 'in-progress', 'closed', 'never-closes'] as const;
 export const TICKET_QUESTS = ['main', 'side'] as const;

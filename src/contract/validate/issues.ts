@@ -1,9 +1,9 @@
 import type { z } from 'zod';
-import { getRule, isFormatCode, isRuleId, type DiagnosticCode } from '../rules/catalogue';
-import type { Diagnostic } from '../rules/diagnostics';
-import { splitTag } from '../rules/tag';
-import { BLOCK_SCHEMAS } from '../blocks';
-import { ENTRY_SCHEMAS, momentsFileSchema, ticketsFileSchema } from '../entries';
+import { getRule, isFormatCode, isRuleId, type DiagnosticCode } from '../rules/catalogue.ts';
+import type { Diagnostic } from '../rules/diagnostics.ts';
+import { splitTag } from '../rules/tag.ts';
+import { BLOCK_SCHEMAS } from '../blocks/index.ts';
+import { ENTRY_SCHEMAS, momentsFileSchema, ticketsFileSchema } from '../entries/index.ts';
 
 type Issue = z.core.$ZodIssue;
 type Path = readonly (string | number)[];

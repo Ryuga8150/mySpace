@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateValueSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema, trackSchema } from '../shared/primitives';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateValueSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema, trackSchema } from '../shared/primitives.ts';
 
 /**
  * Moment (content-model.md §4.2 and §4.3): a minimal entry. The date is a single point and the track is

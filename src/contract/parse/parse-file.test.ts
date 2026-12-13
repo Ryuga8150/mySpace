@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseContentFile } from './parse-file';
+import { parseContentFile } from './parse-file.ts';
 
 const ROLE = `---
 type: role

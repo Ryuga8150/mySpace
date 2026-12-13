@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { expectedTicketId, ticketIdMatchesNumber } from '../entries/ticket';
-import { codes, validateSource } from '../test-support/fixtures';
+import { expectedTicketId, ticketIdMatchesNumber } from '../entries/ticket.ts';
+import { codes, validateSource } from '../test-support/fixtures.ts';
 
 const ROLE = (date: string, extra = '') =>
   `---\ntype: role\nid: sample-r\ntitle: T\ncompany: C\nsummary: S\nplace: P\n${date}state: draft\n${extra}---\n`;

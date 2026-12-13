@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { validateSource } from '../test-support/fixtures';
-import { checkPhotoUrl, judgePhotoUrl } from './url-rules';
-import { SHARING_PAGES, sharingPageOf } from './sharing-pages';
+import { validateSource } from '../test-support/fixtures.ts';
+import { checkPhotoUrl, judgePhotoUrl } from './url-rules.ts';
+import { SHARING_PAGES, sharingPageOf } from './sharing-pages.ts';
 
 describe('checkPhotoUrl: syntax, HTTPS and sharing pages by text alone (D-152)', () => {
   const verdicts = (urls: readonly string[]) => urls.map(checkPhotoUrl);

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Photo, isRenderableUrl } from './Photo';
+import { Photo, isRenderableUrl } from './Photo.tsx';
 
 const URL = 'https://example.com/sample-media/a.jpg';
 const html = (props: Partial<Parameters<typeof Photo>[0]> = {}) =>

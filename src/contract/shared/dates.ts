@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { errorUnlessMissing, ruleCheck } from './check';
-import { tag } from '../rules/tag';
+import { errorUnlessMissing, ruleCheck } from './check.ts';
+import { tag } from '../rules/tag.ts';
 
 /**
  * Dates (D-051). A stored date is text whose shape records its precision:

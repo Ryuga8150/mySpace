@@ -11,9 +11,9 @@ import {
   skillsListSchema,
   tagsListSchema,
   toolboxOrderSchema,
-} from './blocks';
+} from './blocks.ts';
 
-export * from './blocks';
+export * from './blocks.ts';
 
 /** The 11 blocks, by the name used in the `block` field. */
 export const BLOCK_SCHEMAS = {

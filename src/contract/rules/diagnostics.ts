@@ -1,4 +1,4 @@
-import type { DiagnosticCode, Severity } from './catalogue';
+import type { DiagnosticCode, Severity } from './catalogue.ts';
 
 /** One thing the contract found wrong (or worth a warning) in a content file. */
 export interface Diagnostic {

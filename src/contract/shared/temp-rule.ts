@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ruleCheck } from './check';
+import { ruleCheck } from './check.ts';
 
 /** A record that carries temp markers. */
 interface HasTemp {

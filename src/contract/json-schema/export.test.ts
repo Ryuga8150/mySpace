@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { exportContractJsonSchema, toStrictJsonSchema } from './export';
+import { exportContractJsonSchema, toStrictJsonSchema } from './export.ts';
 
 describe('JSON Schema export (D-140)', () => {
   const exported = exportContractJsonSchema();

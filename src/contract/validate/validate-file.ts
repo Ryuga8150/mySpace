@@ -1,10 +1,15 @@
 import type { z } from 'zod';
-import { BLOCK_SCHEMAS, type Block, type BlockName } from '../blocks';
-import { ENTRY_SCHEMAS, momentsFileSchema, ticketsFileSchema, type Entry } from '../entries';
-import { parseContentFile, type FileKind } from '../parse';
-import type { Diagnostic } from '../rules/diagnostics';
-import { issuesToDiagnostics } from './issues';
-import { entryWarnings } from './warnings';
+import { BLOCK_SCHEMAS, type Block, type BlockName } from '../blocks/index.ts';
+import {
+  ENTRY_SCHEMAS,
+  momentsFileSchema,
+  ticketsFileSchema,
+  type Entry,
+} from '../entries/index.ts';
+import { parseContentFile, type FileKind } from '../parse/index.ts';
+import type { Diagnostic } from '../rules/diagnostics.ts';
+import { issuesToDiagnostics } from './issues.ts';
+import { entryWarnings } from './warnings.ts';
 
 export type ContentRecord = Entry | Block;
 

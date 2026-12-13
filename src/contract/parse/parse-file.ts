@@ -1,6 +1,6 @@
-import type { Diagnostic } from '../rules/diagnostics';
-import type { FormatCode } from '../rules/catalogue';
-import { BLOCK_NAMES } from '../blocks';
+import type { Diagnostic } from '../rules/diagnostics.ts';
+import type { FormatCode } from '../rules/catalogue.ts';
+import { BLOCK_NAMES } from '../blocks/index.ts';
 import {
   BUILD_LOG_DIRECTIVE,
   BUILD_LOG_HEADING,
@@ -11,9 +11,9 @@ import {
   normaliseHeading,
   type CollectionName,
   type SectionSpec,
-} from './grammar';
-import { parseMarkdown, sourceOf, textOf, type MdNode } from './markdown';
-import { parseYamlMapping } from './yaml';
+} from './grammar.ts';
+import { parseMarkdown, sourceOf, textOf, type MdNode } from './markdown.ts';
+import { parseYamlMapping } from './yaml.ts';
 
 export type FileKind = 'entry' | 'collection' | 'block' | 'unknown';
 
@@ -35,11 +35,13 @@ const BUILD_LOG_HEADING_DEPTH = 3;
 
 class Reader {
   readonly diagnostics: Diagnostic[] = [];
+  readonly file: string;
+  readonly source: string;
 
-  constructor(
-    readonly file: string,
-    readonly source: string,
-  ) {}
+  constructor(file: string, source: string) {
+    this.file = file;
+    this.source = source;
+  }
 
   report(code: FormatCode, message: string, path: Path = []): void {
     this.diagnostics.push({ code, severity: 'error', message, file: this.file, path });

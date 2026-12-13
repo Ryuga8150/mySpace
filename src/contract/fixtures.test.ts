@@ -11,7 +11,7 @@ import {
   markdownFiles,
   subfolders,
   validateFile,
-} from './test-support/fixtures';
+} from './test-support/fixtures.ts';
 
 describe('valid sample content (fixtures/content/valid)', () => {
   const results = markdownFiles(VALID_FIXTURES).map(validateFile);

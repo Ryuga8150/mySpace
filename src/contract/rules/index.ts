@@ -12,6 +12,6 @@ export {
   type Severity,
   type Stage,
   type OwnerTask,
-} from './catalogue';
-export { tag, splitTag } from './tag';
-export type { Diagnostic } from './diagnostics';
+} from './catalogue.ts';
+export { tag, splitTag } from './tag.ts';
+export type { Diagnostic } from './diagnostics.ts';

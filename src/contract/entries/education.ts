@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateRangeSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateRangeSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 /** One highlight: a short item with an optional link to an entry. */
 export const highlightSchema = z.strictObject({ text: textSchema, entry: idSchema.optional() });

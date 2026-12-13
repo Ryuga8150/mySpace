@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { ticketSchema } from './ticket';
-import { momentSchema } from './moment';
+import { ticketSchema } from './ticket.ts';
+import { momentSchema } from './moment.ts';
 
 /** Tickets and moments get one file per collection (D-049). */
 export const ticketsFileSchema = z.strictObject({

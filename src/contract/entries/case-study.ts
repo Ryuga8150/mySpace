@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { photoRulesWhenPublished } from '../media/url-rules';
-import { photoSchema, photoUrlSchema } from '../media/photo';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { tag } from '../rules/tag';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateRangeSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { photoRulesWhenPublished } from '../media/url-rules.ts';
+import { photoSchema, photoUrlSchema } from '../media/photo.ts';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { tag } from '../rules/tag.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateRangeSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 const diagramMessage = tag('STRUCT-DIAGRAM-DESCRIPTION', 'A diagram needs a text description.');
 
