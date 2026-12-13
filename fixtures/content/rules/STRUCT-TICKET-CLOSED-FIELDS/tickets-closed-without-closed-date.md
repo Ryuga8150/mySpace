@@ -1,0 +1,14 @@
+---
+# SYNTHETIC FIXTURE (sample content, not real). Triggers STRUCT-TICKET-CLOSED-FIELDS: a closed ticket with no closed date
+collection: tickets
+items:
+  - id: sample-ticket-01
+    number: 1
+    title: Sample closed ticket
+    summary: A synthetic one-liner.
+    state: published
+    quest: main
+    status: closed
+    priority: high
+    closedBy: sample-project-a
+---
