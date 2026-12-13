@@ -29,7 +29,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
-| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | in review (`b1dbedf`) |
+| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | reviewed, merge recommended (`b1dbedf`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
@@ -332,7 +332,24 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   headings, `:::build-log` blocks), the `temp:` list, dates as quoted text, alt text required on drafts too,
   field shapes for the ledger, score sheet, Now receipt and exhibits, a 160-character summary warning, and
   others. Listed in full in the hand-off; the review judges which the owner should confirm.
-- **Review:** started on `b1dbedf`.
+- **Review:** on `b1dbedf` (interrupted by a usage limit, resumed; review worktree removed afterwards).
+
+### T2 · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. Criteria 1–9 met (criterion 6 for blocks: block templates carry one expected
+  SAFE-TEMP-MARKER error, because blocks have no draft state under D-054). No mismatch with content-model.md,
+  checked field by field. Catalogue recounted against §7 (22 errors, 6 warnings). No regex block validation;
+  schema code doesn't import parse, validate or JSON Schema; about 20 malformed inputs give FORMAT diagnostics
+  without crashes. Suite exit 0 (110 tests). No emails or real names; every ID `sample-`; only the marked
+  synthetic phone fixture.
+- **Findings (minor):** (2) a blank YAML value reports a raw type error instead of STRUCT-REQUIRED-FIELD;
+  (3) an empty "not used" field still errors, though §7 says "has a value"; (4) an unquoted year reports twice;
+  (5) a `#` heading inside an entry body is silently absorbed. **Nits:** build-log sub-headings, the word
+  "block" used for build-log blocks, no zero-featured fixture, years 0–99.
+- **Owner questions:** the authoring format (especially `:::build-log` with a YAML fence), the `temp:` list
+  design, alt text on drafts, and `ticket-NN` IDs.
+- **For T5:** treat each `fixtures/content/rules/<RULE-ID>/` folder as its own content set and verify each
+  triggers only its rule. MEDIA-OUTPUT-COPY is the D-152 reading of §7's last media item ("no media files in
+  `out/`").
 
 ## Proposals
 *(none yet)*
@@ -355,3 +372,6 @@ step; an optional `guard:workflows` npm script (T7).
 - 2026-12-13: development and QA agents run on Sonnet at high effort.
 - 2026-12-13 (T4 merge): the basic header set (no CSP yet; to design with the real pages), the `ubuntu-24.04`
   runner pin, no npm cache in CI, the strict guard kept, and the stable staging address decided in Phase D.
+- 2026-12-13 (T2 authoring choices): keep the `:::build-log` format with its YAML fields section; keep the
+  `temp:` list of field names; alt text required on **published** photos only (§7, relaxing T2's draft rule);
+  enforce ticket IDs as `ticket-NN` matching the ticket's number (`sample-ticket-NN` in fixtures).
