@@ -35,8 +35,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | in progress |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | not started |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | not started |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
@@ -66,6 +66,14 @@ the owner's go-ahead for it (workflow.md §12).
   package. T5a makes the contract runnable that way (relative imports with `.ts` extensions,
   `allowImportingTsExtensions` and `erasableSyntaxOnly` in `tsconfig.json`), so T5's CLI is plain
   `node src/pipeline/cli.ts`.
+- **Build-time data file:** the app's data access reads the file named by `MYSPACE_DATA_FILE`, defaulting to
+  `.generated/public/site.json`, and fails with a clear message if it's missing. The pipeline sets it for
+  preview builds and refuses a pre-set value in CI (D-151). T6 builds against
+  `fixtures/published/sample-site.json` through that variable until T5 is merged.
+- **Merge order T5 → T6:** T5 points `suite` at the pipeline (`publish` instead of a bare `next build`), so the
+  PCR suite keeps passing whichever app is in place. T6 merges after T5.
+- **Sitemap:** generated at build time by `src/app/sitemap.ts` from the published data's canonical pages
+  (T6). It's still produced inside the pipeline's build stage, so it stays a pipeline output (D-059).
 
 ## Briefs
 
@@ -278,6 +286,129 @@ Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, package.json, package-lock.
                 src/pipeline/, .github/, scripts/, any change to contract rules or behaviour, decisions,
                 resolving contradictions (report them), merging, deleting branches, pushing.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-published_data
+```
+
+### T5 · `feature/pipeline_core`
+```
+Task:           feature/pipeline_core · Parent: PCR-m1_foundations · Role: Development
+Goal:           The publish pipeline: check → resolve → build → verify, with resolveSource() and the content
+                phase (D-151), producing the public site in out/ and a separate local preview.
+Implements:     D-055 (all checks), D-053, D-059, D-060, D-064, D-067, D-135, D-142, D-151, D-152; content-model
+                §5–§7; overview.md §3–§4; workflow.md §16; NFR-MAINT-02, NFR-PRIV-03 (AUTO part); the M1 plan §4 T5,
+                §4.1 and §4.3; the T4/T5 interface in "Shared hot spots".
+Read:           the PCR record ("Shared hot spots", the T4 and T5a hand-offs), docs/architecture/overview.md,
+                modules.md §3, docs/product/content-model.md §3–§8, docs/process/workflow.md §16, docs/tech/
+                evaluation.md §4–§5, §7, D-055/D-064/D-067/D-151 in docs/decisions.md, src/contract/** (rules
+                catalogue, validateContentFile, published shape), .github/workflows/content-build.yml,
+                scripts/ci/build-output.mjs.
+Owns:           src/pipeline/** (new), config/content-phase.json (new, value "pre-content"), the "check",
+                "publish", "verify" and "suite" entries in package.json scripts (nothing else in package.json),
+                scripts/not-implemented.mjs (delete once unused), fixtures/content/rules/** folders of T5-owned
+                rules (add or adjust fixtures), src/contract/test-support/** and src/contract/fixtures.test.ts only
+                to register T5 rules, a .gitignore line for the preview output folder, tests next to the code.
+Depends on:     T5a (merged)
+Acceptance:     1. CLI run directly by Node 26 (`node src/pipeline/cli.ts <check|publish|verify> [--preview]
+                   [--content]`), no runner package. `npm run check` = check only; `npm run publish` = check →
+                   resolve → build → verify; `npm run verify` = verify an existing out/.
+                2. resolveSource() + config/content-phase.json exactly per workflow.md §16.2: contexts local,
+                   checks, develop, main, release, from GitHub's env (GITHUB_ACTIONS, GITHUB_EVENT_NAME,
+                   GITHUB_REF, GITHUB_WORKFLOW_REF / GITHUB_JOB); in CI any source flag or override variable
+                   (including a pre-set MYSPACE_DATA_FILE) fails. A manual (workflow_dispatch) run on another
+                   branch is treated like develop in pre-content (fixtures, banner, out/ built; T4's job condition
+                   keeps it from deploying). main in pre-content: exit 0, builds nothing, writes no out/. Release
+                   mode (main or release in phase content): refuses any file under fixtures/, fails on fixture
+                   (sample-) IDs or the banner marker in output, fails in pre-content. Unit tests for every row.
+                3. Check: runs validateContentFile on every file plus the 9 cross-entry rules (T5-owned in the
+                   catalogue), keeping errors and warnings separate. Errors block (non-zero exit, no public
+                   output); warnings are reported and publishing continues. The phone-number check
+                   (SAFE-PHONE-LIKE) covers published text and link destinations (including tel:), with the
+                   reviewed exceptions from site settings. WARN-LINK-UNREACHABLE never contacts the network in CI
+                   (report it as "not checked" or behind an explicit local flag only). In checks context, real
+                   content under content/ is also checked and reported non-blocking in pre-content.
+                4. Fixture behaviour (M1 plan §4.1): every error rule has a fixture proving the error is reported
+                   and publishing blocked; every warning rule a fixture proving it's reported and publishing goes
+                   ahead; a coverage test fails if any §7 rule lacks a fixture or its severity differs. Each
+                   fixtures/content/rules/<RULE-ID>/ folder (or sub-folder) is one isolated content set and must
+                   trigger only its rule (verify the T2 cross-entry fixtures and fix them if needed).
+                5. Resolve: drops drafts and temp-marked content, resolves references, derives Timeline, toolbox,
+                   map places, hero sub-line, exhibits and teaser (content-model §5), converts prose mdast to the
+                   published richText (raw HTML dropped and reported), and produces a document that validates
+                   against publishedSiteSchema (public) or previewSiteSchema (--preview). A test resolves
+                   fixtures/content/valid/ and validates it.
+                6. Build: writes .generated/public/site.json (or .generated/preview/site.json), runs `next build`
+                   with MYSPACE_DATA_FILE pointing at it; public output in out/; preview output in its own folder
+                   (git-ignored, never deployed) with drafts and a PREVIEW marker. Public and preview never mix.
+                7. Verify (on out/): no draft or temp content or IDs (DRAFT-IN-OUTPUT), no unreviewed phone-like
+                   text, no content media files (MEDIA-OUTPUT-COPY: no image/video files from content; the
+                   repository's own static assets are allowed by an explicit list), out/404.html exists, in
+                   release mode no sample- IDs or banner marker; adds up Home's first-visit bytes from out/ and
+                   WARNS on overrun of the 1 MB target (D-067, D-082; T7 does the real browser measurement).
+                   Seeded-violation tests for each.
+                8. `suite` runs the pipeline instead of a bare `next build` (lint, format:check, typecheck, test,
+                   then `publish` in the local context with fixtures), so it passes with the current app and with
+                   T6's app later. No other package.json change; no new packages.
+                9. `npm run suite` passes from a clean `npm ci`; the guard (`node scripts/ci/check-workflow-
+                   credentials.mjs`) still passes.
+Checks:         npm run suite (clean npm ci first); the credential guard. git status clean after the commit.
+Deliverables:   Commits on feature/pipeline_core (imperative, citing IDs, ending with the Co-Authored-By line),
+                and a hand-off report (collaboration.md §5 format).
+Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, dependencies in package.json, package-lock.json, next.config.ts,
+                src/app/ (T6, in parallel), src/design-system/, .github/, scripts/ci/, the published shape and other
+                contract code (propose changes instead), decisions, resolving contradictions (report them),
+                merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-pipeline_core
+```
+
+### T6 · `feature/site_skeleton`
+```
+Task:           feature/site_skeleton · Parent: PCR-m1_foundations · Role: Development
+Goal:           The bare, unstyled site: every address as a pre-rendered page from the published data, the 404,
+                the sitemap, tabs, the D-142 prefetch trigger and the banners. No design system yet (M2).
+Implements:     D-062, D-063, D-065, D-135, D-136, D-137, D-142, D-151 (banner), D-152 (photos through the
+                Photo component); FR-GLB-05, FR-GLB-09, FR-GLB-11, FR-GLB-12; overview.md §5–§6; modules.md §5
+                (Data access, Frame, Navigation, Sections); evaluation.md §5; the M1 plan §4 T6.
+Read:           the PCR record ("Shared hot spots", the T3 and T5a hand-offs), docs/architecture/overview.md §5–§6,
+                modules.md §3, §5–§7, docs/tech/evaluation.md §3–§5, docs/product/requirements.md (the FR-GLB
+                items), src/contract/published/** (the shape and its helpers), src/design-system/photo/**,
+                fixtures/published/sample-site.json, fixtures/media/.
+Owns:           src/app/** (routes, layout, not-found, sitemap, the data access module, the frame skeleton,
+                the prefetch trigger, banners, a plain richText renderer), tests/unit/app/** (new).
+Depends on:     T5a (merged). Runs in parallel with T5; merges after T5.
+Acceptance:     1. Data access (one module, e.g. src/app/_data/): the only loader of published data. Reads the file
+                   named by MYSPACE_DATA_FILE (default .generated/public/site.json) at build time, validates it
+                   with siteDocumentSchema, fails clearly if missing or invalid, and hands each page only its own
+                   slice. No content parsing, no image fetching.
+                2. Routes: /, /workbench, /timeline, /beyond-work, /whats-next, /projects/[id], /trips/[id] with
+                   generateStaticParams and dynamicParams = false; not-found.tsx → out/404.html (marked noindex).
+                   Every page shows its slice plainly (headings, titles, summaries, dates, lists, prose through
+                   the richText renderer with plain React elements, never dangerouslySetInnerHTML; anchored
+                   entries with id = anchor). Unstyled apart from a minimal SCSS Module if needed.
+                3. Metadata: title, description and canonical address from each page's meta; site-level
+                   preview card (D-043) from site values. Sitemap via src/app/sitemap.ts from the canonical pages
+                   only (no fragments, no 404).
+                4. Frame skeleton in the root layout: the five tabs as plain <Link prefetch={false}>, the
+                   résumé link, owner name, footer; the layout never reloads between tabs (App Router).
+                5. D-142 prefetch trigger (client component, Home only): after Home's `load`, requestIdleCallback
+                   with a 2 s timeout, or where unsupported (feature detection) a fixed 1 s setTimeout after
+                   `load`; always the same four routes in the same order via router.prefetch. Tabs never
+                   prefetch on view. Unit-tested with fakes (both paths, order, exactly once).
+                6. Banners: SAMPLE DATA when build.sampleData is true; PREVIEW when build.mode is preview; each
+                   with a stable marker (e.g. data-banner="sample-data") that T5's release verify searches for.
+                7. Photos only through src/design-system/photo (priority only for the single hero photo; each slot
+                   passes a fixed ratio). Placeholder photos come from the sample data (example.com).
+                8. Works without scripts (static HTML for every page; no content hidden behind JS). No new
+                   packages; no package.json, next.config.ts or contract changes (propose instead).
+                9. Checks: lint, format:check, typecheck and test pass; `MYSPACE_DATA_FILE=fixtures/published/
+                   sample-site.json npx next build` passes and out/ has every page from the sample plus 404.html
+                   and sitemap.xml. (The plain `npm run suite` build step needs T5's pipeline, so it is expected to
+                   fail on this branch until T5 is merged; say so in the hand-off.)
+Checks:         As in criterion 9 (clean npm ci first). git status clean after the commit.
+Deliverables:   Commits on feature/site_skeleton (imperative, citing IDs, ending with the Co-Authored-By line),
+                and a hand-off report (collaboration.md §5 format).
+Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, package.json, package-lock.json, next.config.ts, src/contract/,
+                src/pipeline/ (T5, in parallel), src/design-system/, .github/, scripts/, tests/e2e/ (T7), decisions,
+                resolving contradictions (report them), merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-site_skeleton
 ```
 
 ### T4 · `feature/ci_workflows`
