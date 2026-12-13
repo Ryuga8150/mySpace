@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { altTextWhenPublished } from '../media/alt-text';
+import { photoRulesWhenPublished } from '../media/url-rules';
 import { photoSchema } from '../media/photo';
 import { blockTempWhenPublic } from '../shared/temp-rule';
 import { collectionFields, tempField } from '../shared/collections';
@@ -31,7 +31,7 @@ const tripBase = z.strictObject({
   ...tempField,
 });
 
-export const tripSchema = altTextWhenPublished(
+export const tripSchema = photoRulesWhenPublished(
   blockTempWhenPublic(tripBase, (trip) => trip.state === 'published'),
   (trip) => trip.state === 'published',
   (trip) => [
