@@ -1,0 +1,50 @@
+{
+  "name": "myspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Personal portfolio site: Next.js static export.",
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "e2e": "playwright test --pass-with-no-tests",
+    "check": "node scripts/not-implemented.mjs check",
+    "publish": "node scripts/not-implemented.mjs publish",
+    "verify": "node scripts/not-implemented.mjs verify",
+    "suite": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remark-directive": "4.0.0",
+    "remark-frontmatter": "5.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.10.2",
+    "sass": "1.109.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

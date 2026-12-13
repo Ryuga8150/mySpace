@@ -1,0 +1,18 @@
+# Canonical docs and Markdown are never reformatted (D-132).
+docs/
+_handoff/
+CLAUDE.md
+**/*.md
+
+# Generated and lock files
+package-lock.json
+node_modules/
+.next/
+out/
+next-env.d.ts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.lighthouseci/
+.vercel/
