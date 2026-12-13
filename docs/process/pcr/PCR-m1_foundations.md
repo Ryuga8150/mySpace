@@ -34,9 +34,9 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | **merged** (`01cd500`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | **merged** (`befd285`) |
-| `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | review fixes in progress |
-| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | not started |
-| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | not started |
+| `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
+| `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | in progress |
+| `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | in progress |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
@@ -701,6 +701,16 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   the owner chooses the domain, and refused by release mode while it's a placeholder. Commit history not
   rewritten (an import line lands one commit early; accepted).
 
+### T5a · fixes and QA re-review (2026-12-13)
+- **Fixes:** `9d6d8aa` (published/ and the sample only): public links `https://` or `mailto:` only;
+  tickets, shelves and build logs (newest first, FR-WB-05) order-checked; anchors unique per page and no
+  repeats within a list; prose links resolve against the document; `build.origin` with `absoluteUrl()`.
+  Suite exit 0, 372 tests.
+- **Re-review (fresh reviewer):** recommend merge. All six items resolved (about 150 probes in public and
+  preview schemas); no regressions and no false rejections of plausible output. Two harmless nits.
+- **Merged** as `de82e02` on the owner's standing approval for T5a (2026-12-13: "if you need to merge you
+  can merge it and start the parallel processes don't wait for my approval"). This approval covers T5a only.
+
 ## Proposals
 *(none yet)*
 
@@ -719,6 +729,9 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 
 - **After T3 (2026-12-13):** merge commit `befd285`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 17 test files, 317 tests; the guard passes; working tree clean.
+
+- **After T5a (2026-12-13):** merge commit `de82e02`. Clean `npm ci` and `npm run suite` on the PCR branch:
+  exit 0, 22 test files, 372 tests; the guard passes; working tree clean. T5 and T6 started from here.
 
 **Backlog (not blocking):** T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
