@@ -1,4 +1,4 @@
-export { ruleCheck, ruleCheckEach, errorUnlessMissing } from './check';
+export { ruleCheck, ruleCheckEach, errorUnlessMissing } from './check.ts';
 export {
   dateValueSchema,
   dayDateSchema,
@@ -13,7 +13,7 @@ export {
   type ParsedDate,
   type DateRange,
   type DateOrRange,
-} from './dates';
+} from './dates.ts';
 export {
   textSchema,
   idSchema,
@@ -23,6 +23,6 @@ export {
   TRACKS,
   type PublishState,
   type Track,
-} from './primitives';
-export { linkSchema, collectionFields, tempField, type Link } from './collections';
-export { blockTempWhenPublic } from './temp-rule';
+} from './primitives.ts';
+export { linkSchema, collectionFields, tempField, type Link } from './collections.ts';
+export { blockTempWhenPublic } from './temp-rule.ts';

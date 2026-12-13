@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import { ruleCheckEach } from '../shared/check';
-import type { Photo } from './photo';
+import { ruleCheckEach } from '../shared/check.ts';
+import type { Photo } from './photo.ts';
 
 /** A photo in a record, with where it sits (for example `['photos', 0]`). */
 export interface PhotoAt {

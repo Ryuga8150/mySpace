@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codes, validateSource } from '../test-support/fixtures';
+import { codes, validateSource } from '../test-support/fixtures.ts';
 
 const TRIP = (extra: string, body = '## Story\n\nA story.\n') => `---
 type: trip

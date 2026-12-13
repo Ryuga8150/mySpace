@@ -1,4 +1,4 @@
-import type { DiagnosticCode } from './catalogue';
+import type { DiagnosticCode } from './catalogue.ts';
 
 /**
  * Zod issues carry a plain message. To know which rule an issue belongs to, every schema check in the

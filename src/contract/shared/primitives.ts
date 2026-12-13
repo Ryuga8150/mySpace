@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { errorUnlessMissing } from './check';
-import { tag } from '../rules/tag';
+import { errorUnlessMissing } from './check.ts';
+import { tag } from '../rules/tag.ts';
 
 /** A non-empty piece of text. An empty value counts as "missing" for a required field. */
 export const textSchema = z.string().min(1);

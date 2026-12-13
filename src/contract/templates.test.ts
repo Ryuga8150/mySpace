@@ -9,7 +9,7 @@ import {
   markdownFiles,
   validateFile,
   validateSource,
-} from './test-support/fixtures';
+} from './test-support/fixtures.ts';
 
 const entryTemplates = markdownFiles(join(TEMPLATES, 'entries'));
 const blockTemplates = markdownFiles(join(TEMPLATES, 'blocks'));

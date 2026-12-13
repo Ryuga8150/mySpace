@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { validateSource } from '../test-support/fixtures';
-import { hasAltOrIsDecorative } from './alt-text';
-import { photoSchema } from './photo';
+import { validateSource } from '../test-support/fixtures.ts';
+import { hasAltOrIsDecorative } from './alt-text.ts';
+import { photoSchema } from './photo.ts';
 
 describe('photo reference (D-152)', () => {
   it('needs a URL', () => {

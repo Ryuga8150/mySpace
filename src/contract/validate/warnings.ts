@@ -1,5 +1,5 @@
-import type { Diagnostic } from '../rules/diagnostics';
-import type { Entry } from '../entries';
+import type { Diagnostic } from '../rules/diagnostics.ts';
+import type { Entry } from '../entries/index.ts';
 
 /**
  * The longest summary before a warning. content-model.md §7 says only "a very long summary", so this

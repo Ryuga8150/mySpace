@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { photoRulesWhenPublished } from '../media/url-rules';
-import { photoSchema } from '../media/photo';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dayDateSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { photoRulesWhenPublished } from '../media/url-rules.ts';
+import { photoSchema } from '../media/photo.ts';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dayDateSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 /**
  * Build-log entry (content-model.md §4.3). Lives inside its project's file (D-049), with its own ID and

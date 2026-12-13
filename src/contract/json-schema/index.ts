@@ -4,4 +4,4 @@ export {
   type ContractJsonSchema,
   type JsonSchema,
   type UnexpressedCheck,
-} from './export';
+} from './export.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { DiagnosticCode } from '../rules/catalogue';
-import { tag } from '../rules/tag';
+import type { DiagnosticCode } from '../rules/catalogue.ts';
+import { tag } from '../rules/tag.ts';
 
 /**
  * Add a named contract rule to a schema. The failure message is tagged with the rule ID, and the rule ID

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { tag } from '../rules/tag';
-import { altTextWhenPublished, type PhotoAt } from './alt-text';
-import { sharingPageOf } from './sharing-pages';
+import { tag } from '../rules/tag.ts';
+import { altTextWhenPublished, type PhotoAt } from './alt-text.ts';
+import { sharingPageOf } from './sharing-pages.ts';
 
 /** An image address in a record, with where it sits (for example `['photos', 0, 'url']`). */
 export interface UrlAt {

@@ -32,3 +32,6 @@ npm-debug.log*
 
 # Local environment files
 .env*.local
+
+# Resolved data written by the publish pipeline; never committed
+.generated/

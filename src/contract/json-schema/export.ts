@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { blockSchema } from '../blocks';
-import { entrySchema, momentsFileSchema, ticketsFileSchema } from '../entries';
-import { RULES, type RuleDefinition } from '../rules/catalogue';
+import { blockSchema } from '../blocks/index.ts';
+import { entrySchema, momentsFileSchema, ticketsFileSchema } from '../entries/index.ts';
+import { RULES, type RuleDefinition } from '../rules/catalogue.ts';
 
 /** A JSON Schema document, as Zod writes it. */
 export type JsonSchema = Record<string, unknown>;

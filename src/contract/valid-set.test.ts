@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ContentRecord } from '@/contract/validate';
-import { VALID_FIXTURES, markdownFiles, validateFile } from './test-support/fixtures';
+import { VALID_FIXTURES, markdownFiles, validateFile } from './test-support/fixtures.ts';
 
 /**
  * A guard on the sample content itself: it should satisfy the cross-entry rules (T5 implements those

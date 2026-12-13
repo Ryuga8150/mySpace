@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateRangeSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateRangeSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 /**
  * Role (content-model.md §4.2 and §4.3). Title is the job title, summary the context line, place the

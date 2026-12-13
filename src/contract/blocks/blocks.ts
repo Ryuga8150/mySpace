@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { photoRulesWhenPublished } from '../media/url-rules';
-import { photoSchema } from '../media/photo';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { tempField } from '../shared/collections';
-import { idSchema, linkUrlSchema, textSchema } from '../shared/primitives';
+import { photoRulesWhenPublished } from '../media/url-rules.ts';
+import { photoSchema } from '../media/photo.ts';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { tempField } from '../shared/collections.ts';
+import { idSchema, linkUrlSchema, textSchema } from '../shared/primitives.ts';
 
 /**
  * The 11 blocks (content-model.md §4.4). Blocks have no ID, no address and no draft state: they are

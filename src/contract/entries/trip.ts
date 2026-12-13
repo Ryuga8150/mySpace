@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { photoRulesWhenPublished } from '../media/url-rules';
-import { photoSchema } from '../media/photo';
-import { blockTempWhenPublic } from '../shared/temp-rule';
-import { collectionFields, tempField } from '../shared/collections';
-import { dateRangeSchema } from '../shared/dates';
-import { idSchema, publishStateSchema, textSchema } from '../shared/primitives';
+import { photoRulesWhenPublished } from '../media/url-rules.ts';
+import { photoSchema } from '../media/photo.ts';
+import { blockTempWhenPublic } from '../shared/temp-rule.ts';
+import { collectionFields, tempField } from '../shared/collections.ts';
+import { dateRangeSchema } from '../shared/dates.ts';
+import { idSchema, publishStateSchema, textSchema } from '../shared/primitives.ts';
 
 /** A place on a trip, at city level. */
 export const placeSchema = z.strictObject({ name: textSchema, country: textSchema });

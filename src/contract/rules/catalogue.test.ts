@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, enforcedNowRules, getRule, FORMAT_CODES } from './catalogue';
-import { splitTag, tag } from './tag';
+import { RULES, enforcedNowRules, getRule, FORMAT_CODES } from './catalogue.ts';
+import { splitTag, tag } from './tag.ts';
 
 // content-model.md §7 (D-055, D-152): 22 error rules and 6 warnings.
 // Errors: structure 3 + 4 type rules, identity 1, references 2, links 1, whole-site 2, lists 1,

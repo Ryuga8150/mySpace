@@ -1,4 +1,4 @@
-export { parseContentFile, type ParsedFile, type FileKind } from './parse-file';
+export { parseContentFile, type ParsedFile, type FileKind } from './parse-file.ts';
 export {
   ENTRY_FILE_GRAMMARS,
   ENTRY_FILE_TYPES,
@@ -10,5 +10,5 @@ export {
   type SectionSpec,
   type EntryFileType,
   type CollectionName,
-} from './grammar';
-export { parseMarkdown, type MdNode } from './markdown';
+} from './grammar.ts';
+export { parseMarkdown, type MdNode } from './markdown.ts';
