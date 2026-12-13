@@ -32,7 +32,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | **merged** (`01cd500`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
-| `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | in progress |
+| `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | re-reviewed, merge recommended (`39442b1`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
@@ -437,6 +437,43 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   per sub-folder) goes into the T5 brief; (2) `""` or `[]` in a "not used" field still errors (backlog, small);
   (3) a null list item gives a type message; (4) `Ticket-01` or number 0 reports two codes; (5) the tickets
   template's `ticket-07` should be a placeholder; (6) cross-field checks wait until required fields are fixed.
+
+### T3 · hand-off (development agent, Sonnet high, 2026-12-13)
+- **Status:** done · **Commit:** `2a03a16` (4 commits on `51259b8`).
+- **Delivered:** `checkPhotoUrl` and the sharing-page pattern list; `photoRulesWhenPublished()` (alt text plus
+  the three URL rules, published records only) wrapped around every photo-holding record and `diagram.url`;
+  14 rule fixtures; `fixtures/media/` example URLs on `example.com`; the unstyled `Photo` component in
+  `src/design-system/photo/` (plain values, lazy by default, eager and high priority for the hero, fixed-ratio
+  slot, refuses non-HTTPS). Suite exit 0, 308 tests; no new packages; no network.
+- **Orchestrator calls:** the one-line wrapper swaps in five record schemas (outside T3's listed folders) are
+  accepted as needed for criterion 1; `enforcedNowRules()` updated to count the T3 rules (`2a03a16`);
+  `referrerPolicy="no-referrer"` not added for now (vercel.json already sends only the origin cross-site).
+- **Notes for T6 and T7:** use `priority` only for the single hero photo (React adds a preload link for it);
+  pass each slot's fixed ratio (the 4 / 3 default is a placeholder); use `fixtures/media/urls.ts`.
+- **Review:** on `2a03a16` (review worktree removed afterwards).
+
+### T3 · QA review (independent reviewer, Sonnet high, 2026-12-13)
+- **Verdict:** recommend merge. Criteria 1–9 met. A mutation scan over every valid fixture put bad URLs in
+  every photo-holding field: one diagnostic each, at the right path, published only (blocks always).
+  SAFE-ALT-TEXT output byte-identical to before. About 130 tricky URLs checked; one verdict each. Suite exit 0,
+  308 tests; catalogue 28 = 22 + 6; no network or new packages.
+- **Minor and nits:** trailing-dot hosts (`drive.google.com.`) and Workspace Drive paths (`/a/<domain>/file/`)
+  slip past the sharing list; a wrong comment about %-escapes; `m.` subdomains and SharePoint links not
+  listed; messages could name the service and mention spaces; `https://@host` passes; Photo renders a
+  missing alt as decorative; JSON Schema test doesn't assert the media rules.
+- **Orchestrator decision (implementation level):** fix these before merge. Whitespace stays an error, with a
+  clearer message; Drive `uc?export=view` counts as a direct address (it serves the file).
+
+### T3 · fixes hand-off and QA re-review (2026-12-13)
+- **Fixes:** `39442b1` (8 files, all in T3's folders): trailing-dot and percent-encoded hosts and paths;
+  Drive flagged on every path except `/uc` and `/thumbnail`; any subdomain of a sharing host (except known
+  direct hosts) and SharePoint; messages name the service and mention spaces; empty credentials rejected;
+  Photo marks missing alt with `data-missing-alt`; JSON Schema test asserts the media rules. Suite exit 0,
+  317 tests.
+- **Re-review (fresh reviewer):** recommend merge. All eight items resolved (about 65 probes; a seeded
+  untagged refinement still makes the export throw); no regressions; no direct images falsely flagged.
+  Residual, not blocking: `/ucfoo` counts as direct; two trailing dots escape detection (academic);
+  the media check duplicates `ruleCheckEach`'s tagging on purpose.
 
 ## Proposals
 *(none yet)*
