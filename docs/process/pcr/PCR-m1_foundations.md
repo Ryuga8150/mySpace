@@ -38,7 +38,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
-| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
+| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | brief ready; waits for the browser download approval |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -413,6 +413,76 @@ Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, package.json, package-lock.
                 src/pipeline/ (T5, in parallel), src/design-system/, .github/, scripts/, tests/e2e/ (T7), decisions,
                 resolving contradictions (report them), merging, deleting branches, pushing.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-site_skeleton
+```
+
+### T7 · `feature/guardrails_and_checks`
+```
+Task:           feature/guardrails_and_checks · Parent: PCR-m1_foundations · Role: Development
+Goal:           The automated guardrails and browser checks that make M1's acceptance testable: the dependency
+                check, the content-only check, end-to-end browser tests on a Vercel-like static server,
+                accessibility checks, the NFR-PERF-02 measurement and Lighthouse lab checks, all wired into
+                the full suite and CI.
+Implements:     D-094, D-146 (guardrail tools), D-120 (full suite), D-142, D-062, D-063, D-065, D-067, D-082;
+                FR-GLB-09, FR-GLB-11 (what exists in M1), FR-GLB-12, NFR-PERF-01, NFR-PERF-02, NFR-SEO-01,
+                NFR-A11Y items, NFR-MAINT-01; modules.md §3, §5, §7, §10; evaluation.md §5, §6, §14; the M1 plan
+                §4 T7 and §4.3.
+Read:           the PCR record (all hand-offs and reviews, "Shared hot spots", Backlog), docs/architecture/
+                modules.md (§3, §5, §7, §10), overview.md §5–§6, docs/tech/evaluation.md §5, §6, §14,
+                docs/product/requirements.md (FR-GLB, NFR-PERF, NFR-SEO, NFR-A11Y, NFR-MAINT), vercel.json,
+                scripts/ci/build-output.mjs, src/pipeline/** (CLI and verify), src/app/**, fixtures/**.
+Owns:           .dependency-cruiser.cjs (new), tests/e2e/** (new), tests/perf/** (new), lighthouserc.* (new),
+                playwright.config.ts, scripts/test-server/** (new), the "e2e", "suite" and new guard/perf script
+                entries in package.json (no dependency changes), the one install step for Playwright's Chromium
+                in .github/workflows/checks.yml (the credential guard must still pass), tests next to the code.
+Depends on:     T4, T5, T6 (merged); Playwright's Chromium installed locally (owner-approved download).
+Acceptance:     1. Dependency check (dependency-cruiser) fails the build on: Design system importing anything but
+                   tokens/itself; Contract importing Pipeline/App/Design system; Pipeline importing App/Design
+                   system; App importing Pipeline or contract internals (only contract/published and its
+                   client-safe addresses.ts); one section importing another; client components importing fs
+                   or the data loader; anything importing tests/fixtures from production code. Seeded-violation
+                   tests prove each rule fails.
+                2. Content-only check (D-094, NFR-MAINT-01): publishes fixtures/content/valid/ (sample entries of
+                   every type and every block) through the real pipeline and app with no code change, and asserts
+                   every entry appears on its page.
+                3. Static test server matching Vercel's behaviour for out/ (cleanUrls, trailingSlash false, the
+                   vercel.json headers, a real 404 status with 404.html, no catch-all rewrite), Node only, no
+                   new packages; used by Playwright's webServer.
+                4. Playwright end-to-end (Chromium): every route returns 200 directly and on refresh; tab
+                   navigation keeps the layout (no reload) and adds one history step; back and forward restore
+                   the page; fragment addresses open the page at the anchor; an unknown address returns HTTP 404
+                   with the noindex 404 view; every page's content is present with JavaScript disabled; tabs and
+                   in-page links don't prefetch on view or hover; the D-142 trigger fires after load (both the
+                   requestIdleCallback path and the forced 1 s fallback) with the four routes exactly once;
+                   photos render from example.com references (requests to the external host are intercepted
+                   and fulfilled locally, so no network); the SAMPLE DATA banner shows; titles, descriptions and
+                   canonical links per page in a real browser (NFR-SEO-01).
+                5. Accessibility with axe-core on every page (no serious or critical violations; anything
+                   unavoidable in the unstyled skeleton listed and justified in the hand-off).
+                6. NFR-PERF-02 measurement exactly as evaluation.md §6 describes (CDP, per-hop byte counting,
+                   redirects, cache, failed requests, the window ending after the four prefetches and 2 s of
+                   quiet; 390 px and 1366 px), with redirect and failing-request fixtures proving the counting;
+                   Resource Timing as a diagnostic only; advisory (reports, never fails the build, D-082).
+                7. Lighthouse CI (@lhci/cli) on the built site through the static server, using Playwright's
+                   Chromium: LCP and CLS assertions and the blocking-time proxy per NFR-PERF-01, blocking where
+                   the requirement says blocking; no upload to any server (local or temporary-public storage
+                   off).
+                8. Wiring: `npm run suite` = lint, format:check, typecheck, unit tests, the dependency check, the
+                   credential guard, publish, then e2e + a11y (+ Lighthouse if it fits the suite's time budget;
+                   otherwise a separate `npm run perf` that CI also runs). checks.yml installs Playwright's
+                   Chromium (pinned to the lockfile's Playwright version, `npx playwright install --with-deps
+                   chromium`) before the suite; the credential guard passes; no secrets.
+                9. From a clean `npm ci`, the full suite passes locally; no dependency or lockfile changes; no
+                   network beyond the already-installed browser (external hosts intercepted in tests).
+Checks:         npm run suite (clean npm ci first); the credential guard. git status clean after the commit.
+Deliverables:   Commits on feature/guardrails_and_checks (imperative, citing IDs, ending with the Co-Authored-By
+                line), and a hand-off report (collaboration.md §5 format) that maps every M1 plan §4.3 item and
+                every evaluation.md §14 item to the check that covers it (or "Phase D, on staging").
+Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, dependencies in package.json, package-lock.json,
+                next.config.ts, src/** (report defects in the hand-off as proposals; don't fix them), fixtures/**
+                (except new e2e-only fixtures under tests/), .github/ except the one install step, scripts/ci/,
+                decisions, resolving contradictions (report them), merging, deleting branches, pushing,
+                downloading anything.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-guardrails_and_checks
 ```
 
 ### T4 · `feature/ci_workflows`
