@@ -1,13 +1,14 @@
 # Technology evaluation
 
-> **Status:** Approved · **Planning step:** 10 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 10 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 10 was approved (D-134 to D-149), including the owner's senior-engineering review and its follow-up corrections.
+> - 2026-12-13: M1 (D-150 to D-152): photos are external URLs, so sharp, exifr and Google Drive are removed (§4, §9, §13); deploys use a token-free build output (§7); CI credentials rewritten for GitHub Free (§8); the M1 verification list updated (§14); §15 extended.
 
 The tools that build, check, host and run mySpace, and why. The decisions are in
-[decisions.md](../decisions.md) (D-134 to D-149). Choosing tools doesn't authorise code: M1 starts only
+[decisions.md](../decisions.md) (D-134 to D-149, revised in M1 by D-150 to D-152). Choosing tools doesn't authorise code: M1 starts only
 when the owner says so (D-011). Exact versions and current plan terms are confirmed in M1 (§14).
 
 ## 1. How tools were evaluated (D-134)
@@ -51,13 +52,13 @@ the fragment, with no history step, for anchored entries.
 Sass is for helpers only: the breakpoint, reduced motion, focus, scrap rotation. Never for design values,
 which stay CSS custom properties (D-070).
 
-## 4. Content pipeline (D-139, D-140, D-141)
+## 4. Content pipeline (D-139, D-140, D-152)
 | Area | Choice | Alternatives considered |
 |---|---|---|
 | Entry files | **Markdown with YAML front matter**, one file per entry | MDX (breaks D-044 and D-094); YAML only |
 | Parsing | **unified/remark** with **remark-frontmatter** and **remark-directive** (`:::` blocks) | — |
 | Schemas | **Zod**, authoritative | Valibot; JSON Schema + Ajv |
-| Photos | **sharp** to resize and strip metadata, **exifr** to verify | ImageMagick |
+| Photos | **External URLs**, checked but never downloaded or processed (D-152, superseding D-141's sharp and exifr) | Private Drive originals processed with sharp and exifr (D-141, D-145) |
 
 - **Parse, then validate.** Each file becomes a structured tree first. Contract-specific parsing and
   validation runs on that tree: required prose headings, supported blocks and their fields. **No regular
@@ -67,8 +68,10 @@ which stay CSS custom properties (D-070).
   (D-055) and custom checks stay authoritative in the pipeline, and JSON Schema doesn't reproduce them.
   The export **fails, or lists explicitly, any Zod feature it can't represent**. Nothing is silently
   dropped.
-- **Photos:** a few widths in AVIF and WebP, all metadata stripped. exifr then checks every published
-  photo, and the publish fails if any location or device data is left (D-056). Images load lazily.
+- **Photos (D-152):** the pipeline checks each photo reference (valid HTTPS URL, not a known sharing page,
+  alt text unless decorative) and puts the URL in the page. It has **no media stage**: nothing is
+  downloaded, resized or stripped, and hosts don't need to be reachable during a build. The owner prepares
+  photos before publishing them (NFR-PRIV-03). Images load lazily, except the hero.
 
 ## 5. Data loading and prefetch (D-142)
 | Choice | Alternatives considered |
@@ -164,47 +167,63 @@ so its weight figure isn't the NFR-PERF-02 figure.
 - **Static files only.** Vercel serves the generated static route files directly, and serves the
   generated `404.html` with an **HTTP 404** for unknown paths. **No catch-all rewrite to the app.** Clean
   addresses without `.html` are configured and checked in M1. No Vercel server features (D-024, D-069).
-- **Deploys** come from GitHub Actions with `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
-  Vercel's own Git deployments are off (`git.deploymentEnabled: false`).
+- **Deploys** come from GitHub Actions (D-150). The `build` job produces Vercel's prebuilt output
+  (`.vercel/output`) **without the token**, so `vercel.json`'s clean addresses, headers and real 404 reach
+  it. The `deploy-staging` job only uploads that output with `vercel deploy --prebuilt`: it installs just the
+  Vercel CLI without lifecycle scripts and runs no app code. **To verify in M1:** whether the token-free
+  output comes from `vercel build` with a non-secret `.vercel/project.json` made from repository variables,
+  or from a committed script that writes the Build Output config directly. Vercel's own Git deployments are
+  off (`git.deploymentEnabled: false`).
 - **Staging (D-105):** a protected preview from `develop`, at its Vercel address, with no custom staging
   domain and with `noindex`. Headers come from Vercel's config.
 - **Eligibility:** Hobby is for personal, non-commercial use. It's confirmed before production use, and
   the current terms are rechecked in M1. If the portfolio's use becomes commercial, the plan or the host is
   reassessed (an owner decision).
 
-## 8. Repository, CI, deployments and credentials (D-144)
-A private GitHub repository with automatic branch deletion off (D-117), and GitHub Actions. The full
-suite (D-120) runs on every branch. **Each credential is given to a job only for its purpose**, not
-because the job runs on `develop` or `main`. Alternatives considered: GitLab; the host's own builds.
+## 8. Repository, CI, deployments and credentials (D-144, D-150)
+A private GitHub repository on **GitHub Free**, with automatic branch deletion off (D-117), and GitHub
+Actions. The full suite (D-120) runs on every branch. Alternatives considered: GitLab; the host's own
+builds; GitHub Pro with environment secrets (D-150).
 
-| Job | Branch | Full suite | Drive federation (`drive-content` environment) | Vercel token | Deploys |
-|---|---|---|---|---|---|
-| Checks | Task, direct and PCR branches | Yes, with fixtures and sample photos | **No** | **No** | **No** |
-| Content build and validation | `develop` | Yes, with real content | **Yes**: only this job, with `id-token: write` | No | — |
-| Staging deploy | `develop` | Uses the validated build | No | **Yes**: `staging` environment, deployable only from `develop` | Protected preview (D-105) |
-| Content build and validation | `main` | Yes, with real content | **Yes**: only this job | No | — |
-| Production deploy, **before the v1 release** | `main` | — | No | **No.** The `production` environment holds no token. | **No** (D-104) |
-| Production deploy, **after the v1 release** | `main` | Uses the validated build | No | **Yes**: `production` environment, deployable only from `main`. Its token is created as part of the owner-approved v1 release (D-107). | Production |
+A private repository on GitHub Free has no environments or environment secrets, so **none are used**
+(D-150, partly superseding D-144).
 
-- Staging and production use **separate Vercel tokens**.
-- Turning on production deployment is a repository-settings change, which needs the owner's approval
-  (D-107).
+| Workflow · job | Runs on | Does | Credentials |
+|---|---|---|---|
+| `checks.yml` · checks | Every branch | The full suite with fixtures and deterministic tests | **None** |
+| `content-build.yml` · `build` | Pushes to `develop` and `main`; manual runs | check → resolve → build → verify for the source chosen by D-151, then the token-free prebuilt output (§7), uploaded as the `site` artifact | **None** |
+| `content-build.yml` · `deploy-staging` | Only a push to `develop`, after `build` succeeds | Checks the ref and event, downloads that run's `site` artifact, `vercel deploy --prebuilt` | **`VERCEL_TOKEN_STAGING`** (repository secret) |
+| Production deploy | — | **None before the v1 release** (D-104) | **No production token** before v1 |
 
-## 9. Originals (D-145)
+- **Residual risk, accepted for M1 (D-150):** a repository-level secret isn't technically limited to one
+  branch, workflow or job. A workflow added or changed on any pushed branch could read it if written to.
+- **Compensating controls (detective, not a hard boundary):** a full-suite guard fails if any job other than
+  `deploy-staging` references the token; QA reviews every change under `.github/`; the repository stays
+  private with write access limited to trusted contributors; staging stays behind Vercel Deployment
+  Protection.
+- **No Google credentials and no OIDC:** no job requests `id-token: write` for media, and a guard fails if
+  one does without an approved reason.
+- A manual run never deploys: `deploy-staging` runs only for a push to `develop`.
+- Every action is pinned to a commit hash.
+- Production deployment and its credential protection are decided by the owner at the v1 release (D-107).
+
+## 9. External media (D-152)
 | Choice | Alternatives considered |
 |---|---|
-| **Private Google Drive, read through the Drive API** | Git LFS for originals used on the site plus a Drive archive (first recommended); Git LFS for everything; Drive share links (ruled out: originals carry location data) |
+| **Photos hosted externally, referenced by public HTTPS URL** | Private Google Drive originals through the Drive API with Workload Identity Federation (D-145, superseded) |
 
-- **Access:** a dedicated, **read-only** service account, used through **GitHub Actions OIDC with Google
-  Workload Identity Federation and service-account impersonation**. No long-lived key is stored.
-- The federation's attribute condition restricts it to **this repository, the trusted content-build
-  workflow file, the `develop` and `main` branches, and the `drive-content` environment**. No broad
-  identity-pool access.
-- **Local preview** uses the owner's own read-only Google sign-in.
-- **Rules:** entries refer to originals by stable Drive file ID; originals are **never publicly shared**;
-  the publish **fails** if a referenced original is missing or publicly shared; processed photos are cached
-  by checksum.
-- **Accepted trade-off:** originals are outside Git history, so recovery depends on Drive and its trash.
+- **No media infrastructure:** no Google Cloud project, service account, Drive API, federation, download,
+  processing or checksum cache. No replacement storage provider or media service.
+- **Checks:** valid URL syntax, HTTPS only, no unsafe schemes, no known sharing-page links, alt text unless
+  decorative. Hosts are never contacted during CI; tests use deterministic fixtures and mocked responses.
+- **Rendering:** a plain image element (or Next.js Image set to unoptimized) pointing at the external URL.
+  Photo slots have fixed shapes (D-080), so no width or height fields are needed. Non-hero images load
+  lazily; the hero loads eagerly with high fetch priority.
+- **The owner's responsibility (NFR-PRIV-03):** remove location and device data, size and compress, use a
+  direct image address and keep it stable.
+- **Trade-offs:** host availability and URL stability; photo size affects LCP; the host sees visitor
+  requests; mySpace can't strip metadata from files it never processes.
+- **Videos:** none in v1. When films arrive they're external, with an explicit provider list (Q-4).
 
 ## 10. Quality tools and performance checks (D-146)
 | Tool | Used for |
@@ -258,6 +277,10 @@ Alternatives considered: Jest + ESLint boundary rules.
   <https://vercel.com/kb/guide/are-vercel-preview-deployment-indexed-by-search-engines>
 - **Deploying from CI:** `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
   `git.deploymentEnabled: false`. <https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel>
+  (Revised in M1: `vercel pull` needs the token, so the build output is produced without it; §7.)
+- **GitHub Free, private repositories (checked 2026-12-13):** environments, environment secrets and
+  deployment branch policies aren't available, which led to D-150.
+  <https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>
 - **Vercel Web Analytics:** request-derived visitor hash, visitor session discarded after 24 hours;
   collection pauses after a grace period on Hobby once the limit is exceeded.
   <https://vercel.com/docs/analytics/privacy-policy> ·
@@ -266,12 +289,14 @@ Alternatives considered: Jest + ESLint boundary rules.
 ## 14. M1 verification list
 1. The exact current tool versions and plan terms, including **Hobby eligibility**.
 2. Whether Vercel's Ignore Build Step setting affects `--prebuilt` deployments, with Git deployments off.
-3. **Drive API access:** the service account can reach the folder and read its files. The publish fails on
-   a missing or publicly shared original.
-4. **OIDC with Workload Identity Federation:** it works only for the content-build job on `develop` and
-   `main` in the `drive-content` environment, and is **refused** for other branches, workflows and jobs.
-5. **Credentials:** checks jobs have neither credential. The staging token works only from `develop`. The
-   production environment has no token before v1.
+3. **Prebuilt output (D-150):** the `build` job produces the prebuilt output without the token, and it
+   deploys with clean addresses, headers and a real 404, with `vercel.json`'s settings in effect. The
+   Vercel CLI installs and runs in `deploy-staging` without lifecycle scripts.
+4. **No Google and no OIDC (D-150, D-152):** no Google credentials, APIs, variables or authentication
+   steps anywhere; no job requests `id-token: write`; no media download or processing stage.
+5. **Credentials:** checks jobs have no credentials. Only `deploy-staging` references the staging token, and
+   the guard catches a seeded violation. A manual run doesn't deploy. There's no production token before
+   v1.
 6. Claude Code's session messaging and worktree behaviour, checked against D-116 and D-131.
 7. **The real static export on Vercel:**
    - every section, project and trip route returns **HTTP 200**, directly and on refresh
@@ -297,13 +322,17 @@ Alternatives considered: Jest + ESLint boundary rules.
    - Lighthouse CI runs NFR-PERF-01's blocking lab checks: LCP and CLS on every section page, plus the
      blocking-time proxy NFR-PERF-01 defines. **INP isn't measured or gated in the lab.**
    - NFR-PERF-02 is reported
+10. **External images (D-152):** representative external image references render on staging when the
+    owner supplies public HTTPS test URLs. Without them, fixture images use a reserved test domain, the
+    slots show with alt text, and this item is recorded as "not run". Video isn't a v1 check.
 
 ## 15. Effect on earlier decisions and requirements
 | Status | Items |
 |---|---|
-| **Superseded** | D-061, by D-136 · D-100, by D-145 |
-| **Partly superseded** | D-056, by D-145 (where originals are stored; privacy rules unchanged) · D-059 and D-064, by D-142 (wording about data files; rules unchanged) · D-099, by D-145 (originals not in the repository) |
+| **Superseded** | D-061, by D-136 · D-100, by D-145 · **In M1:** D-141, D-145 and D-056, by D-152 |
+| **Partly superseded** | D-056, by D-145 (where originals are stored; privacy rules unchanged) · D-059 and D-064, by D-142 (wording about data files; rules unchanged) · D-099, by D-145 (originals not in the repository) · **In M1:** D-144, by D-150 (no environments, no Drive federation) · D-055 and D-099, by D-152 (media rules; no originals) · D-059, D-069 and D-097, by D-152 (no media stage) |
+| **Clarified (M1)** | D-105 and D-113, by D-151 |
 | **Deferred** | D-039, by D-147 |
 | **Resolved** | D-068, by D-142 · D-057's file format, by D-139 · the D-062 hosting item, by D-136 |
 | **Unchanged** | D-037 · D-062's rules · D-063 · D-065 · D-069 · D-082 · D-092 · D-104 · D-105 · D-107 · D-117 · D-120 · NFR-PERF-01 · NFR-PRIV-01 · every other decision |
-| **Requirement wording** | NFR-PERF-02 (measurement window and transfer definition) · FR-GLB-09 (real 404) · FR-GLB-11 (page-view wording) · the release-gate note (clarification only) |
+| **Requirement wording** | NFR-PERF-02 (measurement window and transfer definition) · FR-GLB-09 (real 404) · FR-GLB-11 (page-view wording) · the release-gate note (clarification only) · **In M1:** NFR-PRIV-03, rewritten for external media (D-152) |

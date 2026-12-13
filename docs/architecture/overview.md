@@ -1,12 +1,13 @@
 # Application architecture
 
-> **Status:** Approved · **Planning step:** 5 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 5 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 5 was approved (D-059 to D-069).
 > - 2026-12-12: Step 6: §5.1, §8 and §10 updated for D-082 (1 MB becomes an optimisation target); §7 updated for D-083 (scrap placement inputs).
 > - 2026-12-12: Step 10 (D-135 to D-147): §5 rewritten for pre-rendered static pages (D-136 supersedes D-061), with a real 404; data travels inside page files with a deliberate prefetch (D-142); originals in private Drive (D-145); analytics deferred (D-147); §8 performance wording aligned with NFR-PERF-01; §10 now records what Step 10 settled.
+> - 2026-12-13: M1 (D-152): photos are external URLs, so the pipeline has no media stage (§1–§4); third-party image requests noted (§4); Films row and §10 updated (Q-4 narrowed to the provider).
 
 How mySpace is put together: its parts, what each is responsible for, how content flows from files to the
 visitor's screen, and where later features connect. The tools were chosen in Step 10 and are in
@@ -17,8 +18,8 @@ visitor's screen, and where later features connect. The tools were chosen in Ste
 ## 1. Principles
 1. **Static core.** The public site is static files on static hosting (D-024). It never depends on a live
    service being up (D-069).
-2. **Content work happens once, at publish.** Checking, resolving, deriving and preparing photos happen in
-   the publish pipeline, never on a visitor's visit (D-060).
+2. **Content work happens once, at publish.** Checking (including photo references), resolving and deriving
+   happen in the publish pipeline, never on a visitor's visit (D-060).
 3. **The app displays and adds behaviour.** It receives resolved, published data only. It never assembles
    content from raw files (D-059).
 4. **Public and preview never mix.** Public output contains published data only. Preview output is local
@@ -29,15 +30,16 @@ visitor's screen, and where later features connect. The tools were chosen in Ste
 ## 2. Architecture at a glance
 ```
 CONTENT STORE (private)        PUBLISH PIPELINE (on each publish)                 PUBLIC OUTPUT (static hosting)
-entries, blocks,        ──▶    1 Check    content checks (D-055)            ──▶   pre-rendered pages + app,
-originals referenced           2 Resolve  drop drafts, link entries,              each page carrying its data
-(private Drive, D-145)                    work out derived content                published photos
-                               3 Media    originals → published versions          404.html, sitemap
-                               4 Build    pages, the app and their data                 │
-                               5 Verify   no drafts or originals in output,             ▼
-                                          weight-budget warning                   VISITOR'S BROWSER
-LOCAL PREVIEW: same pipeline, drafts and temp shown, "PREVIEW"                    the app displays published data;
-banner, never deployed                                                            tidy mode, settling, red circle,
+entries, blocks,        ──▶    1 Check    content checks (D-055),           ──▶   pre-rendered pages + app,
+photo URLs (external                      photo references (D-152)                each page carrying its data
+hosts, D-152)                  2 Resolve  drop drafts, link entries,              (photo URLs, no photo files)
+                                          work out derived content                404.html, sitemap
+                               3 Build    pages, the app and their data                 │
+                               4 Verify   no drafts, temp or media files                ▼
+                                          in output, weight-budget warning        VISITOR'S BROWSER
+LOCAL PREVIEW: same pipeline, drafts and temp shown, "PREVIEW"                    the app displays published data
+banner, never deployed                                                            and loads photos from their hosts;
+                                                                                  tidy mode, settling, red circle,
                                                                                   case-study open, clock, prefetch
 LATER (not built): dashboard ──writes──▶ content store ──▶ same pipeline · guestbook service ◀── app module
 ```
@@ -45,9 +47,9 @@ LATER (not built): dashboard ──writes──▶ content store ──▶ same 
 ## 3. Parts and responsibilities (D-059)
 | Part | Responsible for | Never does |
 |---|---|---|
-| **Content store** | Holding the content contract: entries and blocks, with originals referenced by Drive file ID and kept in a private Google Drive (D-145) | Appear in public output |
-| **Publish pipeline** | Checking, resolving, preparing media, building, verifying | Run during a visitor's visit |
-| **Public output** | Static files: the pre-rendered pages and the app, each page's published data, published photos, `404.html`, the sitemap | Contain drafts, temp values, originals or secrets |
+| **Content store** | Holding the content contract: entries and blocks, with photos referenced by public HTTPS URL at their external hosts (D-152) | Appear in public output |
+| **Publish pipeline** | Checking (including photo references), resolving, building, verifying | Run during a visitor's visit |
+| **Public output** | Static files: the pre-rendered pages and the app, each page's published data (with photo URLs), `404.html`, the sitemap | Contain drafts, temp values, copies of content media, or secrets |
 | **Local preview output** | The same resolution logic, including drafts and temp values, for the owner only | Get deployed or mixed into public output |
 | **The app: presentation** | Turning resolved data into views with the record and scrap layers | Read raw content files |
 | **The app: behaviour** | Tidy mode, settling scraps, the red-pen circle, opening entries, the clock, the console note, the section prefetch (D-142) | Fetch or assemble unpublished content |
@@ -55,11 +57,10 @@ LATER (not built): dashboard ──writes──▶ content store ──▶ same 
 ## 4. The publish pipeline
 | Stage | What it does | Related |
 |---|---|---|
-| **1 Check** | Runs every content check across the whole published content. Errors block, warnings report. | D-055, NFR-MAINT-02 |
+| **1 Check** | Runs every content check across the whole published content, including photo references (HTTPS URL, not a sharing page, alt text). Errors block, warnings report. Hosts aren't contacted. | D-055, D-152, NFR-MAINT-02 |
 | **2 Resolve** | Drops drafts, resolves references between entries, works out derived content: Timeline, toolbox, map places, hero line, teaser | D-053, D-054, D-060 |
-| **3 Media** | Reads originals from the private Drive through the Drive API, then makes published versions: location and device data removed, sized and optimised. Fails if an original is missing or publicly shared. | D-056, D-145, NFR-PRIV-03 |
-| **4 Build** | Produces the pre-rendered pages and the app, with each page's **published data** inside its own files | D-060, D-136, D-142 |
-| **5 Verify** | Confirms public output has no draft or temp content and no original files. Adds up Home's first-visit weight and **warns** on overrun. | D-064, D-067 |
+| **3 Build** | Produces the pre-rendered pages and the app, with each page's **published data** inside its own files | D-060, D-136, D-142 |
+| **4 Verify** | Confirms public output has no draft or temp content and no copies of content media files. Adds up Home's first-visit weight and **warns** on overrun. | D-064, D-067 |
 
 **Two kinds of output, one resolution logic:**
 - **Public output:** only resolved published data. This is the only thing deployed.
@@ -68,6 +69,11 @@ LATER (not built): dashboard ──writes──▶ content store ──▶ same 
 
 Excluding drafts is the pipeline's job. The app doesn't just hide them, because anything in the output
 can be downloaded.
+
+**External media (D-152):** the pipeline never downloads or processes photos. The visitor's browser loads
+each photo from its external host, so that host sees the visitor's request, and the host's availability
+and the photo's size affect the page. The owner prepares photos before publishing them, including removing
+location and device data (NFR-PRIV-03).
 
 ## 5. The app (D-136)
 mySpace is built as **pre-rendered static pages with navigation in the browser** (D-136, which supersedes
@@ -144,12 +150,12 @@ Nothing here is built in v1.
 | **Editor dashboard** | Writes the content contract into the content store, then runs the **same pipeline and checks** | Never writes public output directly. Sign-in exists only for the dashboard; the public site has no accounts. |
 | **Guestbook** | A separate service used by one isolated app module | Notes are stored apart from authored content (D-058). If it fails, the rest of the site is unaffected. How approved notes appear is decided when that release is planned. |
 | **Analytics** (deferred, D-147) | One isolated, removable app module that listens to the *page viewed* announcement (D-092) | Must meet NFR-PRIV-01 as written. Deferred to a later release with D-039. |
-| **Films** | The media stage gains video handling | Video hosting wasn't decided in Step 10. Open question Q-4 in STATUS. |
+| **Films** | Trips gain an external video reference with an explicit list of supported providers (D-152) | Hosting is external (D-152); the provider is open question Q-4 in STATUS. |
 
 ## 10. Settled in Step 10
 - **Data loading** (D-068): resolved by D-142, see §5.2.
 - **Hosting fallback** (D-062): no fallback that sends every address to the app. Listed addresses are
   pre-rendered, and unknown ones get `404.html` with an HTTP 404 (D-136, D-143).
 - **Tools:** chosen in D-135 to D-149, see [../tech/evaluation.md](../tech/evaluation.md).
-- **Not decided in Step 10:** video hosting for Films (§9), a later release. Recorded as open question Q-4
-  in [../STATUS.md](../STATUS.md).
+- **Not decided in Step 10:** video hosting for Films (§9), a later release. In M1, D-152 settled that it's
+  external; which provider stays open question Q-4 in [../STATUS.md](../STATUS.md).

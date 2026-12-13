@@ -1,11 +1,12 @@
 # Roadmap
 
-> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 8 was approved (D-110 to D-114).
 > - 2026-12-12: Step 10 (D-143 to D-147): M0 complete; M1's exit conditions use the chosen tools and include the M1 verification list; owner tasks for M1 added; analytics added to the post-launch review.
+> - 2026-12-13: M1 (D-150 to D-152): M1's exit condition has no Drive or federation, and staging shows the skeleton built from sample fixtures; owner tasks are GitHub and Vercel only; M4 includes the content-phase switch (D-151).
 
 The order of work from planning to v1 and beyond. Milestones are ordered by **dependency**, with exit
 conditions and **no dates**: the one-month timeline is an aspiration, not a deadline (D-014). How each
@@ -15,15 +16,15 @@ change is made is in [workflow.md](workflow.md).
 | # | Milestone | Delivered as | Exit condition |
 |---|---|---|---|
 | **M0** | Planning done | `docs/` direct branches | Steps 9 and 10 approved. **Done** once the Step 10 docs merge. |
-| **M1** | Foundations | PCR | **Starts only on the owner's explicit go-ahead (D-011)** · GitHub repository with auto-delete off (D-117, see workflow.md §12) · CI with separate credentials (workflow.md §16) · Drive access for originals through OIDC and Workload Identity Federation (D-145) · the M1 verification list passes ([../tech/evaluation.md](../tech/evaluation.md) §14) · the contract defined · the pipeline goes from check to build to verify · guardrails run · an empty site reaches staging · baseline merged to `main` |
+| **M1** | Foundations | PCR | **Starts only on the owner's explicit go-ahead (D-011)** · GitHub repository with auto-delete off (D-117, see workflow.md §12) · CI with separated credentials and no Google credentials (D-150, workflow.md §16) · external media URLs checked as the contract requires (D-152) · the M1 verification list passes ([../tech/evaluation.md](../tech/evaluation.md) §14) · the contract defined · the pipeline goes from check to build to verify · guardrails run · the unstyled site skeleton reaches protected staging, built from synthetic sample fixtures under a SAMPLE DATA banner (D-151) · baseline merged to `main` |
 | **M2** | Design system and frame | PCR | Tokens, components, placement, motion, tidy mode · frame, navigation, app state, data access · the five empty sections navigable on staging · checks pass · baseline merged to `main` |
 | **M3** | Sections | **One PCR per section**, in D-111 order | Every section and detail page built against sample fixtures · content-only check passes for every type · baseline merged to `main` |
-| **M4** | Real content | Direct `feature/` branches (the owner's content) | No temp markers · publishing checks pass · baseline merged to `main` |
+| **M4** | Real content | Direct `feature/` branches (the owner's content) | No temp markers · publishing checks pass · the content-phase switch merged (D-151) · baseline merged to `main` |
 | **M5** | v1 launch | `develop` → `main` as the **declared v1 release** | Release gate passes · tagged · `main` served publicly for the first time |
 
-- **Owner tasks before or during M1:** create the GitHub, Vercel and Google Cloud accounts and the project;
-  confirm Vercel Hobby eligibility (personal, non-commercial use, D-143); share the originals folder with
-  the read-only service account (D-145).
+- **Owner tasks before or during M1:** the GitHub and Vercel setup in [setup.md](setup.md), including
+  confirming Vercel Hobby eligibility (personal, non-commercial use, D-143) and adding the staging token as a
+  repository secret (D-150). No Google account or project is needed (D-152).
 - Each milestone from M1 to M4 ends with a `develop` → `main` **baseline merge**, approved by the owner.
   `main` isn't served publicly until M5 (D-104).
 - **Each milestone ends with a short roadmap review**: what changed, what's next, whether the order still

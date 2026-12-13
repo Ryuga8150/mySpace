@@ -1,6 +1,6 @@
 # Requirements
 
-> **Status:** Approved · **Planning step:** 3 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 3 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
@@ -10,6 +10,7 @@
 > - 2026-12-12: Step 6 (D-078, D-079, D-082, D-083): NFR-PERF-02 relabelled as an optimisation target (not a gate); the D-067 note replaced and moved below the table, where it no longer breaks the rows; amended FR-GLB-02, FR-GLB-07, FR-GLB-08, FR-GLB-11 and FR-HOME-03.
 > - 2026-12-12: Step 7 (D-094, D-098): NFR-MAINT-01 gains an automated check; FR-HOME-04's teaser count set.
 > - 2026-12-12: Step 10 (D-136, D-142, D-146, D-147): FR-GLB-09 now requires a real HTTP 404; FR-GLB-11 sends the *page viewed* announcement (counting deferred); NFR-PERF-02's measurement window and transfer definition made explicit (intent unchanged); the release-gate note clarified. NFR-PERF-01 and NFR-PRIV-01 unchanged.
+> - 2026-12-13: M1 (D-152): NFR-PRIV-03 rewritten for externally hosted media. The owner prepares photos before publishing; the site no longer processes them.
 
 Testable requirements for **v1**, derived from [scope-and-releases.md](scope-and-releases.md). Each
 requirement has an ID, one "must" sentence, acceptance checks, at least one verification method, and a
@@ -104,7 +105,7 @@ must display a role correctly with any number, including none.
 | NFR-COMP-01 | Supported devices and browsers (D-038) | Latest 2 versions of Chrome, Safari (desktop and iPhone), Firefox, Edge · from 360 px to large desktop · touch and keyboard | MAN |
 | NFR-PRIV-01 | Privacy-respecting measurement | Analytics count totals only, with no cookies and no personal data · no third-party requests that track visitors | INSP, AUTO |
 | NFR-PRIV-02 | No phone number | Not on any page, not in the linked PDF | AUTO, CONT |
-| NFR-PRIV-03 | Photo privacy (D-056) | Every published photo has its location and device data removed · original photo files never appear in public output | AUTO |
+| NFR-PRIV-03 | Photo privacy (D-152) | The owner removes location and device data from every photo before publishing it to its external host (owner checklist) · public output contains no copies of content media; it only references them by HTTPS URL | CONT, AUTO |
 | NFR-SEC-01 | Safe publishing | Served only over secure connections (HTTPS) · no secrets or private data in the published files | AUTO, INSP |
 | NFR-CONT-01 | Real content only | No fictional or temp content at launch · site facts match the résumé PDF | CONT |
 | NFR-CONT-02 | Confidential work framed safely | ION work uses relative metrics, a generic product description, redrawn diagrams, and focuses on reasoning | CONT |

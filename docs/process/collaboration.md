@@ -1,11 +1,12 @@
 # Multi-conversation collaboration
 
-> **Status:** Approved · **Planning step:** 9 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 9 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 9 was approved (D-122 to D-133).
 > - 2026-12-12: Intro updated: session messaging settled by D-148 (Step 10).
+> - 2026-12-13: M1 (D-152): "originals" removed from the content-data lists; photos are external references (wording only).
 
 How Claude sessions and subagents work together: roles, context, briefs, hand-offs, reviews, who edits
 the canonical documents, conflicts, the end of a session and escalation. The Git side (branches,
@@ -19,7 +20,7 @@ Claude Code's built-in session tools (D-148).
 - **Orchestrator:** whoever runs a PCR: a PCR session, or the primary session itself
   ([workflow.md §13](workflow.md)).
 - **Canonical documents:** the approved specifications and process records (§7).
-- **Content data:** the portfolio itself: entries, photos, films, originals, real copy (§7).
+- **Content data:** the portfolio itself: entries, photo references, films, real copy (§7).
 - **Proposal:** a suggested change to a canonical document, written by a session that can't edit it. It
   sits in that session's hand-off or PCR record until the owner decides on it.
 
@@ -133,7 +134,7 @@ owner approves or confirms them**, with one exception: operational STATUS update
 | Specifications: `product/`, `architecture/`, `design/`, `tech/`, and content specs and schemas such as `content-model.md` | Yes | Primary session only | Proposed. Applied **after the owner approves**. |
 | Approved design references (`prototype-v1.html`, `design-system-preview.html`) | Yes | Primary session only | Proposed. Applied **after the owner approves**. |
 | PCR records (`process/pcr/PCR-name.md`) | No: belongs to its PCR | That PCR's orchestrator | On its own PCR branch. One file per PCR. |
-| **Content data:** project, trip and other entries, photos, films, originals, real copy, and the working draft `content/inventory.md` (it's draft copy, not a spec) | **No** | **The task that owns those files** (D-119) | The normal feature, PCR or direct workflow, with review and approved merges. Checked against `content-model.md` by the content checks (D-055). |
+| **Content data:** project, trip and other entries, photo references, films, real copy, and the working draft `content/inventory.md` (it's draft copy, not a spec) | **No** | **The task that owns those files** (D-119) | The normal feature, PCR or direct workflow, with review and approved merges. Checked against `content-model.md` by the content checks (D-055). |
 | Code, and docs that live with the code | No | The task that owns them (D-119) | Same change, same branch (D-106) |
 
 **How a canonical edit lands:**

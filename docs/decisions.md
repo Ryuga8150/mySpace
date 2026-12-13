@@ -1,6 +1,6 @@
 # Decision log
 
-> **Status:** Live · **Last updated:** 2026-12-12
+> **Status:** Live · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
@@ -14,6 +14,7 @@
 > - 2026-12-12: Step 8 approved. Added D-099–D-121. Version control started (D-101).
 > - 2026-12-12: Step 9 approved. Added D-122–D-133. D-018, D-106 and D-118 marked partly superseded; D-116 marked clarified.
 > - 2026-12-12: Step 10 approved. Added D-134–D-149. D-061 and D-100 marked Superseded; D-056, D-059, D-064 and D-099 marked partly superseded; D-068 marked resolved; D-039 marked deferred.
+> - 2026-12-13: M1 planning approved. Added D-150–D-152 (owner-confirmed). D-141, D-145 and D-056 marked Superseded by D-152; D-055 and D-099 marked partly superseded by D-152; D-144 marked partly superseded by D-150; D-105 and D-113 marked clarified by D-151. D-059, D-069 and D-097 marked partly superseded by D-152 (media stage removed), with owner approval.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -426,12 +427,12 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 - **Alternatives considered:** Draft/published only; published only.
 
 ### D-055 · Checks before publishing
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 4
 - **Decision:** The checks run across the whole published content. Errors block publishing: structure, IDs, internal references (they must resolve, and published content can't reference drafts), external link syntax, whole-site rules, shared lists, temp markers, phone-number patterns in published text and link destinations (owner-reviewed exceptions allowed), alt text, media exposure, drafts in output. Warnings don't block: external links that can't be reached, guideline issues. The full list is in content-model.md.
 - **Alternatives considered:** Warnings only; a manual checklist.
 
 ### D-056 · Media lifecycle
-- **Status:** Confirmed, partly superseded by D-145 · **Date:** 2026-12-12 · **Step:** 4
+- **Status:** Superseded by D-152 (was Confirmed, partly superseded by D-145) · **Date:** 2026-12-12 · **Step:** 4
 - **Decision:** Originals are private source files stored with their entry or block. They're never changed and never exposed in public output. Published versions are generated with location and device data removed, sized and optimised. This applies to photos in entries, nested build-log entries and blocks.
 - **Why:** Phone photos can reveal home locations. The weight budget needs sized photos.
 - **Alternatives considered:** Publishing photos with their original data.
@@ -452,7 +453,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md](architecture/overview.md).
 
 ### D-059 · Parts, responsibilities and two kinds of output
-- **Status:** Confirmed, partly superseded by D-142 · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-142 and D-152 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Content store (private) → publish pipeline (check → resolve → media → build → verify) → output → the app (presentation plus behaviour). **Public output** contains only resolved published data: the app, published data files, published photos, the no-script fallback and the sitemap, as static files only (D-024). **Local preview output** comes from the same resolution logic, may contain drafts and temp values, and is never deployed or included in public output. The presentation receives resolved data only.
 
 ### D-060 · Content work happens once, at publish
@@ -501,7 +502,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Decision:** How section data loads (on demand, preloading, all at once) is decided with the technology. NFR-PERF-02 is unchanged.
 
 ### D-069 · Later features connect to a static core
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** The public site never depends on a live service. <br>• **Dashboard:** writes the content store, then runs the same pipeline and checks; sign-in exists only for the dashboard. <br>• **Guestbook:** a separate service behind one isolated app module, with notes stored apart from authored content; its failure doesn't affect the site. <br>• **Analytics:** one isolated, removable module. <br>• **Films:** added to the media stage. <br>Nothing is built in v1.
 
 ---
@@ -650,7 +651,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 - **Decision:** **Steps for adding a new entry type or presentation pattern:** <br>1. contract <br>2. checks <br>3. presenter with its variants <br>4. a registry row <br>5. a section placement, if it appears somewhere new <br>6. new design-system components if needed, shown in the preview sheet <br>7. a sample entry in the content-only check
 
 ### D-097 · Later-feature slots named, not built
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 7
 - **Decision:** **Later-feature slots are named, not built** (D-031, D-069): <br>• **Dashboard:** a separate part that writes the content store and runs the same pipeline and checks <br>• **Guestbook:** its own service and data access, plus an app module, planned with its release <br>• **Films:** the pipeline's media stage, plus a video component
 - **Alternatives considered:** Empty placeholder modules.
 
@@ -664,7 +665,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](process/workflow.md) and [process/roadmap.md](process/roadmap.md).
 
 ### D-099 · One private repository
-- **Status:** Confirmed, partly superseded by D-145 · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **One private repository** for code, content, originals and docs. Settles Q-2. A public showcase later is a fresh, code-only repository, never this one made public.
 - **Why:** A public repository would expose originals with location data, drafts, temp content and early confidential ION drafts, and would conflict with D-056 and D-059. The owner first chose public, then switched.
 - **Alternatives considered:** One public repository; two repositories (public code, private content).
@@ -693,7 +694,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Publishing and releasing.** <br>• **Publish** = any approved change going live: a merge into `main`, once the automated checks pass. <br>• **Release** = a declared roadmap milestone going live (v1, a later group). It must also pass the release gate (D-109). <br>• Promoting `develop` to `main` needs automated checks plus owner approval, and the full gate **only** for a declared release. <br>• **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at milestone ends as approved baselines, and the first public publish is the v1 release.
 
 ### D-105 · Staging from develop
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-151 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Staging:** `develop` builds a non-public staging site from published content only (never drafts, D-064). It's not indexed or linked. Hosting is chosen in Step 10.
 
 ### D-106 · Commits and docs, with the shared-doc rule
@@ -728,7 +729,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Alternatives considered:** Interactive first.
 
 ### D-113 · Launch needs real content in every section
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-151 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Launch needs real content in every section**
 - **Alternatives considered:** Launching with empty sections hidden.
 
@@ -878,7 +879,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 - **Alternatives considered:** Valibot; JSON Schema + Ajv.
 
 ### D-141 · Photos: sharp and exifr
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Status:** Superseded by D-152 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 10
 - **Decision:** sharp produces a few widths in AVIF and WebP and strips all metadata. exifr then verifies every published photo, and the publish fails if any location or device data is left. Images load lazily, independent of data prefetching.
 - **Why:** Enforces D-056's privacy rule, with an independent check after stripping.
 - **Alternatives considered:** ImageMagick.
@@ -896,13 +897,13 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 - **Alternatives considered:** Cloudflare (first recommended); Netlify; GitHub Pages.
 
 ### D-144 · Repository, CI, deployments and credentials
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Status:** Confirmed, partly superseded by D-150 · **Date:** 2026-12-12 · **Step:** 10
 - **Decision:** A private GitHub repository, automatic branch deletion off (D-117), with GitHub Actions. The full suite (D-120) runs on every branch. **Each credential is given to a job only for its purpose**, not because the job runs on `develop` or `main` (table in tech/evaluation.md §8 and workflow.md §16): <br>• Task, direct and PCR branches: checks with fixtures and sample photos; no Drive federation, no Vercel token, no deployment. <br>• `develop`: the content-build job alone gets Drive federation (`drive-content` environment); the staging-deploy job alone gets the staging Vercel token (`staging` environment, `develop` only). <br>• `main` before the approved v1 release: the content-build job gets Drive federation; **no Vercel token and no deployment** (D-104). <br>• `main` after the v1 release: the production-deploy job gets the production token (`production` environment, `main` only), created as part of the owner-approved v1 release (D-107). <br>Staging and production use separate tokens. Turning on production deployment is a settings change that needs the owner's approval. Vercel's Git deployments stay off.
 - **Why:** The owner chose GitHub and GitHub Actions. The owner's review separated checks from deployments and each credential from the others.
 - **Alternatives considered:** GitLab; the host's own builds.
 
 ### D-145 · Originals in a private Google Drive, through the Drive API
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Status:** Superseded by D-152 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 10
 - **Decision:** **Supersedes D-100; partly supersedes D-099 (originals aren't in the repository) and D-056 (originals are referenced by their entry, not stored with it; its privacy rules are unchanged).** <br>**Access:** a dedicated read-only service account, used through **GitHub Actions OIDC with Google Workload Identity Federation and service-account impersonation**; no long-lived key. The federation's attribute condition restricts it to this repository, the trusted content-build workflow file, the `develop` and `main` branches and the `drive-content` environment, with no broad identity-pool access. Local preview uses the owner's own read-only Google sign-in. <br>**Rules:** entries refer to originals by stable Drive file ID; originals are never publicly shared; the publish fails if a referenced original is missing or publicly shared; processed photos are cached by checksum. M1 verifies the service account can reach the folder and read its files. <br>**Accepted trade-off:** originals are outside Git history.
 - **Why:** The owner chose Drive only, through the API. The owner's review replaced a stored key with OIDC and Workload Identity Federation.
 - **Alternatives considered:** Git LFS for originals used on the site plus a Drive archive (first recommended); Git LFS for everything; Drive share links (ruled out: originals carry location data).
@@ -930,3 +931,31 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 - **Decision:** Node's current LTS release and **npm** with a committed lockfile. Exact versions are locked in M1.
 - **Why:** The owner accepted the recommendation: npm ships with Node.
 - **Alternatives considered:** pnpm.
+
+---
+
+## M1 (2026-12-13)
+Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. The owner confirmed all three entries explicitly.
+
+### D-150 · Credentials on GitHub Free
+- **Status:** Confirmed · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Partly supersedes D-144** (its GitHub environments and Drive federation parts). <br>• A private repository on GitHub Free has no environments or environment secrets, so **none are used**. <br>• **One credential before v1:** `VERCEL_TOKEN_STAGING`, a **repository-level secret**. Only the `deploy-staging` job of the content-build workflow references it. That job runs only after a successful build from a push to `develop`, and checks the ref and event first. <br>• **Residual risk, accepted for M1:** a repository-level secret isn't technically limited to a branch, workflow or job. A workflow added or changed on any pushed branch could read it if written to. <br>• **Compensating controls (detective, not a hard boundary):** a full-suite guard fails if any other job references the token; QA reviews every change under `.github/`; the repository stays private with write access limited to trusted contributors; staging stays behind Vercel Deployment Protection. <br>• **No Google credentials and no OIDC:** no Google Cloud project, service account, Drive API, Workload Identity Federation, Google variables or secrets; no job requests `id-token: write` for media. <br>• D-144's other rules stay: checks run on every branch without secrets; deployments come only from `develop`, and from `main` after v1; Vercel's Git deployments stay off. <br>• **No production token or production deployment before v1.** How production is protected then is an owner decision.
+- **Why:** The owner chose to stay on GitHub Free and accepted the residual risk of a repository-level secret, with the compensating controls. The owner's review required the risk to be stated plainly, not described as a technical restriction. D-152 then removed every Google credential.
+- **Alternatives considered:** GitHub Pro with environment secrets and deployment branch rules.
+- **Details:** [tech/evaluation.md](tech/evaluation.md) §8 · [process/workflow.md](process/workflow.md) §16
+
+### D-151 · Content sources before real content
+- **Status:** Confirmed · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Clarifies D-105, D-113 and D-144.** An empty content store can't pass D-055 (for example, exactly one featured published project), so: <br>• The source is chosen by one function, `resolveSource()`, from the **CI run context** (checks, `develop`, `main` or release), which can't be overridden, and a **committed, reviewed `config/content-phase.json`** (`pre-content` or `content`). CI rejects source flags and environment-variable overrides. Local preview flags may choose local content; local output is never deployed. <br>• **Local preview:** fixtures by default; the owner's local content with `--content`. **Checks:** fixtures; real content also checked, non-blocking in `pre-content`, blocking in `content`. **`develop`:** fixtures with a visible **SAMPLE DATA** banner in `pre-content`; published real content in `content`; protected staging either way. **`main`:** no content build in `pre-content`; real content in release mode in `content`; no deployment before v1. **Release:** not permitted in `pre-content`. <br>• **Release mode** is set by the CI context, never by a flag. It refuses any file under `fixtures/`, fails if the output contains a fixture ID or the banner marker, and fails in phase `pre-content`. <br>• **M4 switch:** once real content passes every D-055 check, a `feature/content_phase_switch` branch changes only `config/content-phase.json`; checks run on real content in full and blocking; QA reviews it and the owner approves the merge. Returning to `pre-content` is also a reviewed change the owner approves. <br>• CI never depends on external media hosts being reachable.
+- **Why:** Lets M1 put a working skeleton on staging before real content exists, without any way for fixtures to reach a release. The owner's review required the source to be chosen by context and a reviewed file, not by a free variable.
+- **Alternatives considered:** An unrestricted source variable in CI (revision 2 of the M1 plan, rejected by the owner).
+- **Details:** [process/workflow.md](process/workflow.md) §7, §16
+
+### D-152 · External media references
+- **Status:** Confirmed (the owner's decision) · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Supersedes D-145, D-141 and D-056. Partly supersedes D-055** (its media-exposure error), **D-099** (originals), **D-059** (the media stage and published photos in the output), and **D-069** and **D-097** (Films added to the media stage). <br>• Images and videos are **hosted externally** and referenced by **public URLs**. No private Google Drive for media, and no replacement storage provider or media service. <br>• Content stores the reference; the static site uses it directly; the visitor's browser loads media from the host. mySpace **doesn't download, transform, re-encode or strip metadata** from media, and runs no image proxy or runtime optimiser (static export, D-135). <br>• **Images in v1:** URL, alt text (required unless marked decorative), decorative flag, optional caption. The 8 entry types and 11 blocks don't change. Published image URLs must be valid **HTTPS**; unsafe schemes, malformed URLs and known sharing-page links (not direct images) are errors; missing alt text is an error. Hosts don't need to be reachable during CI. <br>• **Rendering:** photo slots keep their fixed shapes (D-080), so layout shift is controlled without width or height fields. <br>• **Videos:** external hosting is the direction when an approved video feature arrives. **No video field in v1** (Films stay deferred). A future video contract must define supported providers and embed behaviour; arbitrary HTML or iframe markup is never rendered. <br>• **The owner is responsible** for preparing media before publishing it: location and device data removed, sized and compressed, and kept available at a stable URL (NFR-PRIV-03, rewritten).
+- **Why:** The owner's product decision: media management by external links, with no Google Drive or Google Cloud infrastructure.
+- **Alternatives considered:** Private Google Drive originals read through the Drive API with Workload Identity Federation (D-145).
+- **Accepted trade-offs:** host availability and URL stability become dependencies; image size and compression affect LCP; third-party hosts see visitor requests; mySpace can't strip metadata from files it never processes; ordinary sharing links aren't direct image URLs.
+- **Details:** [product/content-model.md](product/content-model.md) §8 · [tech/evaluation.md](tech/evaluation.md) §9
+
