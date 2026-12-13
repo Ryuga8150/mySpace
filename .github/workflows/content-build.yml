@@ -1,0 +1,108 @@
+# Builds the site and, for a push to develop, deploys it to the protected staging
+# preview (D-104, D-143, D-144, D-150, D-151; workflow.md section 16).
+#
+# `build` never sees a credential. `deploy-staging` is the only job that references
+# the staging token, and it runs no code from the repository.
+name: content-build
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# Read-only token, nothing else. No id-token: no job asks for an identity (D-150).
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      # check -> resolve -> build -> verify, for the source the CI context selects (D-151).
+      # No source flags are passed: the run context decides.
+      - name: Publish
+        run: npm run publish
+
+      # Turns out/ into Vercel's prebuilt output, using vercel.json. No CLI, no token.
+      # On develop a missing out/ fails the job. On main (pre-content) publish builds
+      # nothing, so there is nothing to wrap and nothing is uploaded.
+      - name: Make the prebuilt output
+        id: prebuilt
+        run: node scripts/ci/build-output.mjs ${{ github.ref == 'refs/heads/develop' && '--require-out' || '' }}
+
+      - name: Upload the prebuilt output
+        if: steps.prebuilt.outputs.built == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: .vercel/output
+          if-no-files-found: error
+          retention-days: 7
+          # The folder is our own build output, wrapped from the public site.
+          include-hidden-files: true
+
+  deploy-staging:
+    needs: build
+    # A manual run never deploys. Only a push to develop reaches this job.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # No GITHUB_TOKEN scopes: downloading this run's artifact needs none.
+    permissions: {}
+    # One deploy at a time; a newer push waits rather than cancelling a running deploy.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      # Re-checks the conditions above, so a mistaken edit to the `if` can't deploy
+      # from another branch or from a manual run.
+      - name: Confirm this is a push to develop
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "Refusing to deploy: not a push to develop." >&2
+            exit 1
+          fi
+
+      # No checkout in this job: it runs no code from the repository.
+      - name: Download this run's prebuilt output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/deploy/.vercel/output
+
+      # The Vercel CLI needs Node 22 or newer. Keep this major in step with .nvmrc
+      # (a unit test checks they match).
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      # Only the CLI, at an exact version, with lifecycle scripts off. Not from the
+      # repository's package.json.
+      - name: Install the Vercel CLI
+        run: npm install --prefix "$RUNNER_TEMP/vercel-cli" --ignore-scripts --no-save --no-audit --no-fund vercel@69.1.0
+
+      # The only step that references the token. It goes in as an environment variable.
+      - name: Deploy the preview
+        working-directory: ${{ runner.temp }}/deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN_STAGING }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: >-
+          "$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel" deploy
+          --prebuilt --environment=preview --yes --token "$VERCEL_TOKEN"
