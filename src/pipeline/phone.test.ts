@@ -55,6 +55,25 @@ describe('findPhoneLike', () => {
     expect(found('9876543, 21')).toEqual(['9876543']);
   });
 
+  it('treats a complete ISO date, with or without a time, as a hard boundary', () => {
+    expect(found('2024-05-20 2024-05-20')).toEqual([]);
+    expect(found('2024-05-20|2024-05-20')).toEqual([]);
+    expect(found('Dates 2024-05-20, 2024-05-21 and 2024-05-22')).toEqual([]);
+    expect(found('2024-05-20T10:30 2024-05-21T11:45:10Z')).toEqual([]);
+    expect(found('2024-05-20 10:30 2024-05-21 11:45:10')).toEqual([]);
+    expect(found('2024-05-20T10:30:00.123+05:30')).toEqual([]);
+    // a number next to a date is still a number
+    expect(found('2024-05-20 call 98765 43210')).toEqual(['98765 43210']);
+    expect(found('98765 43210 2024-05-20')).toEqual(['98765 43210']);
+    expect(found('2024-05-20 98765 43210')).toEqual(['98765 43210']);
+    expect(found('on 2024-05-20T10:30 call 9876543210')).toEqual(['9876543210']);
+    // not a complete date: still read as digits
+    expect(flagged('2024-13-45 2024-99-99')).toBe(true);
+    expect(redactPhoneLike('built 2024-05-20 for 98765 43210')).toBe(
+      `built 2024-05-20 for ${REDACTED}`,
+    );
+  });
+
   it('flags a grouped number (the owner records it as a reviewed exception)', () => {
     expect(found('1,234,567 visits')).toEqual(['1,234,567']);
     expect(found('1,234,567 visits', ['1,234,567'])).toEqual([]);
@@ -127,6 +146,26 @@ describe('findPhoneLike: evasions are caught (D-010)', () => {
       expect(found(`call ${digits}`), name).toEqual([PHONE]);
     }
     expect(normalise('९८७ ٦٥')).toBe('987 65');
+  });
+
+  it('invisible characters outside the format category', () => {
+    const invisibles: Record<string, string> = {
+      'combining grapheme joiner U+034F': '\u034F',
+      'variation selector U+FE00': '\uFE00',
+      'variation selector U+FE0F': '\uFE0F',
+      'Mongolian selector U+180B': '\u180B',
+      'Mongolian selector U+180C': '\u180C',
+      'Mongolian selector U+180D': '\u180D',
+      'Hangul choseong filler U+115F': '\u115F',
+      'Hangul jungseong filler U+1160': '\u1160',
+      'Hangul filler U+3164': '\u3164',
+      'halfwidth Hangul filler U+FFA0': '\uFFA0',
+      'braille blank U+2800': '\u2800',
+    };
+    for (const [name, char] of Object.entries(invisibles)) {
+      expect(found(`98765${char}43210`), name).toEqual([PHONE]);
+      expect(found([...PHONE].join(char)), name).toEqual([PHONE]);
+    }
   });
 
   it('every kind of separator', () => {

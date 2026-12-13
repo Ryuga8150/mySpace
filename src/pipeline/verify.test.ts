@@ -214,6 +214,104 @@ describe('verify: seeded violations', () => {
     expect(errorCodes(verify(page, { numberExceptions: ['98765 43210'] }))).toEqual([]);
   });
 
+  it('SAFE-PHONE-LIKE: adjacent dates in separate blocks are not one number', () => {
+    for (const html of [
+      '<h5>2024-05-20</h5><p>2024-05-20</p>',
+      '<h5>2024-05-20</h5><p>2024-05-21</p>',
+      '<li>2024-05-20</li><li>2024-05-20</li>',
+      '<p>2024-05-20T10:30</p><p>2024-05-21 11:45</p>',
+      '<td>2024-05-20</td><td>2024-05-20</td>',
+      '<p>2024-05-20 2024-05-20</p>',
+    ]) {
+      expect(errorCodes(verify({ 'a.html': html })), html).toEqual([]);
+    }
+    // a phone number beside a date is still caught
+    expect(errorCodes(verify({ 'a.html': '<h5>2024-05-20</h5><p>98765 43210</p>' }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(errorCodes(verify({ 'a.html': '<p>2024-05-20 98765 43210</p>' }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+  });
+
+  it('SAFE-PHONE-LIKE: block tags are hard breaks, inline tags join', () => {
+    for (const tag of [
+      'p',
+      'li',
+      'td',
+      'th',
+      'div',
+      'h1',
+      'h5',
+      'section',
+      'tr',
+      'dd',
+      'figcaption',
+    ]) {
+      expect(
+        errorCodes(verify({ 'a.html': `<${tag}>98765</${tag}><${tag}>43210</${tag}>` })),
+        tag,
+      ).toEqual([]);
+      // the whole number in one block is caught
+      expect(errorCodes(verify({ 'a.html': `<${tag}>98765 43210</${tag}>` })), tag).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+    }
+    expect(errorCodes(verify({ 'a.html': '98765<br>43210' }))).toEqual([]);
+    for (const tag of ['b', 'strong', 'em', 'i', 'span', 'a', 'code', 'small', 'mark']) {
+      expect(errorCodes(verify({ 'a.html': `<${tag}>98765</${tag}> 43210` })), tag).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+      expect(errorCodes(verify({ 'a.html': `<${tag}>98765</${tag}>43210` })), tag).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+    }
+  });
+
+  it("SAFE-PHONE-LIKE: names of the site's own static files are not read", () => {
+    const chunk = 'jkg5077259utx';
+    expect(
+      errorCodes(
+        verify({
+          'a.html': `<script src="/_next/static/chunks/${chunk}.js" async=""></script><link rel="stylesheet" href="/_next/static/css/${chunk}.css"><p>ok</p>`,
+        }),
+      ),
+    ).toEqual([]);
+    // the same names in the page data
+    expect(
+      errorCodes(
+        verify({
+          'a.txt': `1:["/_next/static/chunks/${chunk}.js","static/chunks/${chunk}.js"]\n{"b":"${chunk}"}`,
+          'b.html': `<script>self.__next_f.push([1,"\\"static/chunks/${chunk}.js\\" \\"b\\":\\"${chunk}\\""])</script>`,
+        }),
+      ),
+    ).toEqual([]);
+    // a local file of a static type in an attribute
+    expect(
+      errorCodes(
+        verify({
+          'c.html': `<img src="/media/${chunk}.png" srcset="/media/${chunk}.png 1x, /media/${chunk}.webp 2x"><a href="./${chunk}.svg">x</a>`,
+        }),
+      ),
+    ).toEqual([]);
+    // but text, other pages and external addresses are still read
+    expect(errorCodes(verify({ 'd.html': `<p>ph${'9876543210'}</p>` }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(errorCodes(verify({ 'e.html': '<a href="/projects/ph9876543210">x</a>' }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(
+      errorCodes(verify({ 'f.html': '<a href="https://example.com/9876543210">x</a>' })),
+    ).toEqual(['SAFE-PHONE-LIKE']);
+    expect(errorCodes(verify({ 'g.html': '<a href="tel:+919876543210">x</a>' }))).toContain(
+      'SAFE-PHONE-LIKE',
+    );
+    expect(errorCodes(verify({ 'h.html': `<a href="tel:${chunk}">x</a>` }))).toContain(
+      'SAFE-PHONE-LIKE',
+    );
+  });
+
   it('SAFE-PHONE-LIKE: separate blocks are read as separated, scripts are read as written', () => {
     expect(errorCodes(verify({ 'a.html': '<ul><li>12</li><li>345</li></ul>' }))).toEqual([]);
     // numbers in a script are read as written, with the comma as a separator (the owner can record an exception)

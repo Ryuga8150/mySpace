@@ -33,6 +33,9 @@ const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const PHONE_SCHEMES = /^\s*(tel|sms|callto|facetime|facetime-audio|whatsapp):/i;
 const PHONE_SCHEME_IN_TEXT = /(?<![\w-])(tel|sms|callto|facetime|facetime-audio|whatsapp):/i;
 
+/** Invisible characters outside the Cf category (U+034F, U+FE00-FE0F, U+180B-180D, U+115F, U+1160, U+3164, U+FFA0, U+2800). */
+const INVISIBLE = /[\u034F\uFE00-\uFE0F\u180B-\u180D\u115F\u1160\u3164\uFFA0\u2800]/g;
+
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   nbsp: ' ',
   ensp: ' ',
@@ -99,6 +102,9 @@ export function normalise(text: string): string {
     .replace(/\\([\s!-/:-@[-`{-~])/g, '$1');
   result = result.normalize('NFKC');
   result = result.replace(/\p{Cf}/gu, '').replace(/[^\P{Cc}\s]/gu, '');
+  // Characters that show nothing but are not format characters: combining grapheme joiner, variation
+  // selectors, Mongolian free variation selectors, Hangul fillers, braille blank.
+  result = result.replace(INVISIBLE, '');
   return result.replace(/\p{Nd}/gu, (char) => (/^[0-9]$/.test(char) ? char : asciiDigit(char)));
 }
 
@@ -167,8 +173,21 @@ function isFunctionArguments(text: string, start: number, raw: string): boolean 
     : /[A-Za-z0-9_-]\([\d.,\s]*$/.test(before);
 }
 
+/**
+ * A complete ISO date, with an optional time (`2024-05-20`, `2024-05-20T10:30`, `2024-05-20 10:30:15`). It is
+ * a hard boundary: two dates side by side are two dates, and a number next to a date is still found.
+ */
+const ISO_DATE_TIME =
+  /(?<!\d)\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?(?!\d)/g;
+
+/** The text with every complete ISO date replaced by `|` of the same length (so positions stay the same). */
+function maskDates(text: string): string {
+  return text.replace(ISO_DATE_TIME, (date) => '|'.repeat(date.length));
+}
+
 /** Every phone-like candidate in already-normalised text, before exceptions. */
-function scan(normalised: string): Span[] {
+function scan(unmasked: string): Span[] {
+  const normalised = maskDates(unmasked);
   const spans: Span[] = [];
   for (const found of normalised.matchAll(CANDIDATE)) {
     const raw = found[0];

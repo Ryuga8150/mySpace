@@ -162,14 +162,49 @@ const INLINE_TAGS =
 
 /**
  * What a visitor reads on a page: scripts, styles and comments gone, inline tags removed without a gap
- * (`<b>98765</b>43210` reads `9876543210`), every other tag a space. Entities are decoded by the phone check.
+ * (`<b>98765</b>43210` reads `9876543210`), every other tag a hard break (`|`, which is not a separator), so
+ * the text of two blocks is never one run of digits: `<h5>2024-05-20</h5><p>2024-05-20</p>` is two dates,
+ * not one number. Entities are decoded by the phone check.
+ *
+ * Cost of the hard breaks: a number split across two cells or items (`<li>98765</li><li>43210</li>`) is
+ * not read as one number. A number in one cell, or split by inline markup, is.
  */
 export function visibleText(html: string): string {
   return html
-    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, ' | ')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(new RegExp(`</?(?:${INLINE_TAGS})\\b[^>]*>`, 'gi'), '')
-    .replace(/<[^>]*>/g, ' ');
+    .replace(/<[^>]*>/g, ' | ');
+}
+
+/** File types of the site's own static assets. */
+const STATIC_EXTENSIONS =
+  'js|mjs|css|map|ico|png|jpe?g|gif|svg|webp|avif|woff2?|ttf|otf|json|webmanifest|xml|txt';
+
+/**
+ * The output with the addresses of the site's own static files taken out (D-010 is about text and external
+ * links, not about the names a bundler gives its chunks: `jkg5077259utx.js` is not a phone number).
+ * Removed: everything under `/_next/`, `static/chunks|media|css/...` paths in the page data, the build ID,
+ * and the value of a src, href or srcset attribute that points at a local file of a static type. Not
+ * removed: text, and any address with a scheme or on another host (`tel:` stays visible to the scan).
+ */
+export function withoutAssetUrls(text: string): string {
+  const local = new RegExp(
+    `^(?:\\./|/(?!/))[^:\\s]*\\.(?:${STATIC_EXTENSIONS})(?:[?#][^\\s]*)?$`,
+    'i',
+  );
+  return text
+    .replace(/\/_next\/[^\s"'<>()\\,]*/g, ' | ')
+    .replace(/(?<![\w/-])static\/[\w.-]+\/[^\s"'<>()\\,]*/g, ' | ')
+    .replace(/\\?"(?:b|buildId)\\?"\s*:\s*\\?"[\w-]+\\?"/g, ' | ')
+    .replace(
+      /(\b(?:src|href|srcset|imagesrcset)\s*=\s*)("([^"]*)"|'([^']*)')/gi,
+      (whole, head: string, quoted: string, double?: string, single?: string) => {
+        const value = (double ?? single ?? '').trim();
+        const parts = value.split(',').map((part) => part.trim().split(/\s+/)[0] ?? '');
+        return parts.length > 0 && parts.every((part) => local.test(part)) ? `${head}""` : whole;
+      },
+    );
 }
 
 /** A link in the output whose address starts a call or a text message (the scheme follows a quote or `=`). */
@@ -307,8 +342,9 @@ export function verifyOutput(input: VerifyInput): VerifyResult {
 
     // SAFE-PHONE-LIKE
     if (PHONE_SCAN_EXTENSIONS.has(extension)) {
-      const readings = [forPhoneScan(text, extension)];
-      if (extension === '.html' || extension === '.htm') readings.push(visibleText(text));
+      const scanned = withoutAssetUrls(text);
+      const readings = [forPhoneScan(scanned, extension)];
+      if (extension === '.html' || extension === '.htm') readings.push(visibleText(scanned));
       const reported = new Set<string>();
       for (const reading of readings) {
         for (const match of findPhoneLike(reading, input.numberExceptions)) {
