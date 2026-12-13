@@ -38,7 +38,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/published_data` (T5a) | PCR-m1_foundations | T2, T3 | `src/contract/published/`, `fixtures/published/`, `tsconfig.json` (two flags), relative import specifiers in `src/contract/` and `src/design-system/`, the `.generated/` line in `.gitignore` | T5a brief | **merged** (`de82e02`) |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
-| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | done (`d14819f`); in QA review |
+| `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | reviewed, merge recommended (`d14819f`) |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -905,7 +905,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   files, 701 tests; publish builds every sample page, `404.html` and `sitemap.xml` with the real app; verify
   0 errors, 0 warnings; Home's first visit about 185 kB compressed; the guard passes; working tree clean.
 
-**Backlog (not blocking):** tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+**Backlog (not blocking):** tighten the axe allowlists (T7 follow-up, or with M2 styles); clean up temp folders left by T5/T6 unit tests; add the two optional dependency rules when the design system grows; tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
@@ -931,4 +931,19 @@ step; an optional `guard:workflows` npm script (T7).
 - **Proposals for `src/` (not fixed):** Home canonical vs sitemap trailing slash; two robots metas on the 404;
   the banner outside a landmark; how §6 counts a refused script.
 - **Phase D:** HTTP/2 and real compression on Vercel, real photo URLs, the suite on GitHub's runner.
+
+### T7 · QA review (2026-12-13)
+- **Verdict:** recommend merge. No major findings.
+- **Checked:** clean `npm ci` and the suite twice (exit 0, about 3 min); e2e three more times and the weight
+  report twice, with no flakes; 22 dependency-rule mutations and 15 app mutations in a scratch copy (all caught
+  except a 404 robots change that has no effect, since Next adds it anyway); Lighthouse fails a 1.5 s blocking
+  script; §6 measurement read line by line and conforms; no uploads, no downloads, no external network.
+- **Minor, for the backlog:** the axe allowlists are narrow in practice but looser in code (tighten the link
+  match and tie `region` to the banner); the local server reuses T4's Vercel config, so a wrong config would
+  only show on staging; §6 counts a refused script as 0 B; weight and Lighthouse exclude real photos
+  (re-measure on staging); CI retries could hide a flaky timing test; T5/T6 unit tests leave temp folders behind;
+  two optional dependency rules (new modules importing the App; App reaching into design-system internals).
+- **Phase D additions:** `/404` status on Vercel; the content-only "added entries" test on GitHub's Linux runner
+  (the most likely to need a tweak).
+- **Nit:** commit `2035cac` cites D-143; the rules belong to D-094 and D-146 (message only).
 
