@@ -5,6 +5,7 @@
 >
 > **Change notes**
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
+> - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
 
 **Goal:** Build M1's foundations from the approved M1 plan (Revision 4 with C1–C10): the project scaffold,
 the content contract, external media references, CI workflows, the publishing pipeline, an unstyled site
@@ -25,7 +26,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
-| `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | in progress |
+| `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | reviewed, merge recommended (`e1192b0`) |
 | `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (except media), `templates/`, `fixtures/content/` | M1 plan §4 T2 | not started |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/` | M1 plan §4 T4 | not started |
 | `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
@@ -92,7 +93,71 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-project
 ```
 
 ## Hand-off reports and reviews
-*(none yet)*
+
+### T1 · hand-off (development agent, 2026-12-13)
+- **Status:** done · **Commit:** `2af31923cce10c07fffeb2a5ed8f2f6aff18bf93`
+- **Changed:** `package.json`, `package-lock.json`, `.nvmrc` (26), `.gitignore`, `tsconfig.json`, `next.config.ts`,
+  `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `vitest.config.ts`, `playwright.config.ts`,
+  `src/app/layout.tsx`, `src/app/page.tsx`, `scripts/not-implemented.mjs`, `tests/unit/smoke.test.ts`, and
+  `.gitkeep` files in `content/`, `fixtures/`, `src/contract/`, `src/pipeline/`. Orchestrator check: only owned
+  files changed; nothing under `docs/`, `CLAUDE.md` or `_handoff/`.
+- **Checks (reported):** clean `npm ci` (0 vulnerabilities); `npm run suite` exit 0; `npm run e2e` exit 0 (no
+  tests); `check`/`publish`/`verify` exit 1 naming T5; ESLint and Prettier ignore `docs/`, `_handoff/`,
+  `CLAUDE.md`, `*.md`; no browser download; no emails or phone numbers in the diff.
+- **Versions:** Node 26.15.0, npm 11.21.3 · next 16.5.1, react and react-dom 19.3.1, zod 4.6.7, unified 11.0.5,
+  remark-parse 11.0.0, remark-frontmatter 5.0.0, remark-directive 4.0.0, yaml 2.9.1 · typescript 6.0.3,
+  sass 1.109.0, vitest 5.1.2, @playwright/test 1.66.0, @axe-core/playwright 4.14.1, @lhci/cli 0.17.0,
+  dependency-cruiser 18.9.1, eslint 9.39.5, eslint-config-next 16.5.1, prettier 3.10.2, @types/node 26.6.12,
+  @types/react 19.3.3, @types/react-dom 19.3.0 (all exact).
+- **Version limits (reported):** TypeScript held at 6.0.3 (latest 7.0.2), because eslint-config-next's
+  typescript-eslint needs `<6.1.0`. ESLint held at 9.39.5 (latest 10.x), because eslint-config-next's plugins
+  accept only ESLint 9; npm marks ESLint 9 as no longer supported.
+- **Limits (reported):** sharp 0.35.6 only as next's optional dependency, unused (images unoptimized);
+  npm 11 skipped install scripts for @parcel/watcher and fsevents without breakage; `"type": "module"`, so
+  CommonJS configs use `.cjs`.
+
+### T1 · QA review (independent reviewer, 2026-12-13)
+- **Commit reviewed:** `2af31923cce10c07fffeb2a5ed8f2f6aff18bf93`, in a detached review worktree (removed afterwards).
+- **Acceptance:** criteria 1–9 all met, each checked independently. Both version-limit claims confirmed
+  from the installed packages' peer ranges. The lockfile resolves only from registry.npmjs.org and includes
+  the Linux binaries CI needs.
+- **Findings:**
+  1. *Major:* `next dev` (16.5.1) writes an `AGENTS.md` at the repository root, addressed to AI agents, which
+     competes with CLAUDE.md (D-132) and dirties the tree. Fix: `agentRules: false` and
+     `experimental.agentUpgrade: false` in `next.config.ts`.
+  2. *Minor:* Vitest doesn't resolve the `@/*` alias.
+  3. *Minor:* ESLint 9 is deprecated upstream (held for eslint-config-next).
+  4. *Nit:* Vitest skips `*.test.tsx`.
+  5. *Nit:* lint warnings don't fail the suite.
+  6. *Nit:* the not-implemented message with no argument.
+- **Verdict:** changes needed (Finding 1).
+- **Orchestrator decision:** fixes 1, 2, 4, 5, 6 sent back to the T1 development agent on the same branch
+  (collaboration.md §5). Finding 3 and the TypeScript hold go to the owner with the merge request.
+- **Open for T5:** how `check`, `publish` and `verify` run TypeScript. No runner is installed; Node 26's type
+  stripping needs explicit `.ts` extensions and doesn't resolve `@/*`. T5 decides (tsconfig change or a
+  package proposal).
+
+### T1 · hand-off after review fixes (development agent, 2026-12-13)
+- **Status:** done · **Commit:** `e1192b0c45e0dec2fc8400e99ec7ddb14683e738` (on `2af3192`)
+- **Changed since `2af3192`:** `next.config.ts` (`agentRules: false`, `experimental.agentUpgrade: false`),
+  `vitest.config.ts` (`resolve.tsconfigPaths`, `.ts` and `.tsx` tests), `tsconfig.json` (`tests/**/*.tsx`
+  included, so the alias resolves in `.tsx` tests), `package.json` (`lint` with `--max-warnings 0`),
+  `scripts/not-implemented.mjs` (no-argument message). No dependency changes.
+- **Checks (reported):** `next dev` run created no `AGENTS.md`; alias checked in `.ts` and `.tsx` tests with
+  throwaway files (deleted); clean `npm ci` and `npm run suite` exit 0; `check` exits 1 naming T5.
+- **Re-review:** on `e1192b0`, in a new detached review worktree (removed afterwards).
+
+### T1 · QA re-review (fresh independent reviewer, 2026-12-13)
+- **Commit reviewed:** `e1192b0c45e0dec2fc8400e99ec7ddb14683e738`. Lockfile unchanged; only T1-owned files changed.
+- **Fixes:** F1, F2, F4, F5 and F6 resolved, each with a control. Without the two options, `next dev` does
+  generate `AGENTS.md`. Without `tsconfigPaths`, the alias tests fail. Plain `eslint` passes the seeded
+  warning that the `--max-warnings 0` flag fails.
+- **Criteria 1–9:** still met (clean `npm ci`, `npm run suite` exit 0, `out/index.html` and `out/404.html`).
+- **Findings:** two nits. (1) The `tests/**/*.tsx` tsconfig line isn't needed for the alias, but it is needed
+  so `tsc` type-checks `.tsx` tests. Kept. (2) Next logs `⨯ agentUpgrade` under Experiments; expected.
+- **Verdict:** recommend merge.
+- **For the owner, with the merge request:** TypeScript held at 6.0.3 (latest 7.0.2) and ESLint at 9.39.5
+  (latest 10.x, deprecated upstream), both forced by eslint-config-next 16.5.1's peer ranges.
 
 ## Proposals
 *(none yet)*
