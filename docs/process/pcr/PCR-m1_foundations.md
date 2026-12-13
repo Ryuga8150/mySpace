@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-13: T2 and T4 hand-offs, reviews, fixes and re-reviews recorded; owner's T4 defaults and T2 authoring decisions recorded; T4 merged (`56632cf`) and T2 merged (`01cd500`); suite passes on the PCR branch; T2 and T4 worktrees removed, branches kept. T3 brief added and T3 started.
 > - 2026-12-13: T1 merged into the PCR (owner approved, keeping TypeScript 6.0.3 and ESLint 9.39.5); suite passes on the PCR branch; T1 worktree removed, branch kept. Task and QA agents now run on Sonnet at high effort (owner's instruction).
 
 **Goal:** Build M1's foundations from the approved M1 plan (Revision 4 with C1–C10): the project scaffold,
@@ -29,9 +30,9 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/project_scaffold` (T1) | PCR-m1_foundations | — | Root config, `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, tool configs, base folders, placeholder `src/app` layout and page | T1 brief | **merged** (`3828c41`) |
-| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | re-reviewed, merge recommended (`b31e967`) |
+| `feature/content_contract` (T2) | PCR-m1_foundations | T1 | `src/contract/` (including the initial `src/contract/media/photo.ts`), `templates/`, `fixtures/content/` | T2 brief | **merged** (`01cd500`) |
 | `feature/ci_workflows` (T4) | PCR-m1_foundations | T1 | `.github/`, `vercel.json`, `scripts/ci/`, `tests/unit/ci/` | T4 brief | **merged** (`56632cf`) |
-| `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component, `fixtures/media/` | M1 plan §4 T3 | not started |
+| `feature/media_references` (T3) | PCR-m1_foundations | T1, T2 | `src/contract/media/`, the image component (`src/design-system/photo/`), `fixtures/media/` | T3 brief | in progress |
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T2, T3 | `src/pipeline/`, `config/content-phase.json` | M1 plan §4 T5 | not started |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T2, T3 | `src/app/` (routes, 404, sitemap, navigation skeleton, banner) | M1 plan §4 T6 | not started |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `.dependency-cruiser.cjs`, `lighthouserc`, the static test server, the `suite` wiring | M1 plan §4 T7 | not started |
@@ -146,6 +147,68 @@ Out of bounds:  docs/ and every canonical doc (D-132), CLAUDE.md, _handoff/, pac
                 src/app/, src/pipeline/, .github/, any other file not listed, decisions, resolving contradictions
                 (report them), merging, deleting branches, pushing.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-content_contract
+```
+
+### T3 · `feature/media_references`
+```
+Task:           feature/media_references · Parent: PCR-m1_foundations · Role: Development
+Goal:           Check external photo references (URL syntax, HTTPS only, no sharing-page links) and provide the
+                one image component every photo slot renders through. mySpace never fetches, downloads or
+                processes media (D-152).
+Implements:     D-152, D-080 (fixed photo slots), D-135 (static export), NFR-PRIV-03 (AUTO part with T5),
+                content-model.md §4 "Every photo", §7 Media errors, §8; evaluation.md §9 (rendering, lazy/eager).
+Read:           docs/product/content-model.md §4 (Every photo, site settings, hero), §7, §8;
+                docs/tech/evaluation.md §9 and §5 (images stay lazy, never prefetched); D-080, D-135, D-152 in
+                docs/decisions.md; docs/architecture/modules.md §3–§4 (Design system takes plain values);
+                docs/design/design-system.md (photo slots); src/contract/media/* and src/contract/rules/catalogue.ts
+                (T2's photo shape, alt-text rule and the three T3 rules).
+Owns:           src/contract/media/** (extend; keep the public API T2 exports), src/design-system/photo/**
+                (new), fixtures/media/** (new), tests next to the code. You may add the three T3 rule fixtures
+                under fixtures/content/rules/MEDIA-URL-SYNTAX/, MEDIA-URL-HTTPS/, MEDIA-SHARING-PAGE/ and update
+                src/contract/test-support/ and the fixtures test only as needed to register them.
+Depends on:     T1, T2 (merged)
+Acceptance:     1. MEDIA-URL-SYNTAX, MEDIA-URL-HTTPS and MEDIA-SHARING-PAGE (catalogue owner T3) enforced by
+                   extending photoUrlSchema / the photo-holding records, with those exact rule IDs. They apply to
+                   PUBLISHED photos, judged the same way as SAFE-ALT-TEXT (§7 says "published photo URL"):
+                   published entries, each build-log entry by its own state, every block. Same approach as
+                   altTextWhenPublished(); every photo-holding field covered, and diagram.url too.
+                2. Syntax: parsed with the WHATWG URL parser; must be absolute, with a host; no credentials
+                   (user:pass@) in the URL. HTTPS: only https: passes (http:, javascript:, data:, file:,
+                   blob:, protocol-relative, relative paths all fail with MEDIA-URL-HTTPS or -SYNTAX, clearly).
+                3. Sharing pages: pattern check only, no network call, no allow-list. At least Google Drive file
+                   and open pages (drive.google.com/file/d/…, /open?id=…), docs.google.com, Google Photos share
+                   and album links (photos.google.com/share…, photos.app.goo.gl/…), Dropbox pages
+                   (www.dropbox.com/s/…, /scl/fi/… without raw=1/dl=1), OneDrive (1drv.ms, onedrive.live.com),
+                   iCloud shared albums (www.icloud.com/sharedalbum…). Error message asks for a direct image
+                   address. Patterns kept in one small, documented list.
+                4. Rule fixtures under fixtures/content/rules/<RULE-ID>/ (sample- IDs, SYNTHETIC label, only
+                   example.com or the patterns above), each triggering exactly its rule; a draft entry with a bad
+                   URL passes (published-only). Catalogue still 28 = 22 errors + 6 warnings.
+                5. Image component in src/design-system/photo/ (e.g. Photo.tsx): takes plain values only
+                   (url, alt, decorative, caption?, priority?, slot shape via className/aspect ratio), never an
+                   entry and never imports src/contract (modules.md: Design system depends on tokens only).
+                   Renders a plain <img> (no next/image, no loader, no srcset invention) inside a fixed-shape
+                   slot: CSS aspect-ratio + object-fit: cover (SCSS Module, unstyled otherwise; M2 styles it).
+                   alt="" and aria-hidden-free decorative handling when decorative; loading="lazy" and
+                   decoding="async" by default; priority (hero) gives loading="eager" and fetchPriority="high".
+                   Optional caption in <figure>/<figcaption>. Defence in depth: if the url isn't https:, render
+                   the empty slot (with alt text available to assistive tech) instead of an <img>. No width or
+                   height fields added to content (C9). Works with static export and without scripts.
+                6. Component tests (Vitest; render to static markup with react-dom/server — no new packages):
+                   lazy vs eager, decorative alt, caption, non-https refused, no network access in tests.
+                7. fixtures/media/: a short README and deterministic example URLs on a reserved test domain
+                   (example.com / *.example) for T6/T7 to use; no real hosts contacted anywhere.
+                8. No sharp, exifr, Google or other media packages; no fetch/download code; no change to
+                   package.json, package-lock.json or next.config.ts.
+                9. `npm run suite` passes from a clean `npm ci`.
+Checks:         npm run suite (clean npm ci first). git status clean after the commit.
+Deliverables:   Commits on feature/media_references (imperative, citing IDs, ending with the Co-Authored-By line),
+                and a hand-off report (collaboration.md §5 format).
+Out of bounds:  docs/ and every canonical doc (D-132), CLAUDE.md, _handoff/, package.json, package-lock.json,
+                next.config.ts, src/app/, src/pipeline/, .github/, scripts/, other src/contract/ folders except
+                the minimal registration noted under Owns, decisions, resolving contradictions (report them),
+                merging, deleting branches, pushing.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-media_references
 ```
 
 ### T4 · `feature/ci_workflows`
@@ -387,6 +450,9 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 
 - **After T4 (2026-12-13):** merge commit `56632cf`. Clean `npm ci` and `npm run suite` on the PCR branch:
   exit 0, 142 tests; the guard passes on the real workflows; working tree clean.
+
+- **After T2 (2026-12-13):** merge commit `01cd500`. Clean `npm ci` and `npm run suite` on the PCR branch:
+  exit 0, 14 test files, 274 tests; the guard passes; working tree clean.
 
 **Backlog (not blocking):** T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
