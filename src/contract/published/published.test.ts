@@ -48,7 +48,12 @@ describe('fixtures/published/sample-site.json', () => {
 
   it('is marked as sample data, with no real personal data', () => {
     const doc = publishedSiteSchema.parse(sampleJson());
-    expect(doc.build).toEqual({ mode: 'public', sampleData: true, phase: 'pre-content' });
+    expect(doc.build).toEqual({
+      mode: 'public',
+      origin: 'https://example.com',
+      sampleData: true,
+      phase: 'pre-content',
+    });
     const text = JSON.stringify(doc);
     expect(text).not.toMatch(/@/); // no email address
     expect(text).not.toMatch(/(\+?\d[\s().-]?){10,}/); // no phone-like number

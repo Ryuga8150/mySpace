@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { textSchema } from '../shared/primitives.ts';
 import { exhibitEntrySchema, teaserItemSchema } from './entries.ts';
+import { allUnique } from './order.ts';
 import { pageMetaSchema, publishedPhotoSchema, sectionCopyShape } from './primitives.ts';
 
 /**
@@ -34,20 +35,25 @@ export const exhibitSchema = z.strictObject({
   entry: exhibitEntrySchema,
 });
 
-export const homePageSchema = z.strictObject({
-  meta: pageMetaSchema,
-  ...sectionCopyShape,
-  hero: heroSchema,
-  /** A work outcome (A), a project (B) and an academic highlight (C). */
-  exhibits: z.strictObject({
-    work: exhibitSchema,
-    project: exhibitSchema,
-    academic: exhibitSchema,
-  }),
-  /** Up to three of the most recent published Timeline entries, newest first, following the Timeline's order (D-098). */
-  teaser: z.array(teaserItemSchema).max(3),
-  /** The Now receipt: labelled lines (building, learning, next trip, playing or eating). */
-  now: z.array(z.strictObject({ label: textSchema, text: textSchema })).min(1),
-});
+export const homePageSchema = z
+  .strictObject({
+    meta: pageMetaSchema,
+    ...sectionCopyShape,
+    hero: heroSchema,
+    /** A work outcome (A), a project (B) and an academic highlight (C). */
+    exhibits: z.strictObject({
+      work: exhibitSchema,
+      project: exhibitSchema,
+      academic: exhibitSchema,
+    }),
+    /** Up to three of the most recent published Timeline entries, newest first, following the Timeline's order (D-098). */
+    teaser: z.array(teaserItemSchema).max(3),
+    /** The Now receipt: labelled lines (building, learning, next trip, playing or eating). */
+    now: z.array(z.strictObject({ label: textSchema, text: textSchema })).min(1),
+  })
+  .refine((page) => allUnique(page.teaser.map((item) => item.id)), {
+    error: 'An entry appears once in the teaser.',
+    path: ['teaser'],
+  });
 export type HomePage = z.output<typeof homePageSchema>;
 export type Exhibit = z.output<typeof exhibitSchema>;

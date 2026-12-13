@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { buildLogItemSchema, projectCardSchema } from './entries.ts';
 import { entryRefSchema, pageMetaSchema, publishedPhotoSchema } from './primitives.ts';
+import { newestFirst } from './order.ts';
 import { richTextSchema } from './rich-text.ts';
 import { projectPath } from './addresses.ts';
 
@@ -18,6 +19,10 @@ export const projectPageSchema = z
     photos: z.array(publishedPhotoSchema),
     buildLog: z.array(buildLogItemSchema),
     related: z.array(entryRefSchema),
+  })
+  .refine((page) => newestFirst(page.buildLog.map((entry) => entry.date)), {
+    error: 'The build log runs newest first.',
+    path: ['buildLog'],
   })
   .refine((page) => page.meta.path === projectPath(page.project.id), {
     error: 'A project page lives at /projects/<id>.',

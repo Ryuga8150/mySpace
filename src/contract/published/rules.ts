@@ -80,12 +80,16 @@ export function checkIntegrity(doc: Document, context: Context): void {
     addPage(page.meta.path, ['trips', index]);
   });
 
-  // Anchors, by page: every `anchor` in a page's slice belongs to that page.
+  // Anchors, by page: every `anchor` in a page's slice belongs to that page, and is unique on it.
   const anchors = new Map<string, Set<string>>();
   const collect = (path: string, slice: unknown, where: Path) => {
     const found = new Set<string>();
-    visitObjects(slice, where, (object) => {
-      if (typeof object.anchor === 'string') found.add(object.anchor);
+    visitObjects(slice, where, (object, at) => {
+      if (typeof object.anchor !== 'string') return;
+      if (found.has(object.anchor)) {
+        issue([...at, 'anchor'], `The anchor #${object.anchor} appears twice on ${path}.`);
+      }
+      found.add(object.anchor);
     });
     anchors.set(path, found);
   };
@@ -94,21 +98,37 @@ export function checkIntegrity(doc: Document, context: Context): void {
   doc.projects.forEach((page, index) => collect(page.meta.path, page, ['projects', index]));
   doc.trips.forEach((page, index) => collect(page.meta.path, page, ['trips', index]));
 
+  /** The address of the page a path inside the document belongs to, if any. */
+  const containingPage = (where: Path): string | undefined => {
+    const [group, key] = where;
+    if (group === 'pages' && typeof key === 'string')
+      return SECTION_PATHS[key as keyof typeof SECTION_PATHS];
+    if (group === 'projects' && typeof key === 'number') return doc.projects[key]?.meta.path;
+    if (group === 'trips' && typeof key === 'number') return doc.trips[key]?.meta.path;
+    return undefined;
+  };
+
+  /** Check that an address (`/page`, `/page#anchor`, or `#anchor` on the containing page) leads somewhere. */
+  const checkTarget = (target: string, containing: string | undefined, at: Path) => {
+    const split = splitHref(target);
+    const path = split.path === '' ? containing : split.path;
+    const known = path === undefined ? undefined : anchors.get(path);
+    if (path === undefined || !pagePaths.has(path) || known === undefined) {
+      issue(at, `This address points to ${path ?? target}, which is not a page in this document.`);
+    } else if (split.fragment !== undefined && !known.has(split.fragment)) {
+      issue(at, `This address points to #${split.fragment}, which is not an anchor on ${path}.`);
+    }
+  };
+
   visitObjects(doc, [], (object, where) => {
-    const href = object.href;
-    if (typeof href !== 'string') return;
-    const { path, fragment } = splitHref(href);
-    const known = anchors.get(path);
-    if (!pagePaths.has(path) || known === undefined) {
-      issue(
-        [...where, 'href'],
-        `This address points to ${path}, which is not a page in this document.`,
-      );
-    } else if (fragment !== undefined && !known.has(fragment)) {
-      issue(
-        [...where, 'href'],
-        `This address points to #${fragment}, which is not an anchor on ${path}.`,
-      );
+    if (typeof object.href === 'string') checkTarget(object.href, undefined, [...where, 'href']);
+    // Site-relative links and bare fragments inside prose (rich text) resolve like addresses do.
+    if (
+      object.type === 'link' &&
+      typeof object.url === 'string' &&
+      (object.url.startsWith('/') || object.url.startsWith('#'))
+    ) {
+      checkTarget(object.url, containingPage(where), [...where, 'url']);
     }
   });
 }

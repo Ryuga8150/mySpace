@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { projectStatusSchema } from '../entries/project.ts';
+import { PROJECT_STATUSES, projectStatusSchema } from '../entries/project.ts';
 import { buildLogItemSchema, projectCardSchema } from './entries.ts';
+import { allUnique, newestFirst, strictlyAscending } from './order.ts';
 import { pageMetaSchema, sectionCopyShape } from './primitives.ts';
 
 /**
@@ -18,21 +19,31 @@ export const workbenchPageSchema = z
   .strictObject({
     meta: pageMetaSchema,
     ...sectionCopyShape,
-    /** Non-empty shelves, in the order final cut, rough cut, test footage, the drawer. */
+    /** Non-empty shelves, in the fixed order final cut, rough cut, test footage, the drawer (enforced). */
     shelves: z.array(shelfSchema),
-    /** The one featured published project, with its build log newest first (also on its own page). */
+    /** The one featured published project, with its build log newest first (enforced; also on its own page). */
     featured: z.strictObject({
       project: projectCardSchema,
       buildLog: z.array(buildLogItemSchema),
     }),
   })
   .refine(
-    (page) => new Set(page.shelves.map((shelf) => shelf.status)).size === page.shelves.length,
+    (page) =>
+      strictlyAscending(page.shelves.map((shelf) => PROJECT_STATUSES.indexOf(shelf.status))),
     {
-      error: 'Each status has at most one shelf.',
+      error:
+        'Shelves run in the order final cut, rough cut, test footage, drawer, one shelf per status.',
       path: ['shelves'],
     },
   )
+  .refine((page) => allUnique(page.shelves.flatMap((shelf) => shelf.projects.map((p) => p.id))), {
+    error: 'A project appears on one shelf only.',
+    path: ['shelves'],
+  })
+  .refine((page) => newestFirst(page.featured.buildLog.map((entry) => entry.date)), {
+    error: 'The build log runs newest first.',
+    path: ['featured', 'buildLog'],
+  })
   .refine((page) => page.featured.project.featured, {
     error: 'The featured project must be flagged as featured.',
     path: ['featured', 'project'],

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "build": {
     "mode": "public",
+    "origin": "https://example.com",
     "sampleData": true,
     "phase": "pre-content"
   },

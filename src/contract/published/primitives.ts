@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { photoSchema } from '../media/photo.ts';
 import { idSchema, textSchema } from '../shared/primitives.ts';
 import { ENTRY_TYPE_NAMES, hrefMatchesType } from './addresses.ts';
+import { publicLinkUrlSchema } from './link-url.ts';
 
 /**
  * Building blocks shared by every page slice of the published data. Every value is JSON-serialisable
@@ -73,3 +74,7 @@ export const sectionCopyShape = { headline: textSchema, intro: textSchema };
 /** A labelled row (Pad thai ledger, Badminton score sheet) or a labelled line (Now receipt). */
 export const labelledRowSchema = z.strictObject({ label: textSchema, value: textSchema });
 export type LabelledRow = z.output<typeof labelledRowSchema>;
+
+/** An external link (a label and an address): the contract's link shape, with the published address rule. */
+export const publishedLinkSchema = z.strictObject({ label: textSchema, url: publicLinkUrlSchema });
+export type PublishedLink = z.output<typeof publishedLinkSchema>;

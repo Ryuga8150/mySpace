@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import { textSchema } from '../shared/primitives.ts';
-import { linkSchema } from '../shared/collections.ts';
 import { tripCardSchema } from './entries.ts';
-import { entryRefSchema, pageMetaSchema, publishedPhotoSchema } from './primitives.ts';
+import {
+  entryRefSchema,
+  pageMetaSchema,
+  publishedLinkSchema,
+  publishedPhotoSchema,
+} from './primitives.ts';
 import { richTextSchema } from './rich-text.ts';
 import { tripPath } from './addresses.ts';
 
@@ -18,7 +22,7 @@ export const tripPageSchema = z
     fieldNotes: z.array(textSchema),
     photos: z.array(publishedPhotoSchema).min(1),
     skills: z.array(textSchema),
-    links: z.array(linkSchema),
+    links: z.array(publishedLinkSchema),
     related: z.array(entryRefSchema),
   })
   .refine((page) => page.meta.path === tripPath(page.trip.id), {

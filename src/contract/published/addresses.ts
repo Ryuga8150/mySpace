@@ -64,6 +64,27 @@ export function hrefMatchesType(type: EntryTypeName, id: string, href: string): 
   return href === entryHref(type, id);
 }
 
+/**
+ * True for an absolute https origin and nothing more: `https://example.com` or `https://example.com:8443`,
+ * with no path (not even a trailing slash), query, fragment or credentials, and already in the browser's
+ * normal form (lowercase host).
+ */
+export function isHttpsOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname !== '' && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+/** The absolute address of a canonical path (`/projects/plura`, optionally with a fragment) at the site's origin. */
+export function absoluteUrl(origin: string, path: string): string {
+  if (!isHttpsOrigin(origin)) throw new Error(`Not an https origin: ${origin}`);
+  if (!path.startsWith('/') || path.startsWith('//')) throw new Error(`Not a site path: ${path}`);
+  return `${origin}${path}`;
+}
+
 /** Split an address into the page and the optional fragment. */
 export function splitHref(href: string): { path: string; fragment: string | undefined } {
   const hash = href.indexOf('#');

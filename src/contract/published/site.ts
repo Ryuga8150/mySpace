@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { linkUrlSchema, textSchema } from '../shared/primitives.ts';
+import { textSchema } from '../shared/primitives.ts';
+import { isHttpsOrigin } from './addresses.ts';
+import { publicLinkUrlSchema } from './link-url.ts';
 import { pageMetaSchema, publishedPhotoSchema, sectionCopyShape } from './primitives.ts';
 
 /**
@@ -12,17 +14,17 @@ export const siteInfoSchema = z.strictObject({
   siteTitle: textSchema,
   siteDescription: textSchema,
   /** The public, phone-free résumé PDF (FR-GLB-03). */
-  resumeUrl: linkUrlSchema,
+  resumeUrl: publicLinkUrlSchema,
   /** The preview card image (D-043). */
   previewImage: publishedPhotoSchema,
   /** City or region only, never an address. */
   homeLocation: textSchema,
   /** Contact links (FR-GLB-04): the footer on every page and Home. `email` may be a `mailto:` address. */
   contact: z.strictObject({
-    email: linkUrlSchema,
-    linkedin: linkUrlSchema,
-    github: linkUrlSchema,
-    leetcode: linkUrlSchema,
+    email: publicLinkUrlSchema,
+    linkedin: publicLinkUrlSchema,
+    github: publicLinkUrlSchema,
+    leetcode: publicLinkUrlSchema,
   }),
 });
 export type SiteInfo = z.output<typeof siteInfoSchema>;
@@ -56,10 +58,18 @@ export const PHASES = ['pre-content', 'content'] as const;
 
 /**
  * The `build` object, for the banner. `sampleData` is true when the data comes from fixtures (the SAMPLE DATA
- * banner, D-151). `phase` is the content phase the build ran in. `mode` says public or preview; the PUBLIC
+ * banner, D-151). `origin` is where the site is served. `phase` is the content phase the build ran in. `mode` says public or preview; the PUBLIC
  * schema accepts only `public` and the PREVIEW schema only `preview`.
  */
 const buildShape = {
+  /**
+   * The site's address, for canonical URLs and the sitemap (`absoluteUrl(origin, path)`): an absolute https
+   * origin with no path, query or fragment. The pipeline fills it from a committed config.
+   */
+  origin: z.string().refine(isHttpsOrigin, {
+    error:
+      'The origin is an absolute https address with no path, query or fragment, such as https://example.com.',
+  }),
   sampleData: z.boolean(),
   phase: z.enum(PHASES),
 };

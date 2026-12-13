@@ -8,7 +8,7 @@
  * ```
  * {
  *   schemaVersion: 1,
- *   build:    { mode: 'public' | 'preview', sampleData, phase }        // for the SAMPLE DATA / PREVIEW banner
+ *   build:    { mode: 'public' | 'preview', origin, sampleData, phase }        // for the SAMPLE DATA / PREVIEW banner
  *   site:     { ownerName, siteTitle, siteDescription, resumeUrl, previewImage, homeLocation, contact }
  *   sections: { home, workbench, timeline, 'beyond-work', 'whats-next' }  // each { path, title, description }
  *   pages: {                                                          // one slice per section page
@@ -33,9 +33,17 @@
  * - References are resolved: `EntryRef` is `{ id, type, title, href }`, never a bare ID that needs a lookup.
  * - Every address is a path built from IDs (`addresses.ts`). Anchored entries (role, case study, education,
  *   moment, build-log entry, ticket) carry `anchor` (equal to the ID) and `href` (`/timeline#<id>`, ...).
- *   `href` values are checked against the document: each leads to a page here, and each fragment to an anchor.
- * - Lists are in display order already (the Timeline newest first, tickets by number, shelves by status);
- *   the app does not sort, filter or derive anything.
+ *   `href` values, and site-relative or `#fragment` links inside prose, are checked against the document: each
+ *   leads to a page here, and each fragment to an anchor on the target (or containing) page.
+ * - External addresses (`site.resumeUrl`, `site.contact.*`, every `links[].url`, prose links) are https:// or
+ *   mailto: only (`link-url.ts`): never `tel:` (D-010), `http:` or `javascript:`.
+ * - `build.origin` is the site's absolute https origin (no path); `absoluteUrl(origin, path)` joins it to a path
+ *   for canonical URLs and the sitemap.
+ * - Lists are in display order already; the app does not sort, filter or derive anything. The shape
+ *   ENFORCES three orders: tickets ascending by number, shelves in the order final cut, rough cut, test
+ *   footage, drawer (one per status), and build logs newest first. It does NOT check the Timeline, the Home
+ *   teaser or the trip cards (newest first, "now" first): that is the pipeline's job and T5's tests. It
+ *   also checks that no entry appears twice on a page and no anchor twice on a page.
  * - JSON only: dates stay as the contract's text (`2024`, `2024-03`, `2024-04-12`, a `{ start, end }` range
  *   whose end may be `now`); photos keep `{ url, alt?, decorative, caption? }`. An absent optional value is
  *   left out, never `null`.
@@ -52,6 +60,8 @@
 export * from './addresses.ts';
 export * from './files.ts';
 export * from './primitives.ts';
+export * from './link-url.ts';
+export * from './order.ts';
 export * from './rich-text.ts';
 export * from './entries.ts';
 export * from './site.ts';

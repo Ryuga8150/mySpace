@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { hrefSchema } from './primitives.ts';
+import { hasForbiddenCharacter, isPublicLinkUrl } from './link-url.ts';
 
 /**
  * Rich text: the published form of authored prose (case-study sections, project lessons, trip stories,
@@ -69,22 +71,16 @@ export interface ThematicBreakNode {
 export type BlockNode =
   ParagraphNode | HeadingNode | ListNode | BlockquoteNode | CodeNode | ThematicBreakNode;
 
-/** A link address: `https:`, `mailto:`, or a site-relative path or fragment (`/projects/plura`, `#top`). */
+/**
+ * A link address in prose: an `https://` address, a `mailto:` address, a site-relative path (`/projects/plura`,
+ * `/timeline#some-id`) or a bare fragment (`#some-id`). Nothing else, and no whitespace, control characters or
+ * backslashes. Whether a site-relative link leads to a real page or anchor is checked on the whole document.
+ */
 export function isAllowedLinkUrl(url: string): boolean {
-  if (/[\s\\]/.test(url) || url.length === 0) return false;
-  if (url.startsWith('#')) return url.length > 1;
-  if (url.startsWith('/')) return !url.startsWith('//');
-  if (url.toLowerCase().startsWith('mailto:')) return url.length > 'mailto:'.length;
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname !== '' &&
-      url.toLowerCase().startsWith('https://')
-    );
-  } catch {
-    return false;
-  }
+  if (url.length === 0 || hasForbiddenCharacter(url)) return false;
+  if (url.startsWith('#')) return /^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url);
+  if (url.startsWith('/')) return hrefSchema.safeParse(url).success;
+  return isPublicLinkUrl(url);
 }
 
 const text = z.string();
@@ -126,6 +122,32 @@ export const blockNodeSchema: z.ZodType<BlockNode> = z.lazy(() =>
   ]),
 );
 
-/** A piece of authored prose: at least one block. */
-export const richTextSchema = z.array(blockNodeSchema).min(1);
+/** True when a link sits (at any depth) inside another link. */
+function hasNestedLink(nodes: readonly (BlockNode | InlineNode)[], insideLink: boolean): boolean {
+  return nodes.some((node) => {
+    switch (node.type) {
+      case 'link':
+        return insideLink || hasNestedLink(node.children, true);
+      case 'list':
+        return node.items.some((item) => hasNestedLink(item, insideLink));
+      case 'emphasis':
+      case 'strong':
+      case 'delete':
+      case 'paragraph':
+      case 'heading':
+      case 'blockquote':
+        return hasNestedLink(node.children, insideLink);
+      default:
+        return false;
+    }
+  });
+}
+
+/** A piece of authored prose: at least one block, and no link inside a link. */
+export const richTextSchema = z
+  .array(blockNodeSchema)
+  .min(1)
+  .refine((blocks) => !hasNestedLink(blocks, false), {
+    error: 'A link cannot sit inside another link.',
+  });
 export type RichText = BlockNode[];

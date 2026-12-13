@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { projectStatusSchema } from '../entries/project.ts';
 import { placeSchema } from '../entries/trip.ts';
 import { TICKET_PRIORITIES, TICKET_QUESTS, TICKET_STATUSES } from '../entries/ticket.ts';
-import { linkSchema } from '../shared/collections.ts';
 import {
   dateOrRangeSchema,
   dateRangeSchema,
@@ -16,6 +15,7 @@ import {
   entryTypeNameSchema,
   hrefSchema,
   publishedDiagramSchema,
+  publishedLinkSchema,
   publishedPhotoSchema,
 } from './primitives.ts';
 import { richTextSchema } from './rich-text.ts';
@@ -32,7 +32,7 @@ import { richTextSchema } from './rich-text.ts';
 const collections = {
   skills: z.array(textSchema),
   tags: z.array(textSchema),
-  links: z.array(linkSchema),
+  links: z.array(publishedLinkSchema),
   related: z.array(entryRefSchema),
 };
 
@@ -40,7 +40,7 @@ const collections = {
 const lightCollections = {
   skills: z.array(textSchema),
   tags: z.array(textSchema),
-  links: z.array(linkSchema),
+  links: z.array(publishedLinkSchema),
 };
 
 /** `type`, `id` and `href` of an entry. */

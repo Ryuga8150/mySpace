@@ -7,12 +7,14 @@ import {
   roleRowSchema,
   tripRowSchema,
 } from './entries.ts';
+import { allUnique } from './order.ts';
 import { pageMetaSchema, sectionCopyShape } from './primitives.ts';
 
 /**
  * Timeline (FR-TL-01 to FR-TL-05). One list of rows, already in display order (newest first, D-040): the
- * app does not sort. Roles hold their case studies, which open in place. Education and moments, case studies
- * and roles are anchored; projects and trips open their own pages.
+ * app does not sort. The pipeline sorts; the shape does not check the order, only that each entry appears
+ * once. Roles hold their case studies, which open in place. Roles, case studies, education and moments are
+ * anchored; projects and trips open their own pages.
  */
 export const timelineRowSchema = z.discriminatedUnion('type', [
   roleRowSchema,
@@ -33,10 +35,15 @@ export const toolboxGroupSchema = z.strictObject({
 });
 export type ToolboxGroup = z.output<typeof toolboxGroupSchema>;
 
-export const timelinePageSchema = z.strictObject({
-  meta: pageMetaSchema,
-  ...sectionCopyShape,
-  rows: z.array(timelineRowSchema),
-  toolbox: z.array(toolboxGroupSchema),
-});
+export const timelinePageSchema = z
+  .strictObject({
+    meta: pageMetaSchema,
+    ...sectionCopyShape,
+    rows: z.array(timelineRowSchema),
+    toolbox: z.array(toolboxGroupSchema),
+  })
+  .refine((page) => allUnique(page.rows.map((row) => row.id)), {
+    error: 'An entry appears once on the Timeline.',
+    path: ['rows'],
+  });
 export type TimelinePage = z.output<typeof timelinePageSchema>;
