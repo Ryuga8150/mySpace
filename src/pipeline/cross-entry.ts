@@ -317,7 +317,11 @@ function phones(set: ContentSet): Finding[] {
         continue;
       }
       // The raw text, and (for prose) what a visitor reads once the Markdown markup is gone.
-      const readings = piece.prose ? [piece.text, plainTextOf(piece.text)] : [piece.text];
+      // The source is read a line at a time (a list item is one line); the plain text joins what the
+      // Markdown joins (a paragraph's soft line breaks) and keeps blocks apart.
+      const readings = piece.prose
+        ? [...piece.text.split(/\r?\n/), plainTextOf(piece.text)]
+        : [piece.text];
       const reported = new Set<string>();
       for (const reading of readings) {
         for (const match of findPhoneLike(reading, exceptions)) {

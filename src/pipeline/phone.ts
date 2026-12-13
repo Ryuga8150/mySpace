@@ -11,7 +11,7 @@
  * becomes an ASCII digit.
  *
  * "Looks like a phone number": a run of digits holding 7 to 15 digits, with up to three separators between
- * digits (whitespace of any kind, `. , : / _ ( )` and every dash-like character), an optional leading `+`
+ * digits (whitespace of any kind, `. : / _ ( )`, a comma with no space after it, and every dash-like character), an optional leading `+`
  * and `(`. It may be glued to letters or underscores (`Phone-9876543210`, `ph9876543210`,
  * `987-654-3210x123`), because a number does not stop being a number next to a letter. Two things are not
  * numbers: a full ISO date (2024-04-12), and a few digits inside a long hexadecimal hash or a `sample-`
@@ -26,7 +26,8 @@
 export const MIN_PHONE_DIGITS = 7;
 export const MAX_PHONE_DIGITS = 15;
 
-const SEPARATOR = String.raw`[\s().,:/_\p{Pd}−]`;
+// A comma separates digits only when no space follows it: "98765,43210" is a number, "2021, 2022" is a list.
+const SEPARATOR = String.raw`(?:[\s().:/_\p{Pd}\u2212]|,(?!\s))`;
 const CANDIDATE = new RegExp(String.raw`(?<!\d)\+?\(?\d(?:${SEPARATOR}{0,3}\d)*`, 'gu');
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const PHONE_SCHEMES = /^\s*(tel|sms|callto|facetime|facetime-audio|whatsapp):/i;

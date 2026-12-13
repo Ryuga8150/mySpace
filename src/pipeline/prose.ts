@@ -191,9 +191,11 @@ const INLINE_TYPES = new Set([
 
 /**
  * The text a visitor reads from Markdown source, with the markup removed: `**98765** 43210` reads
- * `98765 43210`. Entities are decoded by the parser. Blocks are separated by a line break. The phone check
+ * `98765 43210`. Entities are decoded by the parser. Blocks (paragraphs, list items, headings) are separated by `|`, which is not a number separator, so the numbers in two list items are never one run. The phone check
  * reads this next to the raw source, so a number split by emphasis, a link or inline code is still found.
  */
+const BLOCK_BREAK = '|';
+
 export function plainTextOf(source: string): string {
   const out: string[] = [];
   const walk = (node: Md): void => {
@@ -206,7 +208,7 @@ export function plainTextOf(source: string): string {
       out.push(node.value ?? '');
     }
     node.children?.forEach(walk);
-    if (!INLINE_TYPES.has(node.type) && node.type !== 'root') out.push('\n');
+    if (!INLINE_TYPES.has(node.type) && node.type !== 'root') out.push(BLOCK_BREAK);
   };
   walk(parseMarkdown(source) as Md);
   return out.join('');

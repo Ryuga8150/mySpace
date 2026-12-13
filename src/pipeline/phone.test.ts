@@ -29,6 +29,11 @@ describe('findPhoneLike', () => {
     expect(found('Version v26.15.0 of Node')).toEqual([]);
     expect(found('A short 123456 number')).toEqual([]);
     expect(found('Roles in 2021 and 2022, then 2023')).toEqual([]);
+    // a comma followed by a space is not a separator: a list of years in a sentence passes
+    expect(found('in 2021, 2022 and 2023')).toEqual([]);
+    expect(found('Active 2019, 2020, 2021 and 2022, 2023')).toEqual([]);
+    expect(found('2019, 2020, 2021')).toEqual([]);
+    expect(found('Scores 100, 200, 300, 400')).toEqual([]);
   });
 
   it('leaves the numbers in style and script function calls alone', () => {
@@ -38,6 +43,16 @@ describe('findPhoneLike', () => {
     // a written number with a bracket after a word is still a number
     expect(found('Call(987) 654-3210')).toEqual(['(987) 654-3210']);
     expect(found('Call (987,654,3210)')).toEqual(['(987,654,3210']);
+  });
+
+  it('a comma with no space after it still counts as a separator', () => {
+    expect(found('98765,43210')).toEqual(['98765,43210']);
+    expect(found('call 987,654,3210 now')).toEqual(['987,654,3210']);
+    expect(found('Active 2019,2020,2021')).toEqual(['2019,2020,2021']);
+    expect(found('98765 ,43210')).toEqual(['98765 ,43210']);
+    // a comma then a space ends the run, so each side is judged alone
+    expect(found('98765, 43210')).toEqual([]);
+    expect(found('9876543, 21')).toEqual(['9876543']);
   });
 
   it('flags a grouped number (the owner records it as a reviewed exception)', () => {
@@ -61,8 +76,8 @@ describe('findPhoneLike', () => {
     expect(flagged('call 98765 43210 12345 67890 12345')).toBe(true);
   });
 
-  it('flags a list of years joined by commas (the owner records it as a reviewed exception)', () => {
-    expect(found('Roles in 2021, 2022')).toEqual(['2021, 2022']);
+  it('flags years joined by a comma with no space (the owner records it as a reviewed exception)', () => {
+    expect(found('Roles in 2021,2022')).toEqual(['2021,2022']);
   });
 
   it('flags a year range (the owner records it as a reviewed exception)', () => {

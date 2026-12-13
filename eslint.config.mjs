@@ -14,6 +14,7 @@ export default defineConfig([
     'node_modules/**',
     '.next/**',
     'out/**',
+    '.generated/**',
     'next-env.d.ts',
     'coverage/**',
     'test-results/**',

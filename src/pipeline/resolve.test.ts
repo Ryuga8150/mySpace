@@ -449,6 +449,7 @@ describe('link addresses and phone numbers in published data', () => {
 
   it('finds a number hidden in prose: markup, entities, escapes and invisible characters', () => {
     const hidden: Record<string, string> = {
+      'soft line break': 'Call 98765\n43210 now.',
       'bold split': 'Call **98765** 43210 now.',
       'emphasis and code split': 'Call *98765*`43210` now.',
       'link text split': 'Call [98765](/workbench)43210 now.',
@@ -469,6 +470,32 @@ describe('link addresses and phone numbers in published data', () => {
       const codes = checkFiles(files).errors.map((e) => e.code);
       expect(codes, name).toEqual(['SAFE-PHONE-LIKE']);
     }
+  });
+
+  it('a list of years in prose or in a list block is not a phone number', () => {
+    const prose = [
+      'I worked on it in 2021, 2022 and 2023.',
+      'Active years: 2019, 2020, 2021.',
+      '- 2019, 2020, 2021\n- 2022, 2023, 2024\n- Scores 100, 200, 300, 400',
+      '1. in 2021, 2022 and 2023\n2. then 2019, 2020, 2021',
+    ];
+    for (const text of prose) {
+      const files = validFilesWith({
+        replace: {
+          'sample-case-study-one.md': (t) =>
+            t.replace('A synthetic problem statement for the sample case study.', text),
+        },
+      });
+      expect(checkFiles(files).errors, text).toEqual([]);
+    }
+    // the same years with no space after the commas are one run of digits
+    const files = validFilesWith({
+      replace: {
+        'sample-case-study-one.md': (t) =>
+          t.replace('A synthetic problem statement for the sample case study.', '- 2019,2020,2021'),
+      },
+    });
+    expect(checkFiles(files).errors.map((e) => e.code)).toEqual(['SAFE-PHONE-LIKE']);
   });
 
   it('a reviewed exception for a short piece does not hide the number around it', () => {
