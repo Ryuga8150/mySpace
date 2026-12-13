@@ -8,7 +8,7 @@ siteDescription: Replace with the site description
 resumeUrl: https://example.com/replace-with-public-phone-free-resume.pdf # Must open the public, phone-free PDF without sign-in.
 previewImage: # The preview card image.
   url: https://example.com/replace-with-preview-card.jpg
-  alt: Describe the preview card image.
+  alt: Describe the preview card image. # Needed before publishing, unless decorative: true.
 homeLocation: Replace with a city or region # City or region only, never an address.
 reviewedNumberExceptions: [] # Phone-check matches you have reviewed. Each: { text: "4-11", note: "a score" }. Keep them current.
 temp:

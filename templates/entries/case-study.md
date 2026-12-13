@@ -13,7 +13,7 @@ state: draft # R. draft | published
 #   end: "2025-02"
 # cover: # O. A photo.
 #   url: https://example.com/replace-with-photo.jpg
-#   alt: Describe the photo for someone who can't see it.
+#   alt: Describe the photo for someone who can't see it. # Needed before publishing, unless decorative: true.
 # diagram: # O. A redrawn diagram. Both fields go together.
 #   url: https://example.com/replace-with-diagram.png
 #   description: Describe the diagram in words.

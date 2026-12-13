@@ -10,13 +10,13 @@ date: # R. A range. This is the authoritative trip date.
 state: draft # R. draft | published
 cover: # R. A photo.
   url: https://example.com/replace-with-photo.jpg
-  alt: Describe the photo for someone who can't see it.
+  alt: Describe the photo for someone who can't see it. # Needed before publishing, unless decorative: true.
 places: # R. City level.
   - name: Replace with the city
     country: Replace with the country
 photos: # R. Each photo needs alt text unless it has "decorative: true".
   - url: https://example.com/replace-with-photo.jpg
-    alt: Describe the photo for someone who can't see it.
+    alt: Describe the photo for someone who can't see it. # Needed before publishing, unless decorative: true.
 fieldNotes: [] # O. One-liners.
 tags: [] # O. For example "work trip" or "personal".
 skills: [] # O

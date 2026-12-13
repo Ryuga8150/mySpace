@@ -3,7 +3,7 @@
 # R = required, O = optional.
 collection: tickets
 items:
-  - id: replace-with-ticket-id # R. For example ticket-07.
+  - id: ticket-07 # R. "ticket-" and the number with at least two digits (ticket-07, ticket-123). Must agree with the number.
     number: 7 # R. Tickets are ordered by number.
     title: Replace with the title # R
     summary: Replace with the one-liner # R
