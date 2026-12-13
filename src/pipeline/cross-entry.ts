@@ -1,7 +1,8 @@
 import { endsInNow, type Entry } from '../contract/index.ts';
 import { blocksNamed, entriesOfType, type ContentSet, type EntryItem } from './content-set.ts';
 import { describeMatch, findPhoneLike, hasPhoneSchemeInText, isPhoneScheme } from './phone.ts';
-import { publishedTextOf } from './published-text.ts';
+import { photoAddressesOf, publishedTextOf } from './published-text.ts';
+import { plainTextOf } from './prose.ts';
 import type { Finding } from './types.ts';
 
 /**
@@ -315,8 +316,28 @@ function phones(set: ContentSet): Finding[] {
         flag('a link in this text starts a phone call or a text message');
         continue;
       }
+      // The raw text, and (for prose) what a visitor reads once the Markdown markup is gone.
+      const readings = piece.prose ? [piece.text, plainTextOf(piece.text)] : [piece.text];
+      const reported = new Set<string>();
+      for (const reading of readings) {
+        for (const match of findPhoneLike(reading, exceptions)) {
+          const digits = match.text.replace(/\D/g, '');
+          if (reported.has(digits)) continue;
+          reported.add(digits);
+          flag(`${describeMatch(match)} looks like a phone number`);
+        }
+      }
+    }
+    // A photo or diagram address is published as it is, so a number in it is published too.
+    for (const piece of photoAddressesOf(record)) {
       for (const match of findPhoneLike(piece.text, exceptions)) {
-        flag(`${describeMatch(match)} looks like a phone number`);
+        findings.push({
+          code: 'SAFE-PHONE-LIKE',
+          severity: 'error',
+          message: `${owner}: ${describeMatch(match)} in a photo address looks like a phone number. A phone number is never published. If this is not a phone number, record it in the site settings' reviewed number exceptions.`,
+          file,
+          path: piece.path,
+        });
       }
     }
   };

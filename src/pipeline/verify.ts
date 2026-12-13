@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { ContentSet } from './content-set.ts';
-import { findPhoneLike, describeMatch } from './phone.ts';
+import { describeMatch, findPhoneLike, normalise, type PhoneMatch } from './phone.ts';
 import type { Finding } from './types.ts';
 
 /**
@@ -10,7 +10,9 @@ import type { Finding } from './types.ts';
  * content, and fails if the output is wrong:
  *
  * - DRAFT-IN-OUTPUT: a draft entry's ID, a temp value or a preview marker anywhere in the output.
- * - SAFE-PHONE-LIKE: phone-like text in the pages and data that no reviewed exception covers.
+ * - SAFE-PHONE-LIKE: phone-like text in the pages and data that no reviewed exception covers, read twice
+ *   (the file as written, and the text a visitor reads once the tags are gone), plus any link with a phone
+ *   scheme.
  * - MEDIA-OUTPUT-COPY: an image or video file in the output (photos stay at their own hosts, D-152). The
  *   repository's own static assets are allowed by the explicit list below.
  * - `404.html` exists (a real 404, FR-GLB-09).
@@ -154,6 +156,25 @@ function forPhoneScan(text: string, extension: string): string {
     : text;
 }
 
+/** Tags that sit inside a line of text: digits on both sides of one are still one number. */
+const INLINE_TAGS =
+  'a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr';
+
+/**
+ * What a visitor reads on a page: scripts, styles and comments gone, inline tags removed without a gap
+ * (`<b>98765</b>43210` reads `9876543210`), every other tag a space. Entities are decoded by the phone check.
+ */
+export function visibleText(html: string): string {
+  return html
+    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(new RegExp(`</?(?:${INLINE_TAGS})\\b[^>]*>`, 'gi'), '')
+    .replace(/<[^>]*>/g, ' ');
+}
+
+/** A link in the output whose address starts a call or a text message (the scheme follows a quote or `=`). */
+const PHONE_LINK_IN_OUTPUT = /["'=(]\s*(?:tel|sms|callto|facetime|facetime-audio|whatsapp):/i;
+
 const idPattern = (id: string): RegExp =>
   new RegExp(`(?<![a-z0-9-])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`);
 
@@ -180,6 +201,15 @@ export function homeWeight(outDir: string): WeightReport | undefined {
     bytes: gzipSync(readFileSync(join(outDir, path)), { level: 6 }).length,
   }));
   return { bytes: files.reduce((total, file) => total + file.bytes, 0), files };
+}
+
+function phoneFinding(match: PhoneMatch, file: string): Finding {
+  return {
+    code: 'SAFE-PHONE-LIKE',
+    severity: 'error',
+    message: `The output has text that ${describeMatch(match)} looks like a phone number, and it is not a reviewed exception.`,
+    file,
+  };
 }
 
 export function verifyOutput(input: VerifyInput): VerifyResult {
@@ -277,11 +307,23 @@ export function verifyOutput(input: VerifyInput): VerifyResult {
 
     // SAFE-PHONE-LIKE
     if (PHONE_SCAN_EXTENSIONS.has(extension)) {
-      for (const match of findPhoneLike(forPhoneScan(text, extension), input.numberExceptions)) {
+      const readings = [forPhoneScan(text, extension)];
+      if (extension === '.html' || extension === '.htm') readings.push(visibleText(text));
+      const reported = new Set<string>();
+      for (const reading of readings) {
+        for (const match of findPhoneLike(reading, input.numberExceptions)) {
+          const digits = match.text.replace(/\D/g, '');
+          if (reported.has(digits)) continue;
+          reported.add(digits);
+          add(phoneFinding(match, file));
+        }
+      }
+      if (PHONE_LINK_IN_OUTPUT.test(normalise(text))) {
         add({
           code: 'SAFE-PHONE-LIKE',
           severity: 'error',
-          message: `The output has text that ${describeMatch(match)} looks like a phone number, and it is not a reviewed exception.`,
+          message:
+            'The output has a link that starts a phone call or a text message. Phone links are never published, and no exception applies.',
           file,
         });
       }

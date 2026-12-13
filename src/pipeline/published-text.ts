@@ -86,3 +86,32 @@ export function publishedTextOf(record: unknown): TextPiece[] {
   walk(record, [], '', false);
   return pieces;
 }
+
+/**
+ * The addresses of photos and diagrams in a record (they are skipped by `publishedTextOf`: media is judged
+ * by the media rules). They are still published, in the data, so the phone check reads them too: a number
+ * in an image address would be published as it is.
+ */
+export function photoAddressesOf(record: unknown): TextPiece[] {
+  const pieces: TextPiece[] = [];
+  const walk = (value: unknown, path: (string | number)[], key: string, insidePhoto: boolean) => {
+    if (typeof value === 'string') {
+      if (insidePhoto && key === 'url' && value.length > 0) {
+        pieces.push({ path, text: value, link: false, prose: false });
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => walk(item, [...path, index], key, insidePhoto));
+      return;
+    }
+    if (value !== null && typeof value === 'object') {
+      for (const [childKey, child] of Object.entries(value)) {
+        if (SKIP_KEYS.has(childKey)) continue;
+        walk(child, [...path, childKey], childKey, insidePhoto || PHOTO_KEYS.has(childKey));
+      }
+    }
+  };
+  walk(record, [], '', false);
+  return pieces;
+}

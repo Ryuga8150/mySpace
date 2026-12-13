@@ -153,6 +153,75 @@ describe('verify: seeded violations', () => {
     ).toEqual([]);
   });
 
+  it('SAFE-PHONE-LIKE: a number hidden from the file text but visible on the page', () => {
+    const visible: Record<string, string> = {
+      'markup split by bold': '<p><b>98765</b> 43210</p>',
+      'markup split without a gap': '<p><strong>98765</strong>43210</p>',
+      'markup split by spans and a comment': '<p><span>98765</span><!-- -->43210</p>',
+      'a non-breaking space entity': '<p>98765&nbsp;43210</p>',
+      'a numeric entity': '<p>&#57;876543210</p>',
+      'a hex entity': '<p>&#x39;876543210</p>',
+      'dash entity': '<p>98765&ndash;43210</p>',
+      'invisible characters': '<p>98765​43210</p>',
+      'other-script digits': '<p>९८७६५४३२१०</p>',
+      'fullwidth digits': '<p>９８７６５４３２１０</p>',
+      'glued to a word': '<p>Phone-9876543210</p>',
+      separators: '<p>987/654_3210</p>',
+      'the text of a link': '<p><a href="/x">98765</a> <em>43210</em></p>',
+    };
+    for (const [name, html] of Object.entries(visible)) {
+      expect(errorCodes(verify({ 'a.html': html })), name).toEqual(['SAFE-PHONE-LIKE']);
+    }
+    // JSON escapes in the data
+    expect(errorCodes(verify({ 'data.json': String.raw`{"a":"9876543210"}` }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(errorCodes(verify({ 'data.json': String.raw`{"a":"987\n654\n3210"}` }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    // one finding per number, not one per reading
+    expect(verify({ 'a.html': '<p>98765 43210</p>' }).findings).toHaveLength(1);
+  });
+
+  it('SAFE-PHONE-LIKE: a link in the page that starts a call or a text', () => {
+    for (const html of [
+      '<a href="tel:+15550100">call</a>',
+      "<a href='sms:+15550100'>text</a>",
+      '<a href="&#116;el:+15550100">call</a>',
+      '<a href="whatsapp://send?phone=1">chat</a>',
+    ]) {
+      expect(errorCodes(verify({ 'a.html': html })), html).toContain('SAFE-PHONE-LIKE');
+    }
+    expect(errorCodes(verify({ 'data.json': '{"href":"tel:+15550100"}' }))).toContain(
+      'SAFE-PHONE-LIKE',
+    );
+    // the scheme alone (no digits) is still reported, with no exception possible
+    expect(
+      errorCodes(verify({ 'data.json': '{"href":"tel:call"}' }, { numberExceptions: ['call'] })),
+    ).toEqual(['SAFE-PHONE-LIKE']);
+    // the word "tel:" in a sentence is not a link
+    expect(errorCodes(verify({ 'a.html': '<p>The hotel: nice. Tel: n/a</p>' }))).toEqual([]);
+  });
+
+  it('SAFE-PHONE-LIKE: the verify message never repeats the number', () => {
+    const result = verify({ 'a.html': '<p>Call 98765 43210</p>' });
+    expect(JSON.stringify(result.findings)).not.toMatch(/98765|43210/);
+  });
+
+  it('SAFE-PHONE-LIKE: an exception covers a whole number, never a part of one', () => {
+    const page = { 'a.html': '<p>Call 98765 43210</p>' };
+    expect(errorCodes(verify(page, { numberExceptions: ['3210'] }))).toEqual(['SAFE-PHONE-LIKE']);
+    expect(errorCodes(verify(page, { numberExceptions: ['98765 43210'] }))).toEqual([]);
+  });
+
+  it('SAFE-PHONE-LIKE: separate blocks are read as separated, scripts are read as written', () => {
+    expect(errorCodes(verify({ 'a.html': '<ul><li>12</li><li>345</li></ul>' }))).toEqual([]);
+    // numbers in a script are read as written, with the comma as a separator (the owner can record an exception)
+    expect(
+      errorCodes(verify({ 'a.html': '<script>var a=[1,2,3,4,5,6,7,8]</script><p>ok</p>' })),
+    ).toEqual(['SAFE-PHONE-LIKE']);
+  });
+
   it('release mode: the banner marker, sampleData and fixture IDs', () => {
     const release = { releaseMode: true };
     expect(errorCodes(verify({ 'a.html': '<div data-banner="sample-data">' }, release))).toContain(

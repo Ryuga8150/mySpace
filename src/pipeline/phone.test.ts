@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { describeMatch, findPhoneLike, hasPhoneSchemeInText, isPhoneScheme } from './phone.ts';
+import {
+  describeMatch,
+  findPhoneLike,
+  hasPhoneSchemeInText,
+  isPhoneScheme,
+  normalise,
+  redactPhoneLike,
+  REDACTED,
+} from './phone.ts';
 
 const found = (text: string, exceptions: string[] = []) =>
   findPhoneLike(text, exceptions).map((m) => m.text);
+const flagged = (text: string, exceptions: string[] = []) =>
+  findPhoneLike(text, exceptions).length > 0;
 
 describe('findPhoneLike', () => {
   it('flags the usual shapes', () => {
@@ -17,34 +27,47 @@ describe('findPhoneLike', () => {
     expect(found('I shipped 3 features in 2024.')).toEqual([]);
     expect(found('Scored 21-19 and 21-17')).toEqual([]);
     expect(found('Version v26.15.0 of Node')).toEqual([]);
-    expect(found('1,234,567 visits')).toEqual([]);
     expect(found('A short 123456 number')).toEqual([]);
+    expect(found('Roles in 2021 and 2022, then 2023')).toEqual([]);
   });
 
-  it('does not match inside words, IDs or hashes', () => {
-    expect(found('see photo-1234567890 and plura-log-2024-04-12')).toEqual([]);
+  it('leaves the numbers in style and script function calls alone', () => {
+    expect(found('a{color:rgba(255,255,255,.3)}')).toEqual([]);
+    expect(found('rgba(255, 255, 255, 0.3) and cubic-bezier(.25,.46,.45,.94)')).toEqual([]);
+    expect(found('translate3d(100,200,300)')).toEqual([]);
+    // a written number with a bracket after a word is still a number
+    expect(found('Call(987) 654-3210')).toEqual(['(987) 654-3210']);
+    expect(found('Call (987,654,3210)')).toEqual(['(987,654,3210']);
+  });
+
+  it('flags a grouped number (the owner records it as a reviewed exception)', () => {
+    expect(found('1,234,567 visits')).toEqual(['1,234,567']);
+    expect(found('1,234,567 visits', ['1,234,567'])).toEqual([]);
+  });
+
+  it('does not match a few digits inside a long hash or a fixture ID', () => {
     expect(found('hash e3f1234567890abc')).toEqual([]);
-    expect(found('https://example.com/in/john-1234567890')).toEqual([]);
+    expect(found('chunk page-3f2a1b9c8d7e6f50.js')).toEqual([]);
+    expect(found('see sample-project-1234567 and sample-moment-12345678')).toEqual([]);
+    expect(found('plura-log-2024-04-12')).toEqual([]);
   });
 
   it('does not treat a full ISO date as a number', () => {
     expect(found('On 2024-04-12 I shipped it')).toEqual([]);
   });
 
-  it('ignores runs of more than 15 digits', () => {
+  it('ignores one run of more than 15 digits, but finds a number inside a longer run of groups', () => {
     expect(found('1234567890123456')).toEqual([]);
+    expect(flagged('call 98765 43210 12345 67890 12345')).toBe(true);
+  });
+
+  it('flags a list of years joined by commas (the owner records it as a reviewed exception)', () => {
+    expect(found('Roles in 2021, 2022')).toEqual(['2021, 2022']);
   });
 
   it('flags a year range (the owner records it as a reviewed exception)', () => {
     expect(found('Worked there 2021-2024')).toEqual(['2021-2024']);
     expect(found('Worked there 2021-2024', ['2021-2024'])).toEqual([]);
-  });
-
-  it('lets an exception cover a longer phrase around the match', () => {
-    expect(found('Score 1000-2000 overall', ['Score 1000-2000'])).toEqual([]);
-    expect(found('Score 1000-2000 overall, call 555-0100', ['Score 1000-2000'])).toEqual([
-      '555-0100',
-    ]);
   });
 
   it('describes a match without repeating the number', () => {
@@ -53,9 +76,154 @@ describe('findPhoneLike', () => {
   });
 });
 
+describe('findPhoneLike: evasions are caught (D-010)', () => {
+  const PHONE = '9876543210';
+
+  it('invisible and format characters between digits', () => {
+    const invisibles: Record<string, string> = {
+      'zero-width space': '​',
+      'zero-width joiner': '‍',
+      'zero-width non-joiner': '‌',
+      'word joiner': '⁠',
+      'left-to-right mark': '‎',
+      'right-to-left mark': '‏',
+      'soft hyphen': '­',
+      BOM: '﻿',
+      'bidi isolate': '⁦',
+    };
+    for (const [name, char] of Object.entries(invisibles)) {
+      expect(found(`98765${char}43210`), name).toEqual([`9876543210`]);
+      expect(found([...PHONE].join(char)), name).toEqual([PHONE]);
+    }
+  });
+
+  it('digits in other scripts', () => {
+    const scripts: Record<string, string> = {
+      fullwidth: '９８７６５４３２１０',
+      'Arabic-Indic': '٩٨٧٦٥٤٣٢١٠',
+      'Extended Arabic-Indic': '۹۸۷۶۵۴۳۲۱۰',
+      Devanagari: '९८७६५४३२१०',
+      Bengali: '৯৮৭৬৫৪৩২১০',
+      Thai: '๙๘๗๖๕๔๓๒๑๐',
+      'mathematical bold': '𝟗𝟖𝟕𝟔𝟓𝟒𝟑𝟐𝟏𝟎',
+      'mixed scripts': '98٧٦5४३2१0',
+    };
+    for (const [name, digits] of Object.entries(scripts)) {
+      expect(found(`call ${digits}`), name).toEqual([PHONE]);
+    }
+    expect(normalise('९८७ ٦٥')).toBe('987 65');
+  });
+
+  it('every kind of separator', () => {
+    const separators = [
+      ' ',
+      ' ',
+      ' ',
+      '　',
+      '\t',
+      '.',
+      ',',
+      ':',
+      '/',
+      '_',
+      '-',
+      '‐', // hyphen
+      '‑', // non-breaking hyphen
+      '‒', // figure dash
+      '–', // en dash
+      '—', // em dash
+      '―', // horizontal bar
+      '−', // minus sign
+      '﹣', // small hyphen-minus
+      '－', // fullwidth hyphen-minus
+      '. ',
+      ' - ',
+    ];
+    for (const separator of separators) {
+      expect(flagged(`98765${separator}43210`), JSON.stringify(separator)).toBe(true);
+    }
+    expect(flagged('(987) 654/3210')).toBe(true);
+    expect(flagged('987:654:3210')).toBe(true);
+  });
+
+  it('a number glued to letters, underscores and extensions', () => {
+    expect(found('Phone-9876543210')).toEqual([PHONE]);
+    expect(found('ph9876543210')).toEqual([PHONE]);
+    expect(found('_9876543210_')).toEqual([PHONE]);
+    expect(found('tel9876543210')).toEqual([PHONE]);
+    expect(found('987-654-3210x123')).toEqual(['987-654-3210']);
+    expect(found('call:9876543210!')).toEqual([PHONE]);
+    expect(found('photo-1234567890')).toEqual(['1234567890']);
+  });
+
+  it('HTML entities', () => {
+    expect(flagged('98765&nbsp;43210')).toBe(true);
+    expect(flagged('98765&ensp;43210')).toBe(true);
+    expect(flagged('&#57;876543210')).toBe(true);
+    expect(flagged('&#x39;876543210')).toBe(true);
+    expect(flagged('98765&#32;43210')).toBe(true);
+    expect(flagged('98765&#45;43210')).toBe(true);
+    expect(flagged('98765&ndash;43210')).toBe(true);
+    expect(flagged('98765&shy;43210')).toBe(true);
+    expect(flagged('98765&zwj;43210')).toBe(true);
+    expect(flagged('&#1641;&#1640;&#1639;&#1638;&#1637;&#1636;&#1635;&#1634;&#1633;&#1632;')).toBe(
+      true,
+    );
+    // an escaped ampersand is shown as text, and decoded only once
+    expect(normalise('&amp;#57;')).toBe('&#57;');
+  });
+
+  it('backslash escapes', () => {
+    expect(flagged(String.raw`987\-654\-3210`)).toBe(true);
+    expect(flagged(String.raw`98765\ 43210`)).toBe(true);
+    expect(flagged(String.raw`98765\.43210`)).toBe(true);
+    expect(flagged(String.raw`9876543210`)).toBe(true);
+    expect(flagged(String.raw`9876543210`)).toBe(true);
+    expect(flagged(String.raw`\x39876543210`)).toBe(true);
+    expect(flagged(String.raw`98765\n43210`)).toBe(true);
+  });
+});
+
+describe('reviewed exceptions match a whole candidate', () => {
+  it('a short exception does not hide part of a number', () => {
+    expect(found('call 98765 43210', ['3210'])).toEqual(['98765 43210']);
+    expect(found('call 98765 43210', ['43210'])).toEqual(['98765 43210']);
+    expect(found('call 98765 43210', ['98765'])).toEqual(['98765 43210']);
+  });
+
+  it('an exception that is exactly the candidate hides it, whatever the separators', () => {
+    expect(found('call 98765 43210', ['98765 43210'])).toEqual([]);
+    expect(found('call 98765-43210', ['98765 43210'])).toEqual([]);
+    expect(found('call 98765 43210', ['98765​43210'])).toEqual([]);
+    expect(found('call ९८७६५ ४३२१०', ['98765 43210'])).toEqual([]);
+  });
+
+  it('hides only the candidates it names', () => {
+    expect(found('21-19 on 1000-2000 and 555-0100', ['1000-2000'])).toEqual(['555-0100']);
+  });
+
+  it('does not let an exception mask a longer number it sits inside', () => {
+    expect(found('9876543210', ['98765'])).toEqual(['9876543210']);
+    expect(found('2021-2024 and 98765 43210', ['2021-2024'])).toEqual(['98765 43210']);
+  });
+
+  it('an exception written as a phrase covers the number in it', () => {
+    expect(found('Score 1000-2000 overall', ['Score 1000-2000'])).toEqual([]);
+  });
+});
+
 describe('phone schemes', () => {
   it('flags links that start a call or a text', () => {
-    for (const url of ['tel:+15550100', 'TEL:123', 'sms:555', 'callto:x', 'facetime:x']) {
+    for (const url of [
+      'tel:+15550100',
+      'TEL:123',
+      'sms:555',
+      'callto:x',
+      'facetime:x',
+      'whatsapp://send?x=1',
+      '​tel:123',
+      'ｔｅｌ:123',
+    ]) {
       expect(isPhoneScheme(url), url).toBe(true);
     }
     expect(isPhoneScheme('https://example.com/tel:')).toBe(false);
@@ -64,6 +232,25 @@ describe('phone schemes', () => {
 
   it('finds a phone scheme inside prose', () => {
     expect(hasPhoneSchemeInText('[call me](tel:+15550100)')).toBe(true);
+    expect(hasPhoneSchemeInText('<sms:+15550100>')).toBe(true);
     expect(hasPhoneSchemeInText('a hotel: nice')).toBe(false);
+  });
+});
+
+describe('redactPhoneLike', () => {
+  it('replaces a phone-like run, in any form, and leaves the rest', () => {
+    expect(redactPhoneLike('The link address "tel:+91 98765 43210" is not allowed.')).toBe(
+      `The link address "tel:${REDACTED}" is not allowed.`,
+    );
+    expect(redactPhoneLike('tag "９８７６５４３２１０" is not listed')).toBe(
+      `tag "${REDACTED}" is not listed`,
+    );
+    expect(redactPhoneLike('skill "Phone-9876543210"')).toBe(`skill "Phone-${REDACTED}"`);
+    expect(redactPhoneLike('a 98765 43210 and a 555-0100')).toBe(`a ${REDACTED} and a ${REDACTED}`);
+  });
+
+  it('returns text without a number as it was', () => {
+    const text = 'Unterminated café “quote” – 12 of 2024-04-12, sample-project-1234567';
+    expect(redactPhoneLike(text)).toBe(text);
   });
 });

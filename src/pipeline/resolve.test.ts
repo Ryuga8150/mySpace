@@ -413,11 +413,77 @@ describe('link addresses and phone numbers in published data', () => {
     expect(error!.message).not.toContain('5550100123');
   });
 
-  it('does not scan photo addresses', () => {
+  it('scans photo addresses too, and says the number came from a photo address', () => {
     const files = validFilesWith({
       replace: { 'hero.md': (t) => t.replace('hero.jpg', 'hero-1234567890123.jpg') },
     });
-    expect(checkFiles(files).errors).toEqual([]);
+    const errors = checkFiles(files).errors;
+    expect(errors.map((e) => e.code)).toEqual(['SAFE-PHONE-LIKE']);
+    expect(errors[0]!.message).toContain('in a photo address');
+    expect(errors[0]!.path).toEqual(['photo', 'url']);
+    expect(JSON.stringify(errors)).not.toContain('1234567890123');
+    // The owner can record the exact number (a media ID) as a reviewed exception.
+    const reviewed = validFilesWith({
+      replace: {
+        'hero.md': (t) => t.replace('hero.jpg', 'hero-1234567890123.jpg'),
+        'site-settings.md': (t) =>
+          t.replace(
+            'reviewedNumberExceptions: []',
+            'reviewedNumberExceptions:\n  - text: "1234567890123"\n    note: a media ID',
+          ),
+      },
+    });
+    expect(checkFiles(reviewed).errors).toEqual([]);
+  });
+
+  it('scans photo addresses in entries and in the collections too', () => {
+    const files = validFilesWith({
+      replace: {
+        'sample-trip.md': (t) => t.replace('trip-1.jpg', '9876543210.jpg'),
+      },
+    });
+    const codes = checkFiles(files).errors.map((e) => e.code);
+    expect(codes.length).toBeGreaterThan(0);
+    expect(new Set(codes)).toEqual(new Set(['SAFE-PHONE-LIKE']));
+  });
+
+  it('finds a number hidden in prose: markup, entities, escapes and invisible characters', () => {
+    const hidden: Record<string, string> = {
+      'bold split': 'Call **98765** 43210 now.',
+      'emphasis and code split': 'Call *98765*`43210` now.',
+      'link text split': 'Call [98765](/workbench)43210 now.',
+      entity: 'Call 98765&nbsp;43210 now.',
+      'numeric entity': 'Call &#57;876543210 now.',
+      'backslash escapes': String.raw`Call 987\-654\-3210 now.`,
+      'invisible characters': 'Call 98765​43210 now.',
+      'other-script digits': 'Call ९८७६५४३२१० now.',
+      'glued to a word': 'Call Phone-9876543210 now.',
+    };
+    for (const [name, text] of Object.entries(hidden)) {
+      const files = validFilesWith({
+        replace: {
+          'sample-case-study-one.md': (t) =>
+            t.replace('A synthetic problem statement for the sample case study.', text),
+        },
+      });
+      const codes = checkFiles(files).errors.map((e) => e.code);
+      expect(codes, name).toEqual(['SAFE-PHONE-LIKE']);
+    }
+  });
+
+  it('a reviewed exception for a short piece does not hide the number around it', () => {
+    const files = validFilesWith({
+      replace: {
+        'moments.md': (t) =>
+          t.replace('A synthetic one-liner for a life moment.', 'Call 98765 43210 please'),
+        'site-settings.md': (t) =>
+          t.replace(
+            'reviewedNumberExceptions: []',
+            'reviewedNumberExceptions:\n  - text: "3210"\n    note: a score',
+          ),
+      },
+    });
+    expect(checkFiles(files).errors.map((e) => e.code)).toEqual(['SAFE-PHONE-LIKE']);
   });
 });
 
