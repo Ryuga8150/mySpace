@@ -18,20 +18,21 @@
 > - 2026-12-14: M1 Phase C done: `PCR-m1_foundations` (T1–T8, T5a) merged into `develop` (`172457f`); `checks.yml` green on GitHub. D-153 added (public repository until private content is ready). Email-to-publish settled (résumé Gmail). Next: Phase D (staging).
 > - 2026-12-14: STATUS refresh merged (`01a1893`). D-154 (owner-confirmed): staging and the Vercel setup deferred to M5; M1 is verified locally. Next actions rewritten.
 > - 2026-12-14: `develop` pushed (`82033a5`), both workflows green with the deploy skipped. Local part of the M1 verification list passed ([process/m1-verification.md](process/m1-verification.md)). Next: Phase E.
+> - 2026-12-14: M1 done: baseline merged into `main` (`79fb0bd`) and pushed with `develop`; all GitHub runs green. Next: M2 planning. Roadmap reviewed (M1 end).
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** M1, Phase D (local) done; Phase E next. Checked locally: staging and the Vercel setup are deferred to M5 (D-154). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
-  each independently reviewed) was merged into `develop` (`172457f`) on 2026-12-14. The full suite passes
-  locally on `develop` and passed on GitHub for the PCR branch (6.5 min). The PCR record is
-  [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md).
+- **Phase:** **M1 done** (2026-12-14). The baseline is merged into `main` (`79fb0bd`) and pushed; `checks` and
+  `content-build` passed on GitHub for `main` and `develop`. M1 was verified locally; staging and the Vercel
+  setup wait for M5 (D-154). Records: [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md),
+  [process/m1-verification.md](process/m1-verification.md). **Next: M2 planning**, with its usual gates.
 - **What exists:** the content contract and templates, the publish pipeline (check → resolve → build → verify),
   the unstyled site skeleton built from sample fixtures under a SAMPLE DATA banner, CI workflows with the
   credential guard, and the guardrails (dependency check, browser, accessibility, page-weight and Lighthouse checks).
 - **Version control:** GitHub Free, repository **public** for now (D-153: no personal or confidential information
   is committed while public; it goes private before such content, by M4 at the latest). On `origin`:
-  `docs/m1_setup`, `PCR-m1_foundations` and `develop` (`82033a5`). `main` isn't pushed yet. Every change goes through a
+  `main` (`79fb0bd`, the M1 baseline), `develop`, `docs/m1_setup` and `PCR-m1_foundations`. Every change goes through a
   branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
@@ -70,19 +71,16 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. *Done:* D-154 and `fix/skip_deploy_when_unset` merged into `develop` (`82033a5`).
-2. *Done:* the STATUS refresh merged.
-3. **Phase D, local (D-154): done.** `develop` pushed (`82033a5`); `checks` and `content-build` passed on
-   GitHub, with the deploy skipped. The local part of the M1 verification list passed: see
-   [process/m1-verification.md](process/m1-verification.md). Owner review of that record on
-   `docs/m1_verification`, then approval to merge it.
-4. **Phase E:** owner approval for the `develop` → `main` baseline merge, then separately to push `main` (GitHub's
-   default branch then moves to `main`).
-5. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
-   yet say) and review the PCR backlog; then M2 with its usual gates.
-6. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
+1. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch). A repository setting,
+   so the owner changes it.
+2. **M2 plan:** the primary session drafts it for owner review (tasks, files, order), including the owner's
+   preference that each component has its own folder with its `.tsx` and `.module.scss`. M2 starts only on
+   the owner's approval of the plan and a separate go-ahead.
+3. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
+   yet say) and review the PCR backlog, alongside the M2 plan.
+4. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
    the `PCR-m1_foundations` worktree (the branch is kept, D-117).
-7. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
+5. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
    M1 verification list on staging, before the release gate.
 
 ## Waiting on the owner (real content)
