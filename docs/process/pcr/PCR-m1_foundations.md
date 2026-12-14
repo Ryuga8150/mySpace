@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-14: PCR merged into `develop` (`172457f`, `--no-ff`) on the owner's approval ("Yes, merge into develop"). Clean `npm ci` and the full suite on `develop`: exit 0 in 194 s, 893 unit tests, guard, publish, e2e and Lighthouse pass. `develop` not pushed (Phase D). PCR branch and worktree kept.
 > - 2026-12-14: Owner confirmed the GitHub setup (private, branch auto-delete off, Actions on with read-only permissions) and approved the first push ("yes push it"). `PCR-m1_foundations` pushed to `origin` at `126de24`.
 > - 2026-12-14: `checks.yml` passed on GitHub for `126de24` (run 49217364342, push event): job 6 min 32 s, of which the full suite 5 min 48 s on `ubuntu-24.04`. Owner made the repository public so the run could be read without signing in; recorded under owner decisions; the owner confirmed D-153.
 > - 2026-12-14: T8 merged (`47be88f`) on the owner's approval ("Yes, merge T8"); suite passes; worktree removed, branch kept. The PCR is ready to push once the owner's GitHub setup is done.
