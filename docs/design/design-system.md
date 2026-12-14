@@ -6,10 +6,11 @@
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 6 was approved (D-070 to D-083). One item is Open (§3.3).
 > - 2026-12-12: Owner answered the Open item: inactive tabs fade only their background (D-084).
+> - 2026-12-12: Intro updated: styling tools chosen in Step 10 (D-138).
 
 This document turns the locked identity ([visual-identity.md](visual-identity.md), the
 [prototype](reference/prototype-v1.html), D-012) into a reusable system. It doesn't depend on any tool;
-tools are chosen in Step 10. The rendered companion is the
+the tools were chosen in Step 10 (SCSS Modules and CSS custom properties, D-138). The rendered companion is the
 [preview sheet](reference/design-system-preview.html) (D-081). Where this document adjusts the prototype,
 the decision log records why (D-036).
 

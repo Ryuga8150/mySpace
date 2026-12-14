@@ -5,14 +5,15 @@ engineer (career, projects) and the person (travel, video editing, badminton, fo
 the backbone, and personality sets the identity.
 
 ## Where we are
-The project is in **planning**: requirements, architecture and process come before any implementation.
+**Planning is complete** (Steps 0–10, milestone M0). Implementation (M1) starts **only on the owner's explicit
+go-ahead** (D-011).
 The current step, open questions and next actions are on the status board, which loads below.
 
 @docs/STATUS.md
 
 ## Ground rules
-- **No code, tech stack, database, auth or API design until the owner explicitly says so** (D-011).
-  Technology is chosen in Step 10.
+- **No code, database, auth or API design until the owner explicitly says so** (D-011). The technology was
+  chosen in Step 10 ([docs/tech/evaluation.md](docs/tech/evaluation.md)); choosing it doesn't authorise code.
 - **Work one planning step at a time** (D-015). Explain the objective and trade-offs, give a recommendation,
   let the owner challenge it, then wait for **explicit approval** before finalising or moving on.
   After a step is approved, show the next step and briefly preview what it will cover before starting it
@@ -48,14 +49,22 @@ A doc whose header says **Status: Not started** has no approved content yet. Don
 
 ## Updating docs (D-017, D-018)
 - The **owner manages every doc**. Edit a doc only for the current approved step, or when the owner asks.
-- New decisions go in [docs/decisions.md](docs/decisions.md) as **Proposed**. Never edit a Confirmed entry:
-  supersede it with a new one.
+- **Only the primary session edits canonical docs** (decisions, requirements, this file, STATUS, process
+  docs, specifications, approved design references), and only after the owner approves. Other sessions
+  propose edits in their hand-off or PCR record. Content data (entries, photos, copy) goes through the
+  normal branch workflow instead. See [docs/process/collaboration.md](docs/process/collaboration.md) (D-132).
+- New decisions enter [docs/decisions.md](docs/decisions.md) only once the owner confirms them; until then
+  they live in the plan or PCR record with a temporary label. Never edit a Confirmed entry: supersede it
+  with a new one.
 - Every doc starts with a header: Status · Planning step · Last updated · Change notes. Add a dated
   change note with every edit. Git holds the full history; the notes keep each doc's story readable (D-101).
-- At the end of every working session, update [docs/STATUS.md](docs/STATUS.md): current step, gate states,
-  open questions, deferred items, next actions.
+- The primary session updates [docs/STATUS.md](docs/STATUS.md) at the end of its working sessions: current
+  step, gate states, open questions, deferred items, next actions. Operational updates need no separate
+  approval; substantive changes do, and STATUS never records an unapproved decision. Other sessions
+  propose STATUS updates in their hand-off (D-130).
 
 ## When docs disagree (D-019)
 Precedence, highest first: Confirmed decisions (newest first) > approved spec docs > the prototype
 (visual questions only) > code. If you find a contradiction, **stop, flag it, and ask the owner**. Never
-resolve it on your own.
+resolve it on your own. In parallel work, all affected work stops, the primary session presents the
+alternatives with a recommendation, and the owner decides (D-133).

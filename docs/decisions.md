@@ -1,6 +1,6 @@
 # Decision log
 
-> **Status:** Live · **Last updated:** 2026-12-12
+> **Status:** Live · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
@@ -12,6 +12,11 @@
 > - 2026-12-12: Added D-084 (owner answered Q-3).
 > - 2026-12-12: Step 7 approved. Added D-085–D-098.
 > - 2026-12-12: Step 8 approved. Added D-099–D-121. Version control started (D-101).
+> - 2026-12-12: Step 9 approved. Added D-122–D-133. D-018, D-106 and D-118 marked partly superseded; D-116 marked clarified.
+> - 2026-12-12: Step 10 approved. Added D-134–D-149. D-061 and D-100 marked Superseded; D-056, D-059, D-064 and D-099 marked partly superseded; D-068 marked resolved; D-039 marked deferred.
+> - 2026-12-13: M1 planning approved. Added D-150–D-152 (owner-confirmed). D-141, D-145 and D-056 marked Superseded by D-152; D-055 and D-099 marked partly superseded by D-152; D-144 marked partly superseded by D-150; D-105 and D-113 marked clarified by D-151. D-059, D-069 and D-097 marked partly superseded by D-152 (media stage removed), with owner approval.
+> - 2026-12-14: Added D-153 (owner-confirmed): the repository is public until private content is ready. D-150 marked partly superseded by D-153.
+> - 2026-12-14: Added D-154 (owner-confirmed): staging and every Vercel step are deferred to M5. D-105 and D-143 marked partly superseded by D-154.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -156,7 +161,7 @@ Template:
   per conversation. Creating files only when their step starts.
 
 ### D-018 · Ownership and update rules
-- **Status:** Confirmed · **Date:** 2026-12-11 · **Step:** 0
+- **Status:** Confirmed, partly superseded by D-130 and D-132 · **Date:** 2026-12-11 · **Step:** 0
 - **Decision:** The owner is the sole owner and manager of every doc. Conversations edit docs only for the
   current approved step, or when the owner asks. New decisions go in this log as Proposed; only the owner
   confirms them. Confirmed entries are superseded, never edited. `docs/STATUS.md` is updated at the end of
@@ -324,7 +329,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/requirements.md]
   from 360 px to large desktop, with touch and keyboard. No old browsers.
 
 ### D-039 · Analytics: cookie-free totals only
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 3
+- **Status:** Confirmed, deferred to a later release by D-147 · **Date:** 2026-12-12 · **Step:** 3
 - **Decision:** Page visits and résumé opens counted as totals, with no cookies, no personal data and no
   third-party tracking. The tool is chosen in Step 10.
 - **Alternatives considered:** No analytics.
@@ -424,12 +429,12 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 - **Alternatives considered:** Draft/published only; published only.
 
 ### D-055 · Checks before publishing
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 4
 - **Decision:** The checks run across the whole published content. Errors block publishing: structure, IDs, internal references (they must resolve, and published content can't reference drafts), external link syntax, whole-site rules, shared lists, temp markers, phone-number patterns in published text and link destinations (owner-reviewed exceptions allowed), alt text, media exposure, drafts in output. Warnings don't block: external links that can't be reached, guideline issues. The full list is in content-model.md.
 - **Alternatives considered:** Warnings only; a manual checklist.
 
 ### D-056 · Media lifecycle
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 4
+- **Status:** Superseded by D-152 (was Confirmed, partly superseded by D-145) · **Date:** 2026-12-12 · **Step:** 4
 - **Decision:** Originals are private source files stored with their entry or block. They're never changed and never exposed in public output. Published versions are generated with location and device data removed, sized and optimised. This applies to photos in entries, nested build-log entries and blocks.
 - **Why:** Phone photos can reveal home locations. The weight budget needs sized photos.
 - **Alternatives considered:** Publishing photos with their original data.
@@ -450,7 +455,7 @@ Approved by the owner on 2026-12-12. Full detail is in [product/content-model.md
 Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md](architecture/overview.md).
 
 ### D-059 · Parts, responsibilities and two kinds of output
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-142 and D-152 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Content store (private) → publish pipeline (check → resolve → media → build → verify) → output → the app (presentation plus behaviour). **Public output** contains only resolved published data: the app, published data files, published photos, the no-script fallback and the sitemap, as static files only (D-024). **Local preview output** comes from the same resolution logic, may contain drafts and temp values, and is never deployed or included in public output. The presentation receives resolved data only.
 
 ### D-060 · Content work happens once, at publish
@@ -460,7 +465,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** Assembling some content in the browser.
 
 ### D-061 · Page model: pure single-page app
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Superseded by D-136 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Chosen by the owner for smooth tab switching and keeping state across tabs. It replaces the round-1 "works without scripts" choice, which was never recorded. **Trade-offs, documented and accepted:** <br>• search engines need to run JavaScript to see page-specific metadata and content <br>• social previews show the site-level card (D-043) <br>• the 404 view may be served with HTTP 200, a soft-404 risk, so FR-GLB-09 is relaxed and the view is marked not-for-indexing <br>• the no-script fallback covers contact and résumé access only <br>• the NFR-PERF-01 targets are unchanged, with the risk accepted <br>Intended public content stays indexable, and metadata is verified in a real browser.
 - **Why:** The owner preferred an app-like experience after the trade-offs were explained.
 - **Alternatives considered:** Separate pages; a pre-rendered single-page app (recommended, which keeps every approved requirement).
@@ -475,7 +480,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** A blank page.
 
 ### D-064 · Public and preview output kept apart
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-142 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** Public data files are built only from published content. Excluding drafts is a pipeline job, because anything in a data file can be downloaded. Preview output includes drafts and temp values, shows a "PREVIEW" banner, is kept separate, and is never deployed. The verify stage checks public output contains no draft or temp content.
 
 ### D-065 · Address format, canonical pages and sitemap
@@ -495,11 +500,11 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/overview.md
 - **Alternatives considered:** Blocking every publish.
 
 ### D-068 · Data-loading strategy deferred to Step 10
-- **Status:** Confirmed, partly superseded by D-082 · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-082, resolved by D-142 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** How section data loads (on demand, preloading, all at once) is decided with the technology. NFR-PERF-02 is unchanged.
 
 ### D-069 · Later features connect to a static core
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 5
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 5
 - **Decision:** The public site never depends on a live service. <br>• **Dashboard:** writes the content store, then runs the same pipeline and checks; sign-in exists only for the dashboard. <br>• **Guestbook:** a separate service behind one isolated app module, with notes stored apart from authored content; its failure doesn't affect the site. <br>• **Analytics:** one isolated, removable module. <br>• **Films:** added to the media stage. <br>Nothing is built in v1.
 
 ---
@@ -648,7 +653,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 - **Decision:** **Steps for adding a new entry type or presentation pattern:** <br>1. contract <br>2. checks <br>3. presenter with its variants <br>4. a registry row <br>5. a section placement, if it appears somewhere new <br>6. new design-system components if needed, shown in the preview sheet <br>7. a sample entry in the content-only check
 
 ### D-097 · Later-feature slots named, not built
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 7
 - **Decision:** **Later-feature slots are named, not built** (D-031, D-069): <br>• **Dashboard:** a separate part that writes the content store and runs the same pipeline and checks <br>• **Guestbook:** its own service and data access, plus an app module, planned with its release <br>• **Films:** the pipeline's media stage, plus a video component
 - **Alternatives considered:** Empty placeholder modules.
 
@@ -662,13 +667,13 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](process/workflow.md) and [process/roadmap.md](process/roadmap.md).
 
 ### D-099 · One private repository
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-152 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **One private repository** for code, content, originals and docs. Settles Q-2. A public showcase later is a fresh, code-only repository, never this one made public.
 - **Why:** A public repository would expose originals with location data, drafts, temp content and early confidential ION drafts, and would conflict with D-056 and D-059. The owner first chose public, then switched.
 - **Alternatives considered:** One public repository; two repositories (public code, private content).
 
 ### D-100 · Originals in the repository with large-file handling
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Superseded by D-145 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Originals in the repository using large-file handling**, with the tool chosen in Step 10. Resolves the content-model §8 open item.
 - **Alternatives considered:** Originals outside the repository.
 
@@ -691,11 +696,11 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Publishing and releasing.** <br>• **Publish** = any approved change going live: a merge into `main`, once the automated checks pass. <br>• **Release** = a declared roadmap milestone going live (v1, a later group). It must also pass the release gate (D-109). <br>• Promoting `develop` to `main` needs automated checks plus owner approval, and the full gate **only** for a declared release. <br>• **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at milestone ends as approved baselines, and the first public publish is the v1 release.
 
 ### D-105 · Staging from develop
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-151, partly superseded by D-154 (no staging before M5) · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Staging:** `develop` builds a non-public staging site from published content only (never drafts, D-064). It's not indexed or linked. Hosting is chosen in Step 10.
 
 ### D-106 · Commits and docs, with the shared-doc rule
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-130 and D-132 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Commits and docs.** <br>• Commit message: a short imperative summary plus the reason, citing D- or FR/NFR IDs. <br>• Changes update their docs in the same change. <br>• **Shared docs** (`decisions.md`, `STATUS.md`, `requirements.md`, `CLAUDE.md`) are edited **only by the orchestrator on the PCR branch**, or on the direct branch itself. Task agents propose those edits in their hand-off instead.
 - **Alternatives considered:** Header change notes dropped in favour of Git history.
 
@@ -726,7 +731,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Alternatives considered:** Interactive first.
 
 ### D-113 · Launch needs real content in every section
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-151 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Launch needs real content in every section**
 - **Alternatives considered:** Launching with empty sections hidden.
 
@@ -739,7 +744,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Branch naming.** <br>• `PCR-name_of_change` <br>• `feature/name_of_feature` <br>• `fix/name_of_issue` <br>• `hotfix/name_of_issue` <br>• `docs/name` and `chore/name` <br>Words are lowercase, joined with underscores, and the prefix is exact. New categories need owner approval. A task branch's parent PCR is recorded in the PCR record and the branch description.
 
 ### D-116 · Worktrees for parallel subagents
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-131 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Worktrees for parallel subagents** (lifecycle in workflow.md §12). One task, one branch, **one worktree, one agent**. No two agents ever share a working directory. **Removing a worktree never deletes its branch.**
 
 ### D-117 · Branch retention
@@ -748,7 +753,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Why:** The owner may want to revisit completed work months later.
 
 ### D-118 · The orchestrator's role and limits
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-130, D-132 and D-133 · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **The orchestrator's role and limits** (workflow.md §13)
 
 ### D-119 · Task dependencies and shared files
@@ -764,3 +769,209 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Merges keep history:** merge commits only, with no squashing and no rebasing of shared branches. **Each release is tagged on `main`** (e.g. `v1.0`) as part of the approved release.
 - **Alternatives considered:** Squash merges.
+
+---
+
+## Step 9: multi-conversation collaboration
+Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md](process/collaboration.md).
+
+### D-122 · Roles are hats, not standing conversations
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Roles are hats, not standing conversations.** Every session or subagent works in **one declared role per task**, and its brief names it. The role sets what it reads first and what it may change (collaboration.md §2).
+- **Why:** Keeps the owner as the single owner of every doc (D-018) and avoids long-running role sessions whose context goes stale.
+- **Alternatives considered:** Standing conversations, one per role.
+
+### D-123 · Context loads in tiers
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Context loads in tiers.** <br>1. Always: `CLAUDE.md`, which loads `STATUS.md`. <br>2. Then the brief, plus the PCR record if there is one. <br>3. Then only the docs the brief lists. <br>Anything else is read only when a question comes up.
+- **Alternatives considered:** Reading every doc each time.
+
+### D-124 · Brief template
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Briefs use a fixed template** (collaboration.md §4), stored in the PCR record, or in the conversation for a direct branch. No agent starts without one.
+- **Alternatives considered:** Briefs written fresh each time.
+
+### D-125 · Hand-off format; commit before handing off
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Hand-offs use a fixed format** (collaboration.md §5), and every task ends with one. <br>• Before handing off, the task agent commits its completed or partial work on its own branch, including blocked work that's worth keeping. <br>• If it can't commit safely, it lists the uncommitted changes and leaves the worktree untouched. <br>• A blocked task with no changes returns only its blocker report. <br>• The orchestrator records each hand-off in its PCR record (D-119).
+- **Alternatives considered:** Freeform chat summaries.
+
+### D-126 · Subagents vs separate sessions
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Subagents vs separate sessions** (collaboration.md §6). <br>• **Subagents** do the tasks inside a PCR, and the reviews. <br>• **Separate sessions**, each in its own worktree, do work with its own result: another PCR, a direct branch, content work. <br>• Planning stays in the primary session. <br>• No two writers ever share a checkout.
+- **Alternatives considered:** Separate sessions only; subagents only.
+
+### D-127 · Independent review
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Independent review.** <br>• **Code and UI tasks:** a fresh **QA & Review** subagent reviews each task. <br>• **Every PCR:** the same kind of reviewer checks the PCR before its merge into `develop` is recommended. <br>• **Docs-only and content changes on a direct branch:** the orchestrator's review plus the owner's is enough. <br>The reviewer receives the **exact commit that was handed off** and the hand-off. It inspects them **read-only**, and returns a review report to the orchestrator. Any fixes are made by the original development agent, or a newly assigned development task, on the same task branch, and then the work is reviewed again. **The reviewer never modifies the implementation.**
+- **Why:** Whoever directed or wrote the work tends to miss the same things.
+- **Alternatives considered:** Orchestrator-only review.
+
+### D-128 · End-of-session routine
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **End-of-session routine, with no separate log** (collaboration.md §9). Only the primary session touches canonical documents. Nobody ever discards, resets or removes a worktree that holds work.
+- **Alternatives considered:** A session-log file per session.
+
+### D-129 · When blocked, stop and report
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **When blocked, stop and report** (collaboration.md §10). The agent first keeps any work worth keeping (D-125). Conflicts follow D-133.
+- **Alternatives considered:** Allowing small declared fixes outside the task.
+
+### D-130 · STATUS ownership and update types
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **STATUS ownership and update types.** Only the primary session edits `STATUS.md`. PCR sessions keep their progress in their PCR record, and may propose STATUS updates in their hand-off. <br>• **Operational updates** need no separate approval of their content: factual progress, completed steps, the current milestone, blockers, open questions as reported, next actions. The primary session makes them when merges or milestones happen, and at the end of its working sessions. <br>• **Substantive changes** always need the owner's approval first: anything that changes approved scope, requirements, decisions, architecture or project direction. <br>• **A STATUS update never makes, or implies, a decision that hasn't been approved.** Genuine conflicts follow D-133. <br>Like every change, STATUS edits go through the primary session's `docs/` branch, and **merging that branch still needs approval** (D-103, D-107). <br>This partly supersedes D-018, D-106 and D-118 on STATUS.
+
+### D-131 · Worktree ownership and review boundaries
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Worktree ownership and review boundaries** (clarifies D-116). <br>• **One active writer per worktree at any time.** A newly assigned development agent takes over a task's worktree only after the previous agent has stopped and its work is committed or reported. <br>• **The main checkout belongs to the primary session.** Every PCR branch is checked out in its own orchestrator worktree, and task merges into the PCR happen there. <br>• **The reviewer gets a detached review worktree** at the **exact handed-off commit**, never the moving branch tip and never the author's worktree. Commits made after the hand-off need a new hand-off and a new review. The review worktree is removed once it's clean, and no branch is created for it.
+
+### D-132 · Central ownership of canonical documents
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **Central ownership of canonical documents** (collaboration.md §7). <br>• **The primary session is the only editor** of canonical documents. That's an administrative duty, not decision-making authority. <br>• Other sessions **propose** changes in their hand-off or PCR record. <br>• Canonical edits are made **only after the owner approves or confirms them**. The one exception is operational STATUS updates (D-130). <br>• **Decisions:** proposals carry a temporary label, e.g. `PCR-timeline/P1`. A permanent D-ID and the log entry come **only after the owner confirms**. <br>• **Not covered:** PCR records stay with their orchestrators. **Content data**, meaning the actual entries, photos, media and copy, goes through the normal feature, PCR or direct workflow, owned by the task that changes it (D-119), and never needs the primary session. <br>• **How canonical edits land:** on the primary session's single open `docs/` branch. If that branch is behind `develop`, it's **brought up to date with an owner-approved sync merge first** (collaboration.md §7). <br>• **This supersedes** D-106's shared-doc rule, and partly supersedes D-018 ("new decisions go in this log as Proposed") and D-118's shared-doc duty.
+- **Why:** Parallel sessions editing shared documents would compete; centralising the edits keeps one canonical version while the owner keeps every decision.
+- **Alternatives considered:** Each orchestrator editing shared docs on its PCR branch (D-106 as first written); only the listed process docs canonical, specs edited on PCR branches.
+
+### D-133 · The owner decides every conflict
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 9
+- **Decision:** **The owner decides every conflict** (collaboration.md §8). <br>• When parallel work exposes conflicting requirements, decisions, architecture or changes to a canonical document, **all work affected stops**. That includes conflicts between parallel PCRs, and between an agent's work and approved requirements or decisions. <br>• Agents report the competing proposals. They never choose a resolution, build a workaround or change scope. <br>• **The primary session presents** the alternatives, their consequences, and its recommendation. **It never resolves the conflict.** <br>• **The owner decides.** The primary session then updates the canonical documents. <br>• Affected work resumes **only on the owner's direction**. Unaffected tasks continue.
+- **Why:** The owner wants to be the final decision-maker whenever parallel work exposes conflicting requirements, decisions, architecture or document changes.
+
+## Step 10: technology evaluation and selection
+
+### D-134 · How tools were evaluated
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Gate, then compare** (tech/evaluation.md §1). A tool must first pass the gate: it may not break any approved requirement or decision. Tools that pass are compared by familiarity, performance, accessibility, the tool's health, cost, and how easy it is to switch away.
+- **Why:** The owner chose it; it leaves a clear record of why each tool was picked and that none breaks an approved decision.
+- **Alternatives considered:** Simple pros and cons.
+
+### D-135 · App stack and routes: TypeScript and Next.js, static export only
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **TypeScript and Next.js (App Router), built with static export only** (tech/evaluation.md §2). <br>**Not allowed:** request-time rendering, middleware, ISR, server routes (apart from GET routes pre-built at build time), the Next image optimiser, Cache Components and Partial Prefetching. <br>**Route generation:** every published project and trip page is listed and generated at build time with `generateStaticParams` from the pipeline's published data. Those dynamic routes set `dynamicParams = false`, so an unlisted path never triggers request-time rendering: it isn't in the output, so it gets the 404. Section pages are static routes.
+- **Why:** The owner's choice. Static export keeps the static core (D-024, D-069) without a live server.
+- **Alternatives considered:** TypeScript + React + Vite (first recommended); TypeScript + Preact + Vite; TypeScript + Svelte + Vite; TypeScript + Angular.
+
+### D-136 · Page model: pre-rendered static pages with in-browser navigation
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Supersedes D-061.** Pre-rendered static pages, with navigation in the browser. D-061's goals stay: smooth tab switching, and state carried across tabs by a root layout that never reloads. <br>**Effects:** <br>• Search engines get each page's own HTML. <br>• Previews still use one card (D-043). <br>• Without scripts, visitors see the pre-rendered pages, which meets and exceeds D-063. <br>• Every listed address opens directly, on refresh, and through the browser's back and forward buttons. D-062's rules are unchanged. <br>• **Unknown addresses:** the exported `404.html` is served with a **real HTTP 404 status**. There's **no catch-all rewrite to the app**. This settles the D-062 hosting item deferred to Step 10, and removes D-061's accepted soft-404 risk.
+- **Why:** Next.js conflicts with D-061's pure single-page app. The owner chose static export, which keeps D-061's goals and changes only its mechanism.
+- **Alternatives considered:** Next.js as a pure single-page app (keeps D-061 but fights the framework); going back to React + Vite to keep D-061 exactly.
+
+### D-137 · Routing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** App Router folders map to D-065's addresses. The Navigation module adds D-062's own rules: moving focus and announcing the page, sending the *page viewed* announcement, and changing only the fragment with no history step for anchored entries.
+- **Why:** The owner pointed out Next.js already has a router; D-062's own rules sit on top of it in the Navigation module.
+- **Alternatives considered:** Pages Router + Navigation layer. (For the earlier React + Vite option: an own small router; React Router.)
+
+### D-138 · Styling: SCSS Modules
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **SCSS Modules.** Sass is used for helpers only (the breakpoint, reduced motion, focus, scrap rotation), never for design values. Design tokens are CSS custom properties (D-070). Fonts are served from the site with `next/font/local`, trimmed to Latin (D-072).
+- **Why:** The owner wanted SCSS or plain CSS. SCSS Modules was recommended so the breakpoint and reduced-motion queries aren't repeated by hand.
+- **Alternatives considered:** Plain CSS Modules. (Earlier options: CSS variables + CSS Modules; Tailwind; CSS-in-JS.)
+
+### D-139 · Content files and parsing
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Markdown with YAML front matter**, one file per entry, parsed with unified/remark using **remark-frontmatter** and **remark-directive** (`:::` blocks). The pipeline parses each file into a **structured tree first**, then runs contract-specific parsing and validation on that tree: required prose headings, supported blocks and their fields. **No regular expressions are used to validate blocks.** Settles D-057's file format; the templates become ready-to-copy files in M1.
+- **Why:** One file per entry is easy to write. The owner's senior-engineering review asked for named parsers and validation on a parsed tree, not regular expressions.
+- **Alternatives considered:** MDX (breaks the no-code-in-content rule, D-044 and D-094); YAML only.
+
+### D-140 · Zod is the authoritative publishing validator
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Zod is authoritative.** A JSON Schema export gives the future dashboard the structural contract, as far as JSON Schema can express it (D-058). Cross-entry rules, publishing rules (D-055) and custom checks stay authoritative in the pipeline; JSON Schema doesn't reproduce them. The export **fails, or lists explicitly, any Zod feature it can't represent**. Nothing is silently dropped.
+- **Why:** One definition gives TypeScript types and publish checks. The owner's review limited what the JSON Schema export promises.
+- **Alternatives considered:** Valibot; JSON Schema + Ajv.
+
+### D-141 · Photos: sharp and exifr
+- **Status:** Superseded by D-152 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** sharp produces a few widths in AVIF and WebP and strips all metadata. exifr then verifies every published photo, and the publish fails if any location or device data is left. Images load lazily, independent of data prefetching.
+- **Why:** Enforces D-056's privacy rule, with an independent check after stripping.
+- **Alternatives considered:** ImageMagick.
+
+### D-142 · Data loading and prefetch
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Resolves D-068; partly supersedes D-059 and D-064 (wording about data files).** <br>• Each page carries only its own data; Home loads only its own at first. <br>• The navigation tabs don't use default viewport prefetching. <br>• The four other sections' page data is prefetched automatically after Home's `load` event by a deterministic trigger in the Data access module's prefetch policy: where `requestIdleCallback` is supported, it's called on `load` with `{ timeout: 2000 }` (it runs at the first idle period or, at the latest, when the timeout fires; a long task already running can still delay it); where it isn't supported (feature detection, not browser name), a fixed 1 s `setTimeout` after `load`. Always the same four routes, in the same order. <br>• The trigger doesn't guarantee these prefetches fall inside any tool's "load finished" point; the NFR-PERF-02 measurement waits for them explicitly. <br>• Project and trip pages may be prefetched when their links come into view. <br>• Images stay lazy and are never fetched by data prefetching. <br>• The data travels inside each page's files, not as separate published data files. D-059's and D-064's rules stay: only published content is public, and verify scans everything that's output. <br>• NFR-PERF-02 stays advisory (D-082).
+- **Why:** First visits load only their own page while tab switches stay fast. The owner's review required a deliberate strategy rather than Next.js defaults, and a measurement that waits for the prefetches.
+- **Alternatives considered:** All at once; on demand only.
+
+### D-143 · Hosting: Vercel Hobby, with conditions
+- **Status:** Confirmed, partly superseded by D-154 (its M1 checks move to M5) · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Vercel (Hobby plan).** Vercel serves the generated static route files directly and serves the generated `404.html` with an **HTTP 404** for unknown paths; **no catch-all rewrite** (D-136). Clean addresses without `.html` are configured and checked in M1. Static output only, no Vercel server features (D-024, D-069). Deployed from GitHub Actions with `--prebuilt`, with Vercel's Git deployments off. **Staging (D-105):** a protected preview from `develop` at its Vercel address, no custom staging domain, `noindex`. Headers come from Vercel's config. **Eligibility:** Hobby is for personal, non-commercial use; it's confirmed before production use and the terms are rechecked in M1. If the portfolio's use becomes commercial, the plan or host is reassessed (an owner decision).
+- **Why:** The owner's choice. The owner's review added the Hobby eligibility condition and the static-hosting and 404 rules.
+- **Alternatives considered:** Cloudflare (first recommended); Netlify; GitHub Pages.
+
+### D-144 · Repository, CI, deployments and credentials
+- **Status:** Confirmed, partly superseded by D-150 · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** A private GitHub repository, automatic branch deletion off (D-117), with GitHub Actions. The full suite (D-120) runs on every branch. **Each credential is given to a job only for its purpose**, not because the job runs on `develop` or `main` (table in tech/evaluation.md §8 and workflow.md §16): <br>• Task, direct and PCR branches: checks with fixtures and sample photos; no Drive federation, no Vercel token, no deployment. <br>• `develop`: the content-build job alone gets Drive federation (`drive-content` environment); the staging-deploy job alone gets the staging Vercel token (`staging` environment, `develop` only). <br>• `main` before the approved v1 release: the content-build job gets Drive federation; **no Vercel token and no deployment** (D-104). <br>• `main` after the v1 release: the production-deploy job gets the production token (`production` environment, `main` only), created as part of the owner-approved v1 release (D-107). <br>Staging and production use separate tokens. Turning on production deployment is a settings change that needs the owner's approval. Vercel's Git deployments stay off.
+- **Why:** The owner chose GitHub and GitHub Actions. The owner's review separated checks from deployments and each credential from the others.
+- **Alternatives considered:** GitLab; the host's own builds.
+
+### D-145 · Originals in a private Google Drive, through the Drive API
+- **Status:** Superseded by D-152 (was Confirmed) · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **Supersedes D-100; partly supersedes D-099 (originals aren't in the repository) and D-056 (originals are referenced by their entry, not stored with it; its privacy rules are unchanged).** <br>**Access:** a dedicated read-only service account, used through **GitHub Actions OIDC with Google Workload Identity Federation and service-account impersonation**; no long-lived key. The federation's attribute condition restricts it to this repository, the trusted content-build workflow file, the `develop` and `main` branches and the `drive-content` environment, with no broad identity-pool access. Local preview uses the owner's own read-only Google sign-in. <br>**Rules:** entries refer to originals by stable Drive file ID; originals are never publicly shared; the publish fails if a referenced original is missing or publicly shared; processed photos are cached by checksum. M1 verifies the service account can reach the folder and read its files. <br>**Accepted trade-off:** originals are outside Git history.
+- **Why:** The owner chose Drive only, through the API. The owner's review replaced a stored key with OIDC and Workload Identity Federation.
+- **Alternatives considered:** Git LFS for originals used on the site plus a Drive archive (first recommended); Git LFS for everything; Drive share links (ruled out: originals carry location data).
+
+### D-146 · Quality tools
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Vitest; Playwright (Chromium) for the content-only check, D-062 navigation, HTTP status checks and the **authoritative NFR-PERF-02 transfer measurement** (tech/evaluation.md §6), which also feeds the D-067 warning; axe-core; **Lighthouse CI** following NFR-PERF-01 exactly as approved: blocking lab checks for LCP ≤ 2.5 s and CLS ≤ 0.1 on every section page, plus the lab blocking-time proxy (≤ 200 ms) that NFR-PERF-01 defines, with the manual interaction test kept as a MAN check. Lighthouse doesn't measure INP and no lab figure stands in for it; INP ≤ 200 ms at the 75th percentile is a post-launch real-user target, not a gate. Lighthouse CI also gives an independent weight report. dependency-cruiser (D-085, D-094); ESLint and Prettier; strict TypeScript.
+- **Why:** Covers every automated check in the Definition of Done. The owner's review corrected the INP wording and made the CDP measurement authoritative.
+- **Alternatives considered:** Jest + ESLint boundary rules.
+
+### D-147 · No analytics in v1
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** **No analytics in v1. Defers D-039** to a later release, with its group chosen at the post-launch review (D-112). NFR-PRIV-01 stays unchanged. The module boundary (D-069) and the announcements interface (D-092) stay: Navigation still sends *page viewed* and *entry opened*, and nothing listens in v1. Future analytics must meet NFR-PRIV-01 as written, or the owner decides otherwise. A 24-hour visitor hash (as in Vercel Web Analytics) doesn't count as anonymous.
+- **Why:** The owner's senior-engineering review asked for no analytics in v1, NFR-PRIV-01 unchanged, and no description of a short-lived visitor hash (as Vercel Web Analytics uses) as anonymous.
+- **Alternatives considered:** Vercel Web Analytics (chosen in round 4, then withdrawn); Plausible; self-hosted Umami.
+
+### D-148 · Sessions tooling
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Claude Code's built-in tools for starting sessions and messaging between them. Its worktree features are used only where they keep D-116 and D-131; otherwise plain `git worktree`. Settles how messages travel between sessions (collaboration.md).
+- **Why:** Built in, so there's nothing extra to run.
+- **Alternatives considered:** The owner relaying messages by hand.
+
+### D-149 · Runtime and package manager
+- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Decision:** Node's current LTS release and **npm** with a committed lockfile. Exact versions are locked in M1.
+- **Why:** The owner accepted the recommendation: npm ships with Node.
+- **Alternatives considered:** pnpm.
+
+---
+
+## M1 (2026-12-13)
+Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. The owner confirmed all three entries explicitly.
+
+### D-150 · Credentials on GitHub Free
+- **Status:** Confirmed, partly superseded by D-153 (the private-repository control) · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Partly supersedes D-144** (its GitHub environments and Drive federation parts). <br>• A private repository on GitHub Free has no environments or environment secrets, so **none are used**. <br>• **One credential before v1:** `VERCEL_TOKEN_STAGING`, a **repository-level secret**. Only the `deploy-staging` job of the content-build workflow references it. That job runs only after a successful build from a push to `develop`, and checks the ref and event first. <br>• **Residual risk, accepted for M1:** a repository-level secret isn't technically limited to a branch, workflow or job. A workflow added or changed on any pushed branch could read it if written to. <br>• **Compensating controls (detective, not a hard boundary):** a full-suite guard fails if any other job references the token; QA reviews every change under `.github/`; the repository stays private with write access limited to trusted contributors; staging stays behind Vercel Deployment Protection. <br>• **No Google credentials and no OIDC:** no Google Cloud project, service account, Drive API, Workload Identity Federation, Google variables or secrets; no job requests `id-token: write` for media. <br>• D-144's other rules stay: checks run on every branch without secrets; deployments come only from `develop`, and from `main` after v1; Vercel's Git deployments stay off. <br>• **No production token or production deployment before v1.** How production is protected then is an owner decision.
+- **Why:** The owner chose to stay on GitHub Free and accepted the residual risk of a repository-level secret, with the compensating controls. The owner's review required the risk to be stated plainly, not described as a technical restriction. D-152 then removed every Google credential.
+- **Alternatives considered:** GitHub Pro with environment secrets and deployment branch rules.
+- **Details:** [tech/evaluation.md](tech/evaluation.md) §8 · [process/workflow.md](process/workflow.md) §16
+
+### D-151 · Content sources before real content
+- **Status:** Confirmed · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Clarifies D-105, D-113 and D-144.** An empty content store can't pass D-055 (for example, exactly one featured published project), so: <br>• The source is chosen by one function, `resolveSource()`, from the **CI run context** (checks, `develop`, `main` or release), which can't be overridden, and a **committed, reviewed `config/content-phase.json`** (`pre-content` or `content`). CI rejects source flags and environment-variable overrides. Local preview flags may choose local content; local output is never deployed. <br>• **Local preview:** fixtures by default; the owner's local content with `--content`. **Checks:** fixtures; real content also checked, non-blocking in `pre-content`, blocking in `content`. **`develop`:** fixtures with a visible **SAMPLE DATA** banner in `pre-content`; published real content in `content`; protected staging either way. **`main`:** no content build in `pre-content`; real content in release mode in `content`; no deployment before v1. **Release:** not permitted in `pre-content`. <br>• **Release mode** is set by the CI context, never by a flag. It refuses any file under `fixtures/`, fails if the output contains a fixture ID or the banner marker, and fails in phase `pre-content`. <br>• **M4 switch:** once real content passes every D-055 check, a `feature/content_phase_switch` branch changes only `config/content-phase.json`; checks run on real content in full and blocking; QA reviews it and the owner approves the merge. Returning to `pre-content` is also a reviewed change the owner approves. <br>• CI never depends on external media hosts being reachable.
+- **Why:** Lets M1 put a working skeleton on staging before real content exists, without any way for fixtures to reach a release. The owner's review required the source to be chosen by context and a reviewed file, not by a free variable.
+- **Alternatives considered:** An unrestricted source variable in CI (revision 2 of the M1 plan, rejected by the owner).
+- **Details:** [process/workflow.md](process/workflow.md) §7, §16
+
+### D-152 · External media references
+- **Status:** Confirmed (the owner's decision) · **Date:** 2026-12-13 · **Step:** M1
+- **Decision:** **Supersedes D-145, D-141 and D-056. Partly supersedes D-055** (its media-exposure error), **D-099** (originals), **D-059** (the media stage and published photos in the output), and **D-069** and **D-097** (Films added to the media stage). <br>• Images and videos are **hosted externally** and referenced by **public URLs**. No private Google Drive for media, and no replacement storage provider or media service. <br>• Content stores the reference; the static site uses it directly; the visitor's browser loads media from the host. mySpace **doesn't download, transform, re-encode or strip metadata** from media, and runs no image proxy or runtime optimiser (static export, D-135). <br>• **Images in v1:** URL, alt text (required unless marked decorative), decorative flag, optional caption. The 8 entry types and 11 blocks don't change. Published image URLs must be valid **HTTPS**; unsafe schemes, malformed URLs and known sharing-page links (not direct images) are errors; missing alt text is an error. Hosts don't need to be reachable during CI. <br>• **Rendering:** photo slots keep their fixed shapes (D-080), so layout shift is controlled without width or height fields. <br>• **Videos:** external hosting is the direction when an approved video feature arrives. **No video field in v1** (Films stay deferred). A future video contract must define supported providers and embed behaviour; arbitrary HTML or iframe markup is never rendered. <br>• **The owner is responsible** for preparing media before publishing it: location and device data removed, sized and compressed, and kept available at a stable URL (NFR-PRIV-03, rewritten).
+- **Why:** The owner's product decision: media management by external links, with no Google Drive or Google Cloud infrastructure.
+- **Alternatives considered:** Private Google Drive originals read through the Drive API with Workload Identity Federation (D-145).
+- **Accepted trade-offs:** host availability and URL stability become dependencies; image size and compression affect LCP; third-party hosts see visitor requests; mySpace can't strip metadata from files it never processes; ordinary sharing links aren't direct image URLs.
+- **Details:** [product/content-model.md](product/content-model.md) §8 · [tech/evaluation.md](tech/evaluation.md) §9
+
+### D-153 · Public repository until private content is ready
+- **Status:** Confirmed · **Date:** 2026-12-14 · **Step:** M1
+- **Decision:** **Partly supersedes D-150** (its "the repository stays private" control). <br>• The repository is **public** for now. The owner made it public on 2026-12-14 so CI runs can be read without signing in. <br>• **While it is public, nothing personal or confidential is committed:** no phone number, private contact details, confidential ION details or unpublished personal material. A repository's history stays public even after it goes private, so this rule applies to every commit made while public. <br>• It goes **private before any such content is added**, and at the latest before M4 (real content). The owner switches it; the primary session reminds the owner before the first real-content branch. <br>• The staging token's compensating controls become: the full-suite credential guard; QA review of every `.github/` change; write access limited to the owner; Vercel Deployment Protection on staging; and GitHub withholding secrets from workflows started by forks. The residual risk D-150 accepted is otherwise unchanged.
+- **Why:** The owner wanted CI results readable without signing in, and the repository holds no private information yet. Making it private again later is a settings change; committing private data while public isn't reversible.
+- **Alternatives considered:** Keep it private (D-150 as written) and read CI runs signed in.
+- **Details:** [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md) (owner decisions, 2026-12-14)
+
+### D-154 · Staging deferred to v1 release prep
+- **Status:** Confirmed · **Date:** 2026-12-14 · **Step:** M1
+- **Decision:** **Partly supersedes D-105** (staging from `develop` starts at M5, not M1) **and D-143** (its "configured and checked in M1" and "rechecked in M1" parts move to M5). <br>• **No Vercel setup and no staging until M5** (v1 release prep). Phase B's Vercel part, the `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables and the `VERCEL_TOKEN_STAGING` secret all wait until then. <br>• **M1 to M4 are verified locally**: the full suite and its test server, which serves the export the way Vercel is configured to (clean addresses, a real 404, no rewrites), plus local preview. <br>• **The Vercel-only checks run at M5**, before the release gate: Hobby eligibility, the token-free prebuilt deploy, clean addresses and headers on Vercel, the real 404 status, sign-in on the protected preview, `noindex`, the HTTP/2 measurement and external images on the host. <br>• Until the owner sets the Vercel variables, CI skips `deploy-staging` on a push to `develop`; the `build` job still runs. Setting both variables turns the deploy on, with no workflow change. <br>• Vercel Hobby stays the host (D-143), and the CI and credential design (D-150, D-151, D-153) is unchanged; it simply isn't exercised until M5.
+- **Why:** The owner's call: staging isn't needed while the site is a skeleton and the work is being checked on localhost, so the Vercel setup can wait until the v1 release.
+- **Alternatives considered:** Staging at M1 as planned (D-105, roadmap). Deferring, but setting up Vercel once before M4 so a hosting surprise shows up earlier (offered; the owner chose M5).
+- **Accepted trade-offs:** a difference between Vercel and the local test server would show up only at M5, close to launch. Until M5 nobody reviews the site on a shared address; real content (M4) is reviewed in local preview.
+- **Details:** [process/roadmap.md](process/roadmap.md) §1 · [tech/evaluation.md](tech/evaluation.md) §14 · [process/workflow.md](process/workflow.md) §7

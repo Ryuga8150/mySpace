@@ -1,6 +1,6 @@
 # Status board
 
-> **Status:** Live · **Last updated:** 2026-12-12
+> **Status:** Live · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. Waiting-on-owner list and known issue moved from `_handoff/04-open-items-and-next.md`.
@@ -12,20 +12,36 @@
 > - 2026-12-12: Q-3 answered: inactive tabs fade only their background (D-084).
 > - 2026-12-12: Step 7 approved (D-085 to D-098). Current step is now Step 8. Block count corrected to 11.
 > - 2026-12-12: Step 8 approved (D-099 to D-121). Current step is now Step 9, with a narrower scope. Q-2 resolved. Version control started (bootstrap commit on `main`, `develop` created).
+> - 2026-12-12: Step 9 approved (D-122 to D-133). Current step is now Step 10.
+> - 2026-12-12: Step 10 approved (D-134 to D-149). Planning complete (M0). M1 waits for the owner's go-ahead. Added Q-4 (video hosting). Step 10 deferrals cleared.
+> - 2026-12-13: M1 started (owner's go-ahead). M1 plan approved; D-150–D-152 confirmed (GitHub Free credentials, content sources before real content, external media). Phase A (docs) in progress on `docs/m1_setup`. Technology line updated, Q-4 narrowed to the video provider, next actions rewritten.
+> - 2026-12-14: M1 Phase C done: `PCR-m1_foundations` (T1–T8, T5a) merged into `develop` (`172457f`); `checks.yml` green on GitHub. D-153 added (public repository until private content is ready). Email-to-publish settled (résumé Gmail). Next: Phase D (staging).
+> - 2026-12-14: STATUS refresh merged (`01a1893`). D-154 (owner-confirmed): staging and the Vercel setup deferred to M5; M1 is verified locally. Next actions rewritten.
+> - 2026-12-14: `develop` pushed (`82033a5`), both workflows green with the deploy skipped. Local part of the M1 verification list passed ([process/m1-verification.md](process/m1-verification.md)). Next: Phase E.
 
-Updated at the end of every working session (D-018). Keep it short: details belong in the linked docs.
+Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** Planning (no code, no tech stack. See D-011.)
-- **Current step:** Step 9, multi-conversation collaboration (not started). Narrowed by Step 8 to the conversation side: subagent briefs, loading context, hand-off reports, separate sessions vs subagents, end-of-session routines.
-- **Version control:** private local repository, `main` and `develop`. No remote yet (set up in M1). Every change goes through a branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
+- **Phase:** M1, Phase D (local) done; Phase E next. Checked locally: staging and the Vercel setup are deferred to M5 (D-154). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
+  each independently reviewed) was merged into `develop` (`172457f`) on 2026-12-14. The full suite passes
+  locally on `develop` and passed on GitHub for the PCR branch (6.5 min). The PCR record is
+  [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md).
+- **What exists:** the content contract and templates, the publish pipeline (check → resolve → build → verify),
+  the unstyled site skeleton built from sample fixtures under a SAMPLE DATA banner, CI workflows with the
+  credential guard, and the guardrails (dependency check, browser, accessibility, page-weight and Lighthouse checks).
+- **Version control:** GitHub Free, repository **public** for now (D-153: no personal or confidential information
+  is committed while public; it goes private before such content, by M4 at the latest). On `origin`:
+  `docs/m1_setup`, `PCR-m1_foundations` and `develop` (`82033a5`). `main` isn't pushed yet. Every change goes through a
+  branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
 - **Content contract:** 8 entry types, 11 blocks. See [product/content-model.md](product/content-model.md).
-- **Architecture:** pure single-page app on static hosting, with content worked out at publish. See [architecture/overview.md](architecture/overview.md).
-- **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is now an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
-- **Modules:** five parts with one-way dependencies; one owner per piece of state; registry and presenters; automated guardrails. See [architecture/modules.md](architecture/modules.md).
+- **Architecture:** pre-rendered static pages with navigation in the browser (D-136), content worked out at publish, real 404s. See [architecture/overview.md](architecture/overview.md).
+- **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
+- **Modules:** five parts with one-way dependencies, enforced by the dependency check. See [architecture/modules.md](architecture/modules.md).
 - **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
+- **Technology:** TypeScript + Next.js static export, SCSS Modules, Markdown + Zod, Vercel Hobby (conditions apply), GitHub Free + Actions (one staging token, D-150, D-153; Vercel set up at M5, D-154), npm, Node 26. Photos are external HTTPS URLs, never downloaded or processed (D-152). No analytics in v1; Next.js telemetry off. See [tech/evaluation.md](tech/evaluation.md).
+- **Collaboration:** roles as hats, tiered context, fixed briefs and hand-offs, independent review, one editor for canonical docs (the primary session), owner decides every conflict. See [process/collaboration.md](process/collaboration.md).
 - **Still pending from Step 0:** the owner checks the move from `_handoff/` and approves deleting it.
 
 ## Planning gates (D-016)
@@ -40,26 +56,39 @@ Updated at the end of every working session (D-018). Keep it short: details belo
 | 6 | Design system architecture | Done | [design/design-system.md](design/design-system.md) |
 | 7 | Component and module organisation | Done | [architecture/modules.md](architecture/modules.md) |
 | 8 | Process, Git workflow, Definition of Done, roadmap | Done | [process/workflow.md](process/workflow.md), [process/roadmap.md](process/roadmap.md) |
-| 9 | Multi-conversation collaboration | Not started | [process/collaboration.md](process/collaboration.md) |
-| 10 | Technology evaluation and selection | Not started | [tech/evaluation.md](tech/evaluation.md) |
+| 9 | Multi-conversation collaboration | Done | [process/collaboration.md](process/collaboration.md) |
+| 10 | Technology evaluation and selection | Done | [tech/evaluation.md](tech/evaluation.md) |
 
 Real copy runs alongside as an owner task. It blocks content milestones only.
 
 ## Open questions
 - **Q-1:** Has the `_handoff/` → `docs/` move been verified, and may `_handoff/` be removed? It's now in Git history, so removal is recoverable. Removal goes on a `chore/retire_handoff` branch (D-102). (Owner)
+- **Q-4:** Which video provider for Films (Polish & media, a later release)? D-152 settled that video is hosted externally; the provider, and its list of supported embed formats, is still open. Not needed for v1. (Owner)
 
 ## Deferred
-- **To Step 10:** data-loading strategy (D-068), the hosting fallback that sends every address to the app (D-062), and all tools.
+- **Analytics** (D-039), deferred by D-147 to the post-launch review. Must meet NFR-PRIV-01 as written.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. Start Step 9 (collaboration, narrowed scope) after the owner sees its preview (D-034). Its doc work goes on a `docs/` branch.
-2. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1).
+1. *Done:* D-154 and `fix/skip_deploy_when_unset` merged into `develop` (`82033a5`).
+2. *Done:* the STATUS refresh merged.
+3. **Phase D, local (D-154): done.** `develop` pushed (`82033a5`); `checks` and `content-build` passed on
+   GitHub, with the deploy skipped. The local part of the M1 verification list passed: see
+   [process/m1-verification.md](process/m1-verification.md). Owner review of that record on
+   `docs/m1_verification`, then approval to merge it.
+4. **Phase E:** owner approval for the `develop` → `main` baseline merge, then separately to push `main` (GitHub's
+   default branch then moves to `main`).
+5. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
+   yet say) and review the PCR backlog; then M2 with its usual gates.
+6. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
+   the `PCR-m1_foundations` worktree (the branch is kept, D-117).
+7. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
+   M1 verification list on staging, before the release gate.
 
 ## Waiting on the owner (real content)
 - [x] Corrections to prototype v1, or "lock it" as the reference design. *Locked as-is, 2026-12-10 (D-012).*
 - [ ] LeetCode username (guessed `Ryuga8150`)
-- [ ] Email to publish (résumé Gmail vs a dedicated address)
+- [x] Email to publish. *The résumé Gmail, 2026-12-14 (it's already public in the prototype).*
 - [ ] Public Google Drive link (no sign-in needed) to the **phone-free** résumé PDF (D-029)
 - [ ] Real repo and demo links per project
 - [ ] Real ION case-study details (kept confidential: relative metrics only)

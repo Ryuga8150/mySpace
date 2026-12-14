@@ -1,20 +1,22 @@
 # Content model and authoring
 
-> **Status:** Approved · **Planning step:** 4 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 4 · **Last updated:** 2026-12-13
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 4 was approved (D-047 to D-058).
 > - 2026-12-12: Added "data files" to where drafts must never appear (§6, §7), after Step 5 (D-064).
 > - 2026-12-12: §8 open item resolved by Step 8 (D-099, D-100).
+> - 2026-12-12: Step 10 (D-139, D-141, D-142, D-145): file format and parsers chosen; originals referenced by Drive file ID in a private Google Drive (D-145 supersedes D-100); new media error for missing or publicly shared originals; "data files" wording updated for data carried inside page files.
+> - 2026-12-13: M1 (D-152, superseding D-145, D-141 and D-056): photos are external HTTPS URLs; the media errors in §7 replaced by external-URL errors; §8 rewritten as External media; the how-to step in §9.3 updated; the Films note in §10 points to D-152.
 
 This is the **content contract**: what mySpace's content is, how it's structured, how it moves from draft
 to published, and how it's authored. v1 pages are built from it (D-044). A future dashboard must work with
 this same model, not a different one (D-058).
 
 This document is the **source of truth for content types**. It supersedes the content-type table in
-[product-structure.md](product-structure.md). File formats and tools are chosen in Step 10; until then,
-templates are field checklists.
+[product-structure.md](product-structure.md). Entries are Markdown files with YAML front matter (D-139);
+the tools are in [../tech/evaluation.md](../tech/evaluation.md).
 
 ## 1. Two kinds of content (D-047)
 - **Entries** are dated, repeatable items with an ID and an address. One entry can appear in several views
@@ -44,7 +46,8 @@ Build-log entries and tickets are not Timeline items.
 - Tickets and moments get **one file per collection**.
 - **Exception:** build-log entries always stay **inside their project's file**, even when they have photos.
   Their photos are attached to that specific build-log entry.
-- Each entry's photos (originals) sit with the entry (D-056).
+- Each entry's photos are referenced from the entry by a public **HTTPS URL** to the photo at its external
+  host (D-152). mySpace holds no photo files of its own (§8).
 
 ### 3.2 IDs (D-050)
 - Readable, set when the entry is created, and **never changed**, even if the title changes.
@@ -114,14 +117,14 @@ shared field holds for the type.
 | **Ticket** | Number · main or side quest · status (open, in progress, closed, never closes) · priority (high, medium, low) · *closed-by entry* · *closed date* | **Dates:** the shared date is the optional *opened* date. Closed-by and closed date are **required when status is closed**. Tickets are ordered by number. |
 | **Moment** | *(none: shared fields only)* | A minimal entry: ID, title, summary, date, track, publish state, and collections that may be empty |
 
-**Every photo:** original file (private), alt text (required unless marked decorative), *caption*.
+**Every photo:** URL (public HTTPS address of the image at its external host, D-152), alt text (required unless marked decorative), decorative flag, *caption*.
 
 ### 4.4 Blocks (no draft state, always published)
 | Block | Fields |
 |---|---|
-| **Site settings** | Owner name, site title and description, résumé link (public, phone-free PDF), preview card image (original + published version), **home location (city or region only)**, reviewed number exceptions (the phone-check exceptions the owner has approved) |
+| **Site settings** | Owner name, site title and description, résumé link (public, phone-free PDF), preview card image (photo URL with alt text), **home location (city or region only)**, reviewed number exceptions (the phone-check exceptions the owner has approved) |
 | **Section pages** (one per tab, plus the 404) | Headline, intro (storyteller voice), search description (NFR-SEO-01) |
-| **Hero** | Identity line, photo (original + published version) with alt text. The sub-line is derived (D-053). |
+| **Hero** | Identity line, photo (URL) with alt text. The sub-line is derived (D-053). |
 | **Now receipt** | Labelled lines (building, learning, next trip, playing or eating) |
 | **Exhibits** | Three slots (A work, B project, C academic), each with an entry link, headline and key-result phrase |
 | **Pad thai ledger** · **Badminton score sheet** | Rows |
@@ -143,7 +146,7 @@ Derived content is worked out from **published** entries only. It's never typed 
 ## 6. Lifecycle (D-054)
 | State | Where it appears |
 |---|---|
-| **Draft** | Only in local preview. **Never in public output**: not on pages, in lists, in derived content, in the **published data files**, in the sitemap or in search data. |
+| **Draft** | Only in local preview. **Never in public output**: not on pages, in lists, in derived content, in the **published data** (including data carried inside page files, D-142), in the sitemap or in search data. |
 | **Published** | On the public site, once all checks pass |
 
 - Every entry has a state, including each nested build-log entry.
@@ -178,9 +181,11 @@ The checks run across the **whole published content**, not one file at a time.
     links). A match the owner has reviewed and recorded as a legitimate exception (e.g. a score, a year
     range, a statistic) no longer blocks. Unreviewed matches block.
   - a non-decorative published image has no alt text
-- *Media:* public output contains an original file, or a published photo still has location or device
-  data.
-- *Drafts:* any draft or temp content appears in public output (pages, lists, derived content, **published data files**, sitemap).
+- *Media (D-152):* a published photo URL isn't valid URL syntax, uses a scheme other than **HTTPS**
+  (including unsafe schemes), or is a known sharing-page link rather than a direct image address (for
+  example a Google Drive file page, a Google Photos share link or a Dropbox page). Public output contains a
+  copy of a content media file. Whether a photo's host is reachable is never checked during publishing.
+- *Drafts:* any draft or temp content appears in public output (pages, lists, derived content, **published data**, sitemap).
 
 **Warnings (publishing goes ahead):**
 - an external link can't be reached right now (checking whether links are live never blocks publishing)
@@ -190,25 +195,37 @@ The checks run across the **whole published content**, not one file at a time.
 - a trip with no field notes
 - a very long summary
 
-## 8. Media lifecycle (D-056)
-| | Originals | Published versions |
-|---|---|---|
-| **What** | The photo files exactly as the owner supplies them | Generated from the originals |
-| **Where** | Stored with their entry or block. A build-log entry's photos are attached to that build-log entry. | Public output only |
-| **Changes** | Never modified | Location and device data removed, sized and optimised for the performance budget (NFR-PERF-02) |
-| **Exposure** | **Private. Never exposed in public output.** | Public |
+## 8. External media (D-152)
+Photos (and, in a later release, films) are **hosted outside mySpace** and referenced by public URL. This
+replaces the earlier lifecycle of private originals and generated published versions (D-056, D-145 and
+D-141, all superseded by D-152).
+
+| | What it means |
+|---|---|
+| **Where media lives** | At an external host the owner chooses. No specific provider is part of the contract. |
+| **What content stores** | The photo's public HTTPS URL, alt text (required unless decorative), the decorative flag and an optional caption |
+| **What mySpace does** | Checks the reference (§7) and puts the URL in the page. The visitor's browser loads the photo from the host. |
+| **What mySpace doesn't do** | Download, resize, re-encode, re-host or strip metadata from media. There's no image proxy or runtime optimiser (static export). |
 
 - This applies to **every** photo: in entries, in nested build-log entries and in blocks (hero, preview
   card).
 - Every photo has alt text (required unless marked decorative) and an optional caption (NFR-CONT-03).
-- How published versions are generated is decided in Steps 5 and 10.
-- **Resolved in Step 8:** the repository is **private** (D-099), and originals live in it using large-file
-  handling, with the tool chosen in Step 10 (D-100). A public showcase would be a fresh, code-only
-  repository, so originals are never exposed.
+- **Layout:** every photo slot has a fixed shape (D-080), so pages don't shift as photos load. No width or
+  height fields are needed.
+- **The owner's responsibility (NFR-PRIV-03):** before publishing a photo to its host, remove location and
+  device data, and size and compress it sensibly. Use a direct image address, not a sharing page, and keep
+  it available at a stable URL.
+- **Trade-offs accepted with D-152:** host availability and URL stability become dependencies; photo size
+  and compression affect page speed (LCP); the host sees each visitor's request; mySpace can't strip
+  metadata from files it never processes.
+- **Videos:** no video field in v1. When films arrive, they use public external video or provider embed
+  URLs, with an explicit list of supported providers. Arbitrary HTML or iframe markup is never accepted.
+- The repository stays **private** (D-099) for drafts, temp content and confidential early drafts. A public
+  showcase would be a fresh, code-only repository.
 
 ## 9. Authoring (D-057)
-Templates below are **field checklists**. Once the file format is chosen in Step 10 they become
-copy-ready files. **R** = required, *O* = optional. Every entry also has skills, tags, links and related,
+Templates below are **field checklists**. The file format is Markdown with YAML front matter (D-139), and
+they become copy-ready files in M1. **R** = required, *O* = optional. Every entry also has skills, tags, links and related,
 which may be empty.
 
 ### 9.1 Entry templates
@@ -271,13 +288,14 @@ which may be empty.
    project's build log.
 2. **Pick the ID** (readable, unique, never changed later) and set the state to **draft**.
 3. **Fill in the fields** from the checklist. Mark anything uncertain as **temp**.
-4. **Add photos** next to the entry, with alt text for each.
+4. **Add photo URLs**: the direct HTTPS address of each photo at its host (prepared as in §8), with alt
+   text for each.
 5. **Preview locally**: drafts and temp values are visible there.
 6. When ready: clear the temp markers, set the state to **published**, run the **checks** and fix any
    errors.
 7. **Publish.** How publishing works is set in Steps 8 and 10.
 
-Adding an entry of an existing type changes only content and media files (D-044, NFR-MAINT-01).
+Adding an entry of an existing type changes only content files (D-044, NFR-MAINT-01).
 
 ## 10. Future-proofing (D-058, design only, nothing built)
 - **Editor dashboard:** must work with **this content model**, not a different one. Draft and published,
@@ -288,4 +306,5 @@ Adding an entry of an existing type changes only content and media files (D-044,
 - **Deferred types** (Food, Badminton, Notes/TILs, Lab rebuild) join as new entry types using the shared
   structure. The ledger and score-sheet blocks may become entry types then, which needs code changes as
   D-044 expects.
-- **Films** join trips as a video media reference (Polish & media release).
+- **Films** join trips as a video media reference (Polish & media release), hosted externally (D-152).
+  The video provider is still open (Q-4 in STATUS).
