@@ -967,6 +967,10 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
+- 2026-12-14: **The résumé Gmail address may be public.** It appears in the locked prototype
+  (`docs/design/reference/prototype-v1.html`, `_handoff/prototype/v1.html`), now in the public repository. The owner:
+  "Gmail is fine public". This also settles the STATUS owner item "Email to publish": the résumé Gmail (for the
+  primary session's STATUS refresh).
 - 2026-12-14: **Repository made public by the owner** ("now repo is public … we will make it private when we have
   private info"). This conflicts with D-150, which lists "the repository remains private" as a compensating control for
   the repository-level staging token. **Open, for the owner:** confirm a new decision that supersedes that part of
