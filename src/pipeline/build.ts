@@ -15,6 +15,12 @@ import { published } from '../contract/index.ts';
  */
 
 export const OUT_DIR = 'out';
+
+/**
+ * Next.js sends anonymous telemetry from `next build` unless told not to. The pipeline switches it off
+ * for every build it runs (local, CI and the e2e temp-copy build), whatever the caller's environment says.
+ */
+export const NEXT_TELEMETRY_OFF = '1';
 export const PREVIEW_OUT_DIR = '.generated/preview/out';
 const PREVIEW_STASH = '.generated/preview/.public-out-stash';
 
@@ -67,7 +73,11 @@ export function buildSite(input: BuildInput): BuildResult {
   const { root, mode } = input;
   const run = input.next ?? runNextBuild;
   const dataFile = writeDataFile(root, mode, input.document);
-  const env = { ...input.env, MYSPACE_DATA_FILE: join(root, dataFile) };
+  const env = {
+    ...input.env,
+    MYSPACE_DATA_FILE: join(root, dataFile),
+    NEXT_TELEMETRY_DISABLED: NEXT_TELEMETRY_OFF,
+  };
   const fail = (message: string, outDir: string): BuildResult => ({
     ok: false,
     dataFile,

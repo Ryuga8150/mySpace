@@ -169,10 +169,10 @@ describe('publish: a local run', () => {
   });
 
   it('reads the origin from config/site.json', async () => {
-    const root = tempRoot({ origin: 'https://parasrawat.dev' });
+    const root = tempRoot({ origin: 'https://sample-owner.internal' });
     await run('publish', root, { next: fakeNext().next });
     expect(readJson(root, '.generated/public/site.json').build.origin).toBe(
-      'https://parasrawat.dev',
+      'https://sample-owner.internal',
     );
   });
 });
@@ -421,7 +421,7 @@ describe('release mode (main or release, content phase)', () => {
   it('refuses any file under fixtures/', async () => {
     const root = tempRoot({
       phase: 'content',
-      origin: 'https://parasrawat.dev',
+      origin: 'https://sample-owner.internal',
       content: validFiles(),
     });
     const result = await run('publish', root, {
@@ -436,7 +436,7 @@ describe('release mode (main or release, content phase)', () => {
   it('fails when the output holds a fixture ID or the banner marker', async () => {
     const root = tempRoot({
       phase: 'content',
-      origin: 'https://parasrawat.dev',
+      origin: 'https://sample-owner.internal',
       content: validFiles(),
     });
     const dirty = fakeNext({
@@ -450,7 +450,7 @@ describe('release mode (main or release, content phase)', () => {
   it('passes with clean output, a real origin and real content', async () => {
     const root = tempRoot({
       phase: 'content',
-      origin: 'https://parasrawat.dev',
+      origin: 'https://sample-owner.internal',
       content: validFiles(),
     });
     const result = await run('publish', root, { next: fakeNext().next, env: main });

@@ -281,7 +281,7 @@ describe('isPlaceholderOrigin (release mode refuses these)', () => {
   });
 
   it('accepts a real domain', () => {
-    expect(isPlaceholderOrigin('https://parasrawat.dev')).toBe(false);
+    expect(isPlaceholderOrigin('https://sample-owner.internal')).toBe(false);
     expect(isPlaceholderOrigin('https://notexample.com')).toBe(false);
   });
 });
