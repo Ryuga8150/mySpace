@@ -63,6 +63,23 @@ describe('the guard allows what the rules permit', () => {
     expect(checkWorkflow(DEPLOY_WORKFLOW, withRun(expression))).toEqual([]);
   });
 
+  it.each([
+    "${{ format('}}{0}', github.run_id) }}",
+    "${{ format('it''s {0}', github.run_id) }}",
+    "${{ format('{{0}}', github.sha) }}",
+  ])('a quote-aware expression, %s', (expression) => {
+    expect(checkWorkflow(DEPLOY_WORKFLOW, withRun(expression))).toEqual([]);
+  });
+
+  it('PATH in the env of a build-job step, and -t as part of another word', () => {
+    const text = seed(
+      build,
+      '        run: npm ci\n',
+      '        run: npm ci --no-fund --test-flag\n        env:\n          PATH: /tmp/x\n',
+    );
+    expect(checkWorkflow(DEPLOY_WORKFLOW, text)).toEqual([]);
+  });
+
   it('a value passed through env: and read as "$NAME"', () => {
     const text = seed(
       build,
@@ -517,6 +534,10 @@ describe('the guard fails on a seeded violation', () => {
           "${{ github.ref == 'refs/heads/main' && '--require-out' || '' }}",
         ],
         ['an unclosed expression', '${{ github.sha'],
+        ['a }} inside a quoted string', "${{ format('}}', github.head_ref) }}"],
+        ['a }} at the start of a quoted string', "${{ format('}}{0}', github.head_ref) }}"],
+        ['an unbalanced quote', "${{ format('x, github.head_ref) }}"],
+        ['an unbalanced quote after an escaped quote', "${{ format('it''s, github.head_ref) }}"],
       ] as const
     ).flatMap(([label, expression]): Array<[string, string, string, string]> => [
       [
@@ -667,6 +688,124 @@ describe('the guard fails on a seeded violation', () => {
       DEPLOY_WORKFLOW,
       seed(build, '          VERCEL_TOKEN: ${{', '          MY_TOKEN: ${{'),
     ],
+    // recheck-env: defaults and the names that change how the re-check's shell starts (T8 review).
+    [
+      'recheck-env',
+      'defaults: with a shell at workflow level of content-build.yml',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        "  NEXT_TELEMETRY_DISABLED: '1'\n",
+        "  NEXT_TELEMETRY_DISABLED: '1'\ndefaults:\n  run:\n    shell: python {0}\n",
+      ),
+    ],
+    [
+      'recheck-env',
+      'defaults: with a working-directory at workflow level of content-build.yml',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        "  NEXT_TELEMETRY_DISABLED: '1'\n",
+        "  NEXT_TELEMETRY_DISABLED: '1'\ndefaults:\n  run:\n    working-directory: /tmp\n",
+      ),
+    ],
+    [
+      'recheck-env',
+      'defaults: with a shell on deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '    timeout-minutes: 15\n',
+        '    timeout-minutes: 15\n    defaults:\n      run:\n        shell: python {0}\n',
+      ),
+    ],
+    [
+      'recheck-env',
+      'defaults: with a working-directory on deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '    timeout-minutes: 15\n',
+        '    timeout-minutes: 15\n    defaults:\n      run:\n        working-directory: /tmp\n',
+      ),
+    ],
+    ...(
+      [
+        'BASH_ENV',
+        'ENV',
+        'PATH',
+        'NODE_OPTIONS',
+        'SHELLOPTS',
+        'BASHOPTS',
+        'PS4',
+        'LD_PRELOAD',
+        'LD_LIBRARY_PATH',
+        'DYLD_INSERT_LIBRARIES',
+        'bash_env',
+        'Path',
+        'ld_preload',
+      ] as const
+    ).flatMap((name): Array<[string, string, string, string]> => [
+      [
+        'recheck-env',
+        `${name} in the env of the deploy step`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          '          VERCEL_ORG_ID:',
+          `          ${name}: /tmp/x\n          VERCEL_ORG_ID:`,
+        ),
+      ],
+      [
+        'recheck-env',
+        `${name} in the job-level env of deploy-staging`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          '    timeout-minutes: 15\n',
+          `    timeout-minutes: 15\n    env:\n      ${name}: /tmp/x\n`,
+        ),
+      ],
+      [
+        'recheck-env',
+        `${name} in the workflow-level env of content-build.yml`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          "  NEXT_TELEMETRY_DISABLED: '1'\n",
+          `  NEXT_TELEMETRY_DISABLED: '1'\n  ${name}: /tmp/x\n`,
+        ),
+      ],
+    ]),
+    [
+      'recheck-env',
+      'PATH in the env of the install step of deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Install the Vercel CLI\n',
+        '      - name: Install the Vercel CLI\n        env:\n          PATH: /tmp/x\n',
+      ),
+    ],
+    // token-form: the short flag too.
+    [
+      'token-form',
+      'the token as a -t argument',
+      DEPLOY_WORKFLOW,
+      seed(build, '--environment=preview --yes', '--environment=preview --yes -t "$VERCEL_TOKEN"'),
+    ],
+    [
+      'token-form',
+      'a -t=x argument on the deploy command',
+      DEPLOY_WORKFLOW,
+      seed(build, '--environment=preview --yes', '--environment=preview --yes -t=x'),
+    ],
+    [
+      'token-form',
+      'a -t argument in another deploy-staging step',
+      DEPLOY_WORKFLOW,
+      seed(build, ' --no-fund vercel@', ' --no-fund -t vercel@'),
+    ],
     ['parse', 'YAML that does not parse', 'checks.yml', 'jobs: [unclosed'],
     ['parse', 'a file with no jobs', 'checks.yml', 'name: nothing\n'],
   ];
@@ -675,6 +814,19 @@ describe('the guard fails on a seeded violation', () => {
     const violations = checkWorkflow(file, text);
     expect(violations.length, `no violation for: ${_name}`).toBeGreaterThan(0);
     expect(violations.join('\n')).toContain(`[${rule}]`);
+  });
+
+  it.each([
+    ['an unbalanced quote', "${{ format('x, github.sha) }}", 'unbalanced quote'],
+    ['a missing }}', '${{ github.sha', 'no closing'],
+    ['a }} only inside a string', "${{ format('}}', github.sha)", 'no closing'],
+  ])('refuses %s even when every context is safe', (_label, expression, message) => {
+    const violations = checkWorkflow(
+      DEPLOY_WORKFLOW,
+      seed(build, '        run: npm ci\n', `        run: echo ${expression}\n`),
+    );
+    expect(violations.join('\n')).toContain('[run-expression]');
+    expect(violations.join('\n')).toContain(message);
   });
 
   it('fails when deploy-staging is declared in another workflow file', () => {
