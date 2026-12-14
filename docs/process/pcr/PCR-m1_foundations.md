@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-14: Owner confirmed the GitHub setup (private, branch auto-delete off, Actions on with read-only permissions) and approved the first push ("yes push it"). `PCR-m1_foundations` pushed to `origin` at `126de24`; `checks.yml` result pending.
 > - 2026-12-14: T8 merged (`47be88f`) on the owner's approval ("Yes, merge T8"); suite passes; worktree removed, branch kept. The PCR is ready to push once the owner's GitHub setup is done.
 > - 2026-12-14: Whole-PCR review recorded; plan §4.2 step 4 waived and T8 (CI hardening) started on the owner's decisions.
 > - 2026-12-13: T7 merged (`675b1ad`) on the owner's approval ("Yes, merge T7"); suite passes; worktree removed, branch kept. All tasks merged.
