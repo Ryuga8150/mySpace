@@ -1,11 +1,12 @@
 # Technology evaluation
 
-> **Status:** Approved · **Planning step:** 10 · **Last updated:** 2026-12-13
+> **Status:** Approved · **Planning step:** 10 · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 10 was approved (D-134 to D-149), including the owner's senior-engineering review and its follow-up corrections.
 > - 2026-12-13: M1 (D-150 to D-152): photos are external URLs, so sharp, exifr and Google Drive are removed (§4, §9, §13); deploys use a token-free build output (§7); CI credentials rewritten for GitHub Free (§8); the M1 verification list updated (§14); §15 extended.
+> - 2026-12-14: D-154: §14 split into a local part (M1) and a Vercel part (M5); §7 staging starts at M5; §15 lists D-105 and D-143 as partly superseded.
 
 The tools that build, check, host and run mySpace, and why. The decisions are in
 [decisions.md](../decisions.md) (D-134 to D-149, revised in M1 by D-150 to D-152). Choosing tools doesn't authorise code: M1 starts only
@@ -174,7 +175,7 @@ so its weight figure isn't the NFR-PERF-02 figure.
   output comes from `vercel build` with a non-secret `.vercel/project.json` made from repository variables,
   or from a committed script that writes the Build Output config directly. Vercel's own Git deployments are
   off (`git.deploymentEnabled: false`).
-- **Staging (D-105):** a protected preview from `develop`, at its Vercel address, with no custom staging
+- **Staging (D-105; from M5, D-154):** a protected preview from `develop`, at its Vercel address, with no custom staging
   domain and with `noindex`. Headers come from Vercel's config.
 - **Eligibility:** Hobby is for personal, non-commercial use. It's confirmed before production use, and
   the current terms are rechecked in M1. If the portfolio's use becomes commercial, the plan or the host is
@@ -287,6 +288,15 @@ Alternatives considered: Jest + ESLint boundary rules.
   <https://vercel.com/docs/analytics/limits-and-pricing>
 
 ## 14. M1 verification list
+**Split by D-154.** Staging is deferred to M5, so the list runs in two parts:
+- **In M1, locally:** items 4, 5 and 6; item 7 against the local test server, which serves the export the
+  way `vercel.json` configures Vercel (clean addresses, real 404, no rewrites); item 9, except the HTTP/2 or
+  HTTP/3 header accounting; the current tool versions in item 1; and the token-free prebuilt output in
+  item 3, as far as the `build` job makes it.
+- **At M5, on Vercel, before the release gate:** Hobby eligibility and plan terms (item 1); item 2; the
+  prebuilt deploy itself (item 3); item 7 again on the real deployment; item 8; the header accounting in
+  item 9; and item 10.
+
 1. The exact current tool versions and plan terms, including **Hobby eligibility**.
 2. Whether Vercel's Ignore Build Step setting affects `--prebuilt` deployments, with Git deployments off.
 3. **Prebuilt output (D-150):** the `build` job produces the prebuilt output without the token, and it
@@ -332,6 +342,7 @@ Alternatives considered: Jest + ESLint boundary rules.
 | **Superseded** | D-061, by D-136 · D-100, by D-145 · **In M1:** D-141, D-145 and D-056, by D-152 |
 | **Partly superseded** | D-056, by D-145 (where originals are stored; privacy rules unchanged) · D-059 and D-064, by D-142 (wording about data files; rules unchanged) · D-099, by D-145 (originals not in the repository) · **In M1:** D-144, by D-150 (no environments, no Drive federation) · D-055 and D-099, by D-152 (media rules; no originals) · D-059, D-069 and D-097, by D-152 (no media stage) |
 | **Clarified (M1)** | D-105 and D-113, by D-151 |
+| **Partly superseded (M1, D-154)** | D-105 and D-143, by D-154 (staging and the Vercel checks move to M5) |
 | **Deferred** | D-039, by D-147 |
 | **Resolved** | D-068, by D-142 · D-057's file format, by D-139 · the D-062 hosting item, by D-136 |
 | **Unchanged** | D-037 · D-062's rules · D-063 · D-065 · D-069 · D-082 · D-092 · D-104 · D-105 · D-107 · D-117 · D-120 · NFR-PERF-01 · NFR-PRIV-01 · every other decision |
