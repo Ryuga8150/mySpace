@@ -7,6 +7,7 @@
 > - 2026-12-12: Filled in after Step 10 was approved (D-134 to D-149), including the owner's senior-engineering review and its follow-up corrections.
 > - 2026-12-13: M1 (D-150 to D-152): photos are external URLs, so sharp, exifr and Google Drive are removed (§4, §9, §13); deploys use a token-free build output (§7); CI credentials rewritten for GitHub Free (§8); the M1 verification list updated (§14); §15 extended.
 > - 2026-12-14: D-154: §14 split into a local part (M1) and a Vercel part (M5); §7 staging starts at M5; §15 lists D-105 and D-143 as partly superseded.
+> - 2026-12-14: §14 links to the M1 verification record (local part done).
 
 The tools that build, check, host and run mySpace, and why. The decisions are in
 [decisions.md](../decisions.md) (D-134 to D-149, revised in M1 by D-150 to D-152). Choosing tools doesn't authorise code: M1 starts only
@@ -296,6 +297,8 @@ Alternatives considered: Jest + ESLint boundary rules.
 - **At M5, on Vercel, before the release gate:** Hobby eligibility and plan terms (item 1); item 2; the
   prebuilt deploy itself (item 3); item 7 again on the real deployment; item 8; the header accounting in
   item 9; and item 10.
+
+Results: [../process/m1-verification.md](../process/m1-verification.md).
 
 1. The exact current tool versions and plan terms, including **Hobby eligibility**.
 2. Whether Vercel's Ignore Build Step setting affects `--prebuilt` deployments, with Git deployments off.
