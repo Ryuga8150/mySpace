@@ -1,9 +1,10 @@
 # Owner setup: GitHub and Vercel
 
-> **Status:** Proposed, in Phase A review · **Planning step:** M1 (Phase B guide) · **Last updated:** 2026-12-13
+> **Status:** Proposed, in Phase A review · **Planning step:** M1 (Phase B guide) · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-13: Created in M1 Phase A from the approved M1 plan (§3), for D-143, D-150 and D-152.
+> - 2026-12-14: D-154: the Vercel project (§2) and the GitHub variables and secret (§3) move to M5; §4 points to the Vercel part of the verification list.
 
 The one-time account setup that M1 needs. **The owner does every step here.** Claude never creates
 accounts, never handles tokens and never changes repository settings (CLAUDE.md, workflow.md §9).
@@ -32,7 +33,10 @@ The repository is `github.com/Ryuga8150/mySpace`, on **GitHub Free** (D-150).
 
 No GitHub environments are created: GitHub Free doesn't offer them for private repositories (D-150).
 
-## 2. Vercel project
+## 2. Vercel project (at M5, D-154)
+**Not now.** The owner deferred staging and every Vercel step to v1 release prep (D-154). Until then, CI
+skips the staging deploy. Do §2 and §3 at M5; setting both variables in §3 turns the deploy on.
+
 | # | Step | How to confirm |
 |---|---|---|
 | 1 | Confirm the site fits the **Hobby** plan: personal, non-commercial use (D-143) | You've read Vercel's current Hobby terms and they fit |
@@ -42,7 +46,7 @@ No GitHub environments are created: GitHub Free doesn't offer them for private r
 | 5 | Note the **project ID** (Project › Settings › General) and the **team or account ID** (team or account settings › General). These are identifiers, not secrets. | You have both values ready for §3 |
 | 6 | Create a **staging token**: Account Settings › Tokens. Give it a clear name (for example `mySpace staging CI`), the narrowest scope offered, and an expiry date. **Copy it straight into §3, step 3; don't save it anywhere else.** | The token is listed in Vercel with its expiry date |
 
-## 3. Connect them: GitHub variables and secret
+## 3. Connect them: GitHub variables and secret (at M5, D-154)
 Settings › Secrets and variables › Actions.
 
 | # | Kind | Name | Value |
@@ -61,7 +65,7 @@ the collaborator list short.
 ## 4. Tell Claude it's done
 Reply in chat with which steps are complete, for example "Setup §1–§3 done". **Don't include any values.**
 Claude then checks only what it can see without credentials (the workflow files and the build output), and
-the rest is verified in M1 Phase D against [../tech/evaluation.md](../tech/evaluation.md) §14.
+the rest is verified on staging against the Vercel part of [../tech/evaluation.md](../tech/evaluation.md) §14, at M5 (D-154).
 
 ## 5. Later, not now
 - **Production** (at the v1 release, D-107): a production token and how it's protected are an owner decision

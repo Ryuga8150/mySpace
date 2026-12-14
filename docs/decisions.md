@@ -16,6 +16,7 @@
 > - 2026-12-12: Step 10 approved. Added D-134–D-149. D-061 and D-100 marked Superseded; D-056, D-059, D-064 and D-099 marked partly superseded; D-068 marked resolved; D-039 marked deferred.
 > - 2026-12-13: M1 planning approved. Added D-150–D-152 (owner-confirmed). D-141, D-145 and D-056 marked Superseded by D-152; D-055 and D-099 marked partly superseded by D-152; D-144 marked partly superseded by D-150; D-105 and D-113 marked clarified by D-151. D-059, D-069 and D-097 marked partly superseded by D-152 (media stage removed), with owner approval.
 > - 2026-12-14: Added D-153 (owner-confirmed): the repository is public until private content is ready. D-150 marked partly superseded by D-153.
+> - 2026-12-14: Added D-154 (owner-confirmed): staging and every Vercel step are deferred to M5. D-105 and D-143 marked partly superseded by D-154.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -695,7 +696,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **Publishing and releasing.** <br>• **Publish** = any approved change going live: a merge into `main`, once the automated checks pass. <br>• **Release** = a declared roadmap milestone going live (v1, a later group). It must also pass the release gate (D-109). <br>• Promoting `develop` to `main` needs automated checks plus owner approval, and the full gate **only** for a declared release. <br>• **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at milestone ends as approved baselines, and the first public publish is the v1 release.
 
 ### D-105 · Staging from develop
-- **Status:** Confirmed, clarified by D-151 · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, clarified by D-151, partly superseded by D-154 (no staging before M5) · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Staging:** `develop` builds a non-public staging site from published content only (never drafts, D-064). It's not indexed or linked. Hosting is chosen in Step 10.
 
 ### D-106 · Commits and docs, with the shared-doc rule
@@ -892,7 +893,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 - **Alternatives considered:** All at once; on demand only.
 
 ### D-143 · Hosting: Vercel Hobby, with conditions
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 10
+- **Status:** Confirmed, partly superseded by D-154 (its M1 checks move to M5) · **Date:** 2026-12-12 · **Step:** 10
 - **Decision:** **Vercel (Hobby plan).** Vercel serves the generated static route files directly and serves the generated `404.html` with an **HTTP 404** for unknown paths; **no catch-all rewrite** (D-136). Clean addresses without `.html` are configured and checked in M1. Static output only, no Vercel server features (D-024, D-069). Deployed from GitHub Actions with `--prebuilt`, with Vercel's Git deployments off. **Staging (D-105):** a protected preview from `develop` at its Vercel address, no custom staging domain, `noindex`. Headers come from Vercel's config. **Eligibility:** Hobby is for personal, non-commercial use; it's confirmed before production use and the terms are rechecked in M1. If the portfolio's use becomes commercial, the plan or host is reassessed (an owner decision).
 - **Why:** The owner's choice. The owner's review added the Hobby eligibility condition and the static-hosting and 404 rules.
 - **Alternatives considered:** Cloudflare (first recommended); Netlify; GitHub Pages.
@@ -966,3 +967,11 @@ Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. T
 - **Why:** The owner wanted CI results readable without signing in, and the repository holds no private information yet. Making it private again later is a settings change; committing private data while public isn't reversible.
 - **Alternatives considered:** Keep it private (D-150 as written) and read CI runs signed in.
 - **Details:** [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md) (owner decisions, 2026-12-14)
+
+### D-154 · Staging deferred to v1 release prep
+- **Status:** Confirmed · **Date:** 2026-12-14 · **Step:** M1
+- **Decision:** **Partly supersedes D-105** (staging from `develop` starts at M5, not M1) **and D-143** (its "configured and checked in M1" and "rechecked in M1" parts move to M5). <br>• **No Vercel setup and no staging until M5** (v1 release prep). Phase B's Vercel part, the `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables and the `VERCEL_TOKEN_STAGING` secret all wait until then. <br>• **M1 to M4 are verified locally**: the full suite and its test server, which serves the export the way Vercel is configured to (clean addresses, a real 404, no rewrites), plus local preview. <br>• **The Vercel-only checks run at M5**, before the release gate: Hobby eligibility, the token-free prebuilt deploy, clean addresses and headers on Vercel, the real 404 status, sign-in on the protected preview, `noindex`, the HTTP/2 measurement and external images on the host. <br>• Until the owner sets the Vercel variables, CI skips `deploy-staging` on a push to `develop`; the `build` job still runs. Setting both variables turns the deploy on, with no workflow change. <br>• Vercel Hobby stays the host (D-143), and the CI and credential design (D-150, D-151, D-153) is unchanged; it simply isn't exercised until M5.
+- **Why:** The owner's call: staging isn't needed while the site is a skeleton and the work is being checked on localhost, so the Vercel setup can wait until the v1 release.
+- **Alternatives considered:** Staging at M1 as planned (D-105, roadmap). Deferring, but setting up Vercel once before M4 so a hosting surprise shows up earlier (offered; the owner chose M5).
+- **Accepted trade-offs:** a difference between Vercel and the local test server would show up only at M5, close to launch. Until M5 nobody reviews the site on a shared address; real content (M4) is reviewed in local preview.
+- **Details:** [process/roadmap.md](process/roadmap.md) §1 · [tech/evaluation.md](tech/evaluation.md) §14 · [process/workflow.md](process/workflow.md) §7

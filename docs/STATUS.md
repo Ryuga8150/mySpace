@@ -16,11 +16,12 @@
 > - 2026-12-12: Step 10 approved (D-134 to D-149). Planning complete (M0). M1 waits for the owner's go-ahead. Added Q-4 (video hosting). Step 10 deferrals cleared.
 > - 2026-12-13: M1 started (owner's go-ahead). M1 plan approved; D-150–D-152 confirmed (GitHub Free credentials, content sources before real content, external media). Phase A (docs) in progress on `docs/m1_setup`. Technology line updated, Q-4 narrowed to the video provider, next actions rewritten.
 > - 2026-12-14: M1 Phase C done: `PCR-m1_foundations` (T1–T8, T5a) merged into `develop` (`172457f`); `checks.yml` green on GitHub. D-153 added (public repository until private content is ready). Email-to-publish settled (résumé Gmail). Next: Phase D (staging).
+> - 2026-12-14: STATUS refresh merged (`01a1893`). D-154 (owner-confirmed): staging and the Vercel setup deferred to M5; M1 is verified locally. Next actions rewritten.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** M1, Phase D next (staging verification). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
+- **Phase:** M1, Phase D next, checked locally: staging and the Vercel setup are deferred to M5 (D-154). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
   each independently reviewed) was merged into `develop` (`172457f`, local) on 2026-12-14. The full suite passes
   locally on `develop` and passed on GitHub for the PCR branch (6.5 min). The PCR record is
   [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md).
@@ -38,7 +39,7 @@ Updated by the primary session at the end of its working sessions (D-130). Keep 
 - **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
 - **Modules:** five parts with one-way dependencies, enforced by the dependency check. See [architecture/modules.md](architecture/modules.md).
 - **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
-- **Technology:** TypeScript + Next.js static export, SCSS Modules, Markdown + Zod, Vercel Hobby (conditions apply), GitHub Free + Actions (one staging token, D-150, D-153), npm, Node 26. Photos are external HTTPS URLs, never downloaded or processed (D-152). No analytics in v1; Next.js telemetry off. See [tech/evaluation.md](tech/evaluation.md).
+- **Technology:** TypeScript + Next.js static export, SCSS Modules, Markdown + Zod, Vercel Hobby (conditions apply), GitHub Free + Actions (one staging token, D-150, D-153; Vercel set up at M5, D-154), npm, Node 26. Photos are external HTTPS URLs, never downloaded or processed (D-152). No analytics in v1; Next.js telemetry off. See [tech/evaluation.md](tech/evaluation.md).
 - **Collaboration:** roles as hats, tiered context, fixed briefs and hand-offs, independent review, one editor for canonical docs (the primary session), owner decides every conflict. See [process/collaboration.md](process/collaboration.md).
 - **Still pending from Step 0:** the owner checks the move from `_handoff/` and approves deleting it.
 
@@ -68,19 +69,20 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. **Owner review** of this STATUS refresh on `docs/m1_status`, then approval to merge it into `develop`.
-2. **Phase B, Vercel part (owner):** create the Vercel project not connected to Git, turn on Deployment
-   Protection, add the `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables and the `VERCEL_TOKEN_STAGING` secret, following
-   [process/setup.md](process/setup.md).
-3. **Phase D:** separate owner approval to push `develop`. That runs `content-build` for the first time and deploys
-   the skeleton to protected staging; then the M1 verification list ([tech/evaluation.md](tech/evaluation.md) §14)
-   is checked against staging. Fixes go on `fix/` branches, each merge approved.
+1. **Owner review** of D-154 on `docs/defer_staging`, then approval to merge it into `develop`.
+2. **`fix/skip_deploy_when_unset`:** `deploy-staging` is skipped until the Vercel variables exist (D-154). QA
+   review, then owner approval to merge it into `develop`.
+3. **Phase D, local (D-154):** separate owner approval to push `develop` (CI runs `build`; the deploy is
+   skipped). Then the local part of the M1 verification list ([tech/evaluation.md](tech/evaluation.md) §14).
+   Fixes go on `fix/` branches, each merge approved.
 4. **Phase E:** owner approval for the `develop` → `main` baseline merge, then separately to push `main` (GitHub's
    default branch then moves to `main`).
 5. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
    yet say) and review the PCR backlog; then M2 with its usual gates.
 6. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
    the `PCR-m1_foundations` worktree (the branch is kept, D-117).
+7. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
+   M1 verification list on staging, before the release gate.
 
 ## Waiting on the owner (real content)
 - [x] Corrections to prototype v1, or "lock it" as the reference design. *Locked as-is, 2026-12-10 (D-012).*

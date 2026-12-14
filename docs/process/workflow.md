@@ -1,6 +1,6 @@
 # Development workflow
 
-> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-13
+> **Status:** Approved · **Planning step:** 8 · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
@@ -8,6 +8,7 @@
 > - 2026-12-12: Step 10 updates (D-143 to D-148): originals in private Drive (§1); staging host (§7); worktree tools confirmed (§12); new §16 on CI, deployments and credentials.
 > - 2026-12-12: Step 9 updates (D-130 to D-133): sync merges into direct branches (§3.5); canonical documents and STATUS (§8, §10.2); checkouts and review worktrees (§12); orchestrator duties, cross-PCR overlap (§13); PCR record (§14); example (§15).
 > - 2026-12-13: M1 updates (D-150 to D-152): no originals, media by external URL (§1); staging uses sample fixtures until the M4 switch (§7); the originals scan becomes a content-media scan (§10); §16 rewritten for GitHub Free, the content-source rules and the guards.
+> - 2026-12-14: D-154: no staging before M5 (§7); `deploy-staging` is skipped until the Vercel variables are set (§16.1); the `develop` → `main` staging check starts at M5 (§10 gate table).
 
 How work gets done once building starts: the repository, branches, review and approval, checks, the
 Definition of Done, the release gate, worktrees for parallel subagents, and the orchestrator's limits.
@@ -131,13 +132,18 @@ and the owner decides.
 - **Before launch, `main` isn't served publicly.** `develop` is merged into `main` at the end of each
   milestone as an approved baseline. The first public publish is the v1 release.
 
-## 7. Staging (D-105, D-151)
+## 7. Staging (D-105, D-151, D-154)
 `develop` builds a **non-public staging site** from published content only (never drafts, D-064). It's not
 indexed and not linked from anywhere. It's a protected Vercel preview with `noindex`, at its default Vercel
 address (D-143); how it's deployed is in §16.
 
 **Before real content (D-151):** until the M4 switch, staging is built from **synthetic sample fixtures**
 with a visible **SAMPLE DATA** banner. After the switch it's built from published real content only.
+
+**Deferred to M5 (D-154):** there's no staging until v1 release prep. Until the owner sets up Vercel, a push
+to `develop` runs the `build` job and skips `deploy-staging` (§16.1), and work is checked locally: the full
+suite, its test server and local preview. Wherever this document says "staging" before M5, read "local
+preview".
 
 ## 8. Commits, merges and docs (D-106, D-121)
 - **Commit messages:** a short imperative summary plus the reason, citing decision or requirement IDs
@@ -186,7 +192,7 @@ merges without explicit authorisation**.
 | **Task → PCR** | The full automated suite on the task branch | The orchestrator reviews the diff against the task brief | Only the task's declared files changed (or the change is explained) · a hand-off report in the [collaboration.md §5](collaboration.md) format · an independent review for code and UI (D-127) |
 | **PCR → `develop`** | The full suite on the integrated PCR branch | The orchestrator's **integration testing**, and verification against the **PCR's original requirements and acceptance criteria**, including the relevant MAN and LAB items | All tasks merged · only mechanical merge conflicts resolved, anything else taken to the owner (D-133) · an independent PCR review (D-127) · proposals for canonical docs passed to the primary session (D-132) · PCR record closed |
 | **Direct → `develop`** | The full suite | Review of the diff against the requirement | §10.1 |
-| **`develop` → `main`** | The full suite on `develop`, plus a staging check | Owner approval | If it's a declared release: the release gate (§11) and a tag (D-121) |
+| **`develop` → `main`** | The full suite on `develop`, plus a staging check (from M5, D-154; before that, a local check) | Owner approval | If it's a declared release: the release gate (§11) and a tag (D-121) |
 | **Hotfix → `main`, then → `develop`** | The full suite, both times | Review | The fix exists on both lines |
 
 **The full automated suite:**
@@ -329,7 +335,7 @@ deployments are off; deploys use prebuilt output (`vercel deploy --prebuilt`).
 |---|---|---|---|---|
 | `checks.yml` · checks | Every branch | The full suite with fixtures and deterministic tests; `contents: read`; no OIDC | **None** | No |
 | `content-build.yml` · `build` | Pushes to `develop` and `main`; manual runs | check → resolve → build → verify for the source in §16.2, then the token-free prebuilt output, uploaded as the `site` artifact | **None** | No |
-| `content-build.yml` · `deploy-staging` | Only a push to `develop`, after `build` succeeds | Checks the ref and event; downloads that run's `site` artifact; installs only the Vercel CLI, without lifecycle scripts; runs no app code; `vercel deploy --prebuilt` | **`VERCEL_TOKEN_STAGING`**, a repository secret | Protected preview (§7) |
+| `content-build.yml` · `deploy-staging` | Only a push to `develop`, after `build` succeeds, and only once the `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables are set (skipped until M5, D-154) | Checks the ref and event; downloads that run's `site` artifact; installs only the Vercel CLI, without lifecycle scripts; runs no app code; `vercel deploy --prebuilt` | **`VERCEL_TOKEN_STAGING`**, a repository secret | Protected preview (§7) |
 | Production deploy | — | Not configured before the v1 release (§6) | **No production token** before v1 | No |
 
 - **Residual risk, accepted for M1 (D-150):** a repository-level secret isn't technically limited to one
