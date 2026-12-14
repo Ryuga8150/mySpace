@@ -26,6 +26,10 @@ function seed(text: string, from: string, to: string): string {
   return text.replace(from, to);
 }
 
+// The deploy condition (D-154) and the one it replaced, which the guard no longer accepts.
+const OLD_IF = "github.event_name == 'push' && github.ref == 'refs/heads/develop'";
+const NEW_IF = `${OLD_IF} && vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != ''`;
+
 const TOKEN_ENV = '${{ secrets.VERCEL_TOKEN_STAGING }}';
 const PUBLISH_STEP = '        run: npm run publish\n';
 const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
@@ -276,11 +280,13 @@ describe('the guard fails on a seeded violation', () => {
       'deploy-shape',
       'deploy-staging without the develop condition',
       DEPLOY_WORKFLOW,
-      seed(
-        build,
-        "github.event_name == 'push' && github.ref == 'refs/heads/develop'",
-        "github.event_name == 'push'",
-      ),
+      seed(build, NEW_IF, "github.event_name == 'push'"),
+    ],
+    [
+      'deploy-shape',
+      'deploy-staging with the old condition (no Vercel variable checks)',
+      DEPLOY_WORKFLOW,
+      seed(build, NEW_IF, OLD_IF),
     ],
     [
       'deploy-shape',
@@ -426,31 +432,45 @@ describe('the guard fails on a seeded violation', () => {
     // The deploy condition and the re-check, exactly (review finding 3b).
     ...(
       [
-        [
-          '|| always()',
-          "github.event_name == 'push' && github.ref == 'refs/heads/develop' || always()",
-        ],
-        [
-          '|| workflow_dispatch',
-          "github.event_name == 'push' && github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'",
-        ],
-        ['|| true', "github.event_name == 'push' && github.ref == 'refs/heads/develop' || true"],
+        ['|| always()', `${NEW_IF} || always()`],
+        ['|| workflow_dispatch', `${NEW_IF} || github.event_name == 'workflow_dispatch'`],
+        ['|| true', `${NEW_IF} || true`],
         [
           'a wrapping that ors the push alone',
           "github.event_name == 'push' || github.ref == 'refs/heads/develop'",
         ],
         ['a negated ref', "github.event_name == 'push' && github.ref != 'refs/heads/develop'"],
         ['a different branch', "github.event_name == 'push' && github.ref == 'refs/heads/main'"],
+        ['an extra clause', `${NEW_IF} && always()`],
+        // D-154: both Vercel variables must be checked, and only with `&&`.
+        ['the project variable check dropped', `${OLD_IF} && vars.VERCEL_ORG_ID != ''`],
+        ['the organisation variable check dropped', `${OLD_IF} && vars.VERCEL_PROJECT_ID != ''`],
         [
-          'an extra clause',
-          "github.event_name == 'push' && github.ref == 'refs/heads/develop' && always()",
+          'the variable checks joined with || to the develop push',
+          `${OLD_IF} || vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != ''`,
+        ],
+        [
+          'the variable checks ored with each other and with the push',
+          `github.event_name == 'push' && (github.ref == 'refs/heads/develop' || vars.VERCEL_ORG_ID != '') && vars.VERCEL_PROJECT_ID != ''`,
+        ],
+        [
+          'the variable checks in front of the push check',
+          `vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != '' && ${OLD_IF}`,
+        ],
+        [
+          'the variable checks ored together',
+          `${OLD_IF} && (vars.VERCEL_ORG_ID != '' || vars.VERCEL_PROJECT_ID != '')`,
+        ],
+        [
+          'a variable compared with the wrong value',
+          `${OLD_IF} && vars.VERCEL_ORG_ID == '' && vars.VERCEL_PROJECT_ID != ''`,
         ],
       ] as const
     ).map(([label, condition]): [string, string, string, string] => [
       'deploy-shape',
       `deploy-staging if with ${label}`,
       DEPLOY_WORKFLOW,
-      seed(build, "github.event_name == 'push' && github.ref == 'refs/heads/develop'", condition),
+      seed(build, NEW_IF, condition),
     ]),
     [
       'deploy-shape',
