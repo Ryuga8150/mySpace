@@ -42,6 +42,35 @@ const build = content.jobs.build as Job;
 const deploy = content.jobs['deploy-staging'] as Job;
 const vercelJson = JSON.parse(text('vercel.json')) as Record<string, unknown>;
 
+const notice = build.steps.find(
+  (step) => step.name === 'Note that the staging deploy is skipped',
+) as Step;
+
+type Facts = { event: string; ref: string; org: string; project: string };
+
+/**
+ * Evaluates the small `if` expressions used here (== and != on four known values, && , || and
+ * parentheses) by turning them into JavaScript. Only these four contexts and quoted strings are
+ * accepted, so an unexpected expression throws instead of passing quietly.
+ */
+function evaluate(expression: string, facts: Facts): boolean {
+  const contexts: Record<string, string> = {
+    'github.event_name': facts.event,
+    'github.ref': facts.ref,
+    'vars.VERCEL_ORG_ID': facts.org,
+    'vars.VERCEL_PROJECT_ID': facts.project,
+  };
+  const js = expression.replace(/'[^']*'|[A-Za-z_][\w.]*|==|!=|&&|\|\||[()]|\s+/g, (token) => {
+    if (token.startsWith("'") || /^\s+$/.test(token)) return token;
+    if (token in contexts) return JSON.stringify(contexts[token]);
+    if (['==', '!=', '&&', '||', '(', ')'].includes(token))
+      return token === '==' ? '===' : token === '!=' ? '!==' : token;
+    throw new Error(`unexpected token in expression: ${token}`);
+  });
+  if (/[^\s"'\w/.()!=&|:-]/.test(js)) throw new Error(`unexpected characters in: ${js}`);
+  return new Function(`return (${js});`)() as boolean;
+}
+
 const runs = (job: Job) => job.steps.map((step) => step.run ?? '');
 
 describe('every workflow: telemetry', () => {
@@ -97,9 +126,36 @@ describe('content-build.yml', () => {
   });
 
   describe('build', () => {
-    it('references no secret and no variable', () => {
+    it('references no secret and no token, and a variable only in the notice step condition', () => {
       const asJson = JSON.stringify(build);
-      expect(asJson).not.toMatch(/secrets|vars\.|VERCEL/);
+      expect(asJson).not.toMatch(/secrets|VERCEL_TOKEN/);
+      const withVars = build.steps.filter((step) => /vars\./.test(JSON.stringify(step)));
+      expect(withVars).toEqual([notice]);
+      // Only the step's `if` reads the variables, not its script or an env block.
+      expect(JSON.stringify({ ...notice, if: undefined })).not.toMatch(/vars\.|VERCEL/);
+    });
+
+    it('says why the deploy is skipped, from a step with no env and no secrets (D-154)', () => {
+      expect(notice).toBeDefined();
+      expect(build.steps.at(-1)).toBe(notice);
+      expect(notice.env).toBeUndefined();
+      expect(notice.run).toBe(
+        'echo "::notice::Staging deploy skipped. Vercel is not configured yet (D-154)."',
+      );
+      expect(notice.run).not.toMatch(/\$\{\{|\$[A-Za-z_{]/);
+      expect(JSON.stringify(notice)).not.toMatch(/secrets/);
+    });
+
+    it('shows the notice only on a push to develop with a Vercel variable missing', () => {
+      const isTrue = (event: string, ref: string, org: string, project: string) =>
+        evaluate(notice.if ?? 'false', { event, ref, org, project });
+      const develop = 'refs/heads/develop';
+      expect(isTrue('push', develop, '', '')).toBe(true);
+      expect(isTrue('push', develop, 'org', '')).toBe(true);
+      expect(isTrue('push', develop, '', 'prj')).toBe(true);
+      expect(isTrue('push', develop, 'org', 'prj')).toBe(false);
+      expect(isTrue('push', 'refs/heads/main', '', '')).toBe(false);
+      expect(isTrue('workflow_dispatch', develop, '', '')).toBe(false);
     });
 
     it('installs, publishes with no flags, wraps the output without the CLI, then uploads "site"', () => {
@@ -107,8 +163,14 @@ describe('content-build.yml', () => {
         'npm ci',
         'npm run publish',
         "node scripts/ci/build-output.mjs ${{ github.ref == 'refs/heads/develop' && '--require-out' || '' }}",
+        notice.run,
       ]);
-      expect(runs(build).join('\n')).not.toMatch(/vercel/i);
+      // No Vercel CLI anywhere in the build job (the notice only names Vercel in a message).
+      expect(
+        runs(build)
+          .filter((run) => run !== notice.run)
+          .join('\n'),
+      ).not.toMatch(/vercel/i);
       const upload = build.steps.find((step) => step.uses?.startsWith('actions/upload-artifact'));
       expect(upload?.with).toMatchObject({
         name: 'site',
@@ -128,7 +190,21 @@ describe('content-build.yml', () => {
   describe('deploy-staging', () => {
     it('needs build and runs only for a push to develop', () => {
       expect(deploy.needs).toBe('build');
-      expect(deploy.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/develop'");
+      expect(deploy.if).toBe(
+        "github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != ''",
+      );
+    });
+
+    it('is skipped until both Vercel variables are set, then runs by itself (D-154)', () => {
+      const run = (event: string, ref: string, org: string, project: string) =>
+        evaluate(deploy.if ?? 'false', { event, ref, org, project });
+      const develop = 'refs/heads/develop';
+      expect(run('push', develop, 'org', 'prj')).toBe(true);
+      expect(run('push', develop, '', '')).toBe(false);
+      expect(run('push', develop, 'org', '')).toBe(false);
+      expect(run('push', develop, '', 'prj')).toBe(false);
+      expect(run('push', 'refs/heads/main', 'org', 'prj')).toBe(false);
+      expect(run('workflow_dispatch', develop, 'org', 'prj')).toBe(false);
     });
 
     it('serialises deploys without cancelling a running one', () => {

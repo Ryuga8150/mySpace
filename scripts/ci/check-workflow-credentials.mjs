@@ -21,7 +21,9 @@
 //   token-form       (also) the deploy step carries the token under the environment variable
 //                    name VERCEL_TOKEN exactly, and no run: in deploy-staging contains a
 //                    `--token` argument or the short flag `-t` (`-t`, `-t=...`, as a word)
-//   deploy-shape     deploy-staging whose `if` isn't exactly the develop-push condition,
+//   deploy-shape     deploy-staging whose `if` isn't exactly the develop-push condition plus the
+//                    two Vercel repository variables being set (D-154; the old condition without
+//                    them is no longer accepted),
 //                    whose first step isn't exactly the re-check (so the re-check is not first,
 //                    or something runs before it), without `needs: build` or `permissions: {}`,
 //                    or with a checkout
@@ -74,10 +76,11 @@ const TOKEN_PATTERN = /VERCEL_TOKEN/i;
 // ".NAME" (secrets.*, secrets[...], toJSON(secrets), a bare secrets, "secrets: inherit") is a
 // whole-context access.
 const SECRETS_WORD = /\bsecrets\b(?:\s*\.\s*([A-Za-z0-9_-]+))?/gi;
-const DEPLOY_CONDITION = [
-  "github.event_name=='push'&&github.ref=='refs/heads/develop'",
-  "github.ref=='refs/heads/develop'&&github.event_name=='push'",
-];
+// The one accepted deploy condition, whitespace removed (D-154). The push and develop checks come
+// first, and every later clause is an `&&`, so the variables can only narrow the condition. The
+// job stays skipped until the owner sets both Vercel variables at M5.
+const DEPLOY_CONDITION =
+  "github.event_name=='push'&&github.ref=='refs/heads/develop'&&vars.VERCEL_ORG_ID!=''&&vars.VERCEL_PROJECT_ID!=''";
 const RECHECK_SCRIPT = normalise(`
   if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "refs/heads/develop" ]; then
     echo "Refusing to deploy: not a push to develop." >&2
@@ -314,9 +317,9 @@ function checkDeployJob(file, job, violations) {
   const condition = String(job.if ?? '')
     .replace(/\s/g, '')
     .replace(/^\$\{\{(.*)\}\}$/, '$1');
-  if (!DEPLOY_CONDITION.includes(condition)) {
+  if (condition !== DEPLOY_CONDITION) {
     violations.push(
-      `[deploy-shape] ${where}: "if" must be exactly github.event_name == 'push' && github.ref == 'refs/heads/develop'.`,
+      `[deploy-shape] ${where}: "if" must be exactly github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != '' (D-154).`,
     );
   }
   // The token may be an env value of the one deploy step only: never job-level or workflow-level.

@@ -1,6 +1,9 @@
 # Builds the site and, for a push to develop, deploys it to the protected staging
 # preview (D-104, D-143, D-144, D-150, D-151; workflow.md section 16).
 #
+# The deploy waits for Vercel to be set up (D-154): until the owner adds the VERCEL_ORG_ID and
+# VERCEL_PROJECT_ID repository variables at M5, a push to develop still builds but does not deploy.
+#
 # `build` never sees a credential. `deploy-staging` is the only job that references
 # the staging token, and it runs no code from the repository.
 name: content-build
@@ -60,10 +63,18 @@ jobs:
           # The folder is our own build output, wrapped from the public site.
           include-hidden-files: true
 
+      # Says why there is no deploy while Vercel is not configured (D-154). It reads no secret and
+      # no variable inside the script: the condition alone decides whether it runs.
+      - name: Note that the staging deploy is skipped
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && (vars.VERCEL_ORG_ID == '' || vars.VERCEL_PROJECT_ID == '')
+        run: echo "::notice::Staging deploy skipped. Vercel is not configured yet (D-154)."
+
   deploy-staging:
     needs: build
-    # A manual run never deploys. Only a push to develop reaches this job.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    # A manual run never deploys. Only a push to develop reaches this job, and only once the owner
+    # has set both Vercel repository variables. Until then (M5, D-154) the job is skipped, so a
+    # push to develop does not fail for lack of a project. It starts by itself when they are set.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # No GITHUB_TOKEN scopes: downloading this run's artifact needs none.
