@@ -18,9 +18,32 @@
 //   pinned           an action not pinned to a full 40-character commit SHA
 //   version-comment  a pinned action without a "# vX.Y.Z" comment on the same line
 //   trigger          pull_request_target or workflow_run
+//   token-form       (also) the deploy step passes the token only as the environment variable
+//                    VERCEL_TOKEN, never as a `--token` argument on the command line
 //   deploy-shape     deploy-staging whose `if` isn't exactly the develop-push condition,
-//                    whose first step isn't exactly the re-check, without `needs: build`
-//                    or `permissions: {}`, or with a checkout
+//                    whose first step isn't exactly the re-check (so the re-check is not first,
+//                    or something runs before it), without `needs: build` or `permissions: {}`,
+//                    or with a checkout
+//   recheck-env      anything that could change what the re-check step reads: an `env` on the
+//                    re-check step at all, or, at workflow level, job level or on any step of
+//                    deploy-staging, an `env` name starting with GITHUB_ or RUNNER_ or naming a
+//                    variable the re-check script reads (GITHUB_EVENT_NAME, GITHUB_REF), in any
+//                    letter case
+//   run-expression   a `${{ ... }}` expression in any step's `run:` that is not known safe. Only
+//                    these are allowed: (1) expressions whose every context is in SAFE_RUN_CONTEXTS
+//                    (values GitHub or the runner sets, never text a user chooses: github.run_id,
+//                    run_number, run_attempt, sha, event_name, repository, workflow, job;
+//                    runner.os, arch, temp); function names, true/false/null, numbers and quoted
+//                    strings may appear around them; (2) the exact expressions in
+//                    KNOWN_RUN_EXPRESSIONS, which only ever evaluate to one of their own constant
+//                    strings. Everything else is refused, notably github.head_ref, github.ref_name,
+//                    github.event.* (titles, bodies, messages, refs, labels, names, emails),
+//                    inputs.*, github.event.inputs.*, steps.*.outputs.*, needs.*.outputs.*, env.*,
+//                    vars.*, a bare `github`, and any bracket access (github['head_ref']). The fix
+//                    is to pass the value through `env:` and read "$NAME" in the script. Changing
+//                    a known expression means changing this file on purpose.
+//   environment      `environment:` on any job (D-150: no GitHub environments on Free), unless
+//                    listed in ALLOWED_ENVIRONMENTS as "file · job" (the list is empty)
 //   production       any production deploy flag
 //   google           any Google, Workload Identity or gcloud reference
 //
@@ -53,6 +76,30 @@ const TOKEN_ENV_VALUE = `\${{secrets.${TOKEN_NAME}}}`;
 const GOOGLE_PATTERN = /google|gcloud|workload[_-]?identity|\bgcp\b/i;
 const PRODUCTION_PATTERN =
   /(^|\s)--prod(\s|=|$)|--(environment|target)[ =]production|vercel\s+promote/;
+// Expressions allowed in `run:` (rule run-expression). See the header.
+const SAFE_RUN_CONTEXTS = new Set([
+  'github.run_id',
+  'github.run_number',
+  'github.run_attempt',
+  'github.sha',
+  'github.event_name',
+  'github.repository',
+  'github.workflow',
+  'github.job',
+  'runner.os',
+  'runner.arch',
+  'runner.temp',
+]);
+// Whole expressions (whitespace ignored) that can only produce their own constant strings.
+const KNOWN_RUN_EXPRESSIONS = new Set([
+  "github.ref=='refs/heads/develop'&&'--require-out'||''", // content-build.yml, the prebuilt step
+]);
+// Jobs allowed to declare `environment:`, as "file · job" (rule environment). None.
+const ALLOWED_ENVIRONMENTS = [];
+const RESERVED_ENV_NAME = /^(github_|runner_)/i;
+const RECHECK_VARIABLES = [...RECHECK_SCRIPT.matchAll(/\$\{?([A-Za-z_][A-Za-z0-9_]*)/g)].map(
+  (match) => match[1].toUpperCase(),
+);
 const PINNED = /^[\w.-]+\/[\w.-]+(\/[\w./-]+)?@[0-9a-f]{40}$/;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -118,6 +165,56 @@ function checkPinned(where, uses, line, violations) {
   }
 }
 
+/** Why an expression (the text between `${{` and `}}`) is not allowed in `run:`; empty when it is. */
+function unsafeExpressionReasons(expression) {
+  const compact = expression.replace(/\s/g, '').toLowerCase();
+  if (KNOWN_RUN_EXPRESSIONS.has(compact)) return [];
+  // Quoted strings are constants. Blank them out so their contents are not read as contexts.
+  const code = expression.replace(/'(?:[^']|'')*'/g, "''").toLowerCase();
+  if (code.includes('[')) return ['uses bracket access'];
+  const reasons = [];
+  // `github . head_ref` is the same context as `github.head_ref`.
+  const joined = code.replace(/\s*\.\s*/g, '.');
+  for (const match of joined.matchAll(/[a-z_][\w-]*(?:\.[\w*-]+)*(?!\w)/g)) {
+    const token = match[0];
+    const next = joined.slice(match.index + token.length).trimStart()[0];
+    if (next === '(') continue; // a function name: its arguments are checked on their own
+    if (['true', 'false', 'null', 'nan', 'infinity'].includes(token)) continue;
+    if (!SAFE_RUN_CONTEXTS.has(token)) reasons.push(token);
+  }
+  return reasons;
+}
+
+/** Rule run-expression: only known-safe expressions inside a step's `run:`. */
+function checkRunExpressions(where, step, violations) {
+  if (typeof step.run !== 'string') return;
+  const opened = step.run.split('${{').length - 1;
+  const found = [...step.run.matchAll(/\$\{\{([\s\S]*?)\}\}/g)];
+  if (found.length !== opened) {
+    violations.push(`[run-expression] ${where}: a "\${{" in run: has no closing "}}".`);
+  }
+  for (const match of found) {
+    const reasons = unsafeExpressionReasons(match[1]);
+    if (reasons.length > 0) {
+      violations.push(
+        `[run-expression] ${where}: run: contains \${{${match[1].trimEnd()} }} (${reasons.join(', ')} is not a known-safe context); pass it through env: and use "$NAME".`,
+      );
+    }
+  }
+}
+
+/** Rule recheck-env: an env block that sets GITHUB_*, RUNNER_* or a variable the re-check reads. */
+function checkReservedEnv(where, label, env, violations) {
+  if (!isObject(env)) return;
+  for (const name of Object.keys(env)) {
+    if (RESERVED_ENV_NAME.test(name) || RECHECK_VARIABLES.includes(name.toUpperCase())) {
+      violations.push(
+        `[recheck-env] ${where}: ${label} sets ${name}, which the re-check step or the runner relies on.`,
+      );
+    }
+  }
+}
+
 function checkSecretsInScope(file, scope, value, violations) {
   const text = asText(value);
   const allowedHere = file === DEPLOY_WORKFLOW && scope === DEPLOY_JOB;
@@ -179,8 +276,15 @@ function checkDeployJob(file, job, violations) {
       `[deploy-shape] ${where}: the first step must be exactly the GITHUB_EVENT_NAME / GITHUB_REF re-check, with no "if", "continue-on-error" or "shell".`,
     );
   }
+  if (firstStep.env !== undefined) {
+    violations.push(
+      `[recheck-env] ${where}: the re-check step must have no "env" (a changed PATH, BASH_ENV or GITHUB_* could defeat it).`,
+    );
+  }
+  checkReservedEnv(where, 'job-level env', job.env, violations);
   const tokenSteps = [];
   for (const step of steps) {
+    checkReservedEnv(where, `the env of "${step?.name ?? 'a step'}"`, step?.env, violations);
     if (String(step?.uses ?? '').startsWith('actions/checkout')) {
       violations.push(`[deploy-shape] ${where}: must not check out the repository.`);
     }
@@ -197,6 +301,16 @@ function checkDeployJob(file, job, violations) {
     if (withToken.length !== 1 || withToken[0]?.replace(/\s/g, '') !== TOKEN_ENV_VALUE) {
       violations.push(
         `[token-form] ${where}: the step's env must carry the token exactly as "\${{ secrets.${TOKEN_NAME} }}", once.`,
+      );
+    }
+    if (!isObject(step.env) || step.env.VERCEL_TOKEN === undefined) {
+      violations.push(
+        `[token-form] ${where}: the token must be the environment variable VERCEL_TOKEN, which the Vercel CLI reads itself.`,
+      );
+    }
+    if (/--token\b/.test(String(step.run ?? ''))) {
+      violations.push(
+        `[token-form] ${where}: the token must not be passed as a "--token" argument (use the VERCEL_TOKEN environment variable).`,
       );
     }
     const rest = { ...step, env: undefined };
@@ -229,6 +343,8 @@ export function checkWorkflow(file, text) {
 
   const { jobs, ...workflowLevel } = doc;
   checkSecretsInScope(file, '(workflow level)', workflowLevel, violations);
+  // A workflow-level env reaches every job, including the deploy job's re-check step.
+  checkReservedEnv(`${file} (workflow)`, 'workflow-level env', doc.env, violations);
 
   const lines = text.split('\n');
   for (const [name, job] of Object.entries(jobs)) {
@@ -236,6 +352,11 @@ export function checkWorkflow(file, text) {
     const where = `${file} · ${name}`;
     checkPermissions(where, job.permissions, false, violations);
     checkSecretsInScope(file, name, job, violations);
+    if ('environment' in job && !ALLOWED_ENVIRONMENTS.includes(`${file} · ${name}`)) {
+      violations.push(
+        `[environment] ${where}: declares "environment:"; GitHub environments are not used (D-150).`,
+      );
+    }
     checkPinned(
       where,
       job.uses,
@@ -243,7 +364,9 @@ export function checkWorkflow(file, text) {
       violations,
     );
     for (const step of asList(job.steps)) {
-      if (!isObject(step) || step.uses === undefined) continue;
+      if (!isObject(step)) continue;
+      checkRunExpressions(where, step, violations);
+      if (step.uses === undefined) continue;
       const line = lines.find((candidate) => candidate.includes(`uses: ${step.uses}`));
       checkPinned(where, step.uses, line, violations);
     }

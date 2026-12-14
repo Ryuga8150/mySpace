@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+# Next.js sends anonymous telemetry from `next build` unless told not to (the e2e checks build the site).
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
 concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

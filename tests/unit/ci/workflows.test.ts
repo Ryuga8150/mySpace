@@ -30,6 +30,7 @@ type Workflow = {
   name: string;
   on: Record<string, unknown>;
   permissions: Record<string, string>;
+  env?: Record<string, string>;
   jobs: Record<string, Job>;
 };
 
@@ -42,6 +43,13 @@ const deploy = content.jobs['deploy-staging'] as Job;
 const vercelJson = JSON.parse(text('vercel.json')) as Record<string, unknown>;
 
 const runs = (job: Job) => job.steps.map((step) => step.run ?? '');
+
+describe('every workflow: telemetry', () => {
+  it('switches Next.js telemetry off at workflow level', () => {
+    expect(checks.env).toEqual({ NEXT_TELEMETRY_DISABLED: '1' });
+    expect(content.env).toEqual({ NEXT_TELEMETRY_DISABLED: '1' });
+  });
+});
 
 describe('checks.yml', () => {
   it('runs on every branch push and on pull requests', () => {
@@ -160,7 +168,9 @@ describe('content-build.yml', () => {
       expect(command).toContain('deploy');
       expect(command).toContain('--prebuilt');
       expect(command).toContain('--environment=preview');
-      expect(command).toContain('--token "$VERCEL_TOKEN"');
+      // The token reaches the CLI only through the VERCEL_TOKEN environment variable, which the
+      // CLI reads itself; never as an argument (T8). Phase D confirms the CLI picks it up.
+      expect(command).not.toMatch(/--token|\$VERCEL_TOKEN|VERCEL_TOKEN_STAGING/);
       expect(command).not.toMatch(/--prod|production/);
       expect(command).not.toMatch(/echo|secrets\./);
       const withToken = deploy.steps.filter((step) =>
@@ -183,6 +193,14 @@ describe('every workflow', () => {
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines) {
         expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+      }
+    }
+  });
+
+  it('has no environment: on any job (D-150)', () => {
+    for (const workflow of [checks, content]) {
+      for (const job of Object.values(workflow.jobs)) {
+        expect(job).not.toHaveProperty('environment');
       }
     }
   });

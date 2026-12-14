@@ -46,6 +46,42 @@ describe('the guard on the real workflows', () => {
   });
 });
 
+describe('the guard allows what the rules permit', () => {
+  const withRun = (expression: string) =>
+    seed(build, '        run: npm ci\n', `        run: echo ${expression}\n`);
+
+  it.each([
+    '${{ github.run_id }}',
+    '${{ github.sha }}',
+    "${{ github.event_name == 'push' && 'yes' || 'no' }}",
+    '${{ runner.temp }}',
+    '${{ runner.OS }}-${{ github.run_attempt }}',
+    "${{ format('{0}-{1}', github.run_id, github.run_number) }}",
+    "${{ github.ref == 'refs/heads/develop' && '--require-out' || '' }}",
+    "${{github.ref=='refs/heads/develop'&&'--require-out'||''}}",
+  ])('a run: with %s', (expression) => {
+    expect(checkWorkflow(DEPLOY_WORKFLOW, withRun(expression))).toEqual([]);
+  });
+
+  it('a value passed through env: and read as "$NAME"', () => {
+    const text = seed(
+      build,
+      '        run: npm ci\n',
+      '        env:\n          TITLE: ${{ github.event.head_commit.message }}\n        run: echo "$TITLE"\n',
+    );
+    expect(checkWorkflow(DEPLOY_WORKFLOW, text)).toEqual([]);
+  });
+
+  it('an env name that merely contains GITHUB_ or RUNNER_ later in the name', () => {
+    const text = seed(
+      build,
+      '        run: npm ci\n',
+      '        run: npm ci\n        env:\n          MY_GITHUB_REF: x\n',
+    );
+    expect(checkWorkflow(DEPLOY_WORKFLOW, text)).toEqual([]);
+  });
+});
+
 describe('the guard fails on a seeded violation', () => {
   const cases: Array<[string, string, string, string]> = [
     [
@@ -70,8 +106,8 @@ describe('the guard fails on a seeded violation', () => {
       DEPLOY_WORKFLOW,
       seed(
         build,
-        'permissions:\n  contents: read\n',
-        `permissions:\n  contents: read\nenv:\n  LEAK: ${TOKEN_ENV}\n`,
+        "env:\n  NEXT_TELEMETRY_DISABLED: '1'\n",
+        `env:\n  NEXT_TELEMETRY_DISABLED: '1'\n  LEAK: ${TOKEN_ENV}\n`,
       ),
     ],
     [
@@ -360,8 +396,8 @@ describe('the guard fails on a seeded violation', () => {
       DEPLOY_WORKFLOW,
       seed(
         build,
-        'permissions:\n  contents: read\n',
-        `permissions:\n  contents: read\nenv:\n  VERCEL_TOKEN: ${TOKEN_ENV}\n`,
+        "env:\n  NEXT_TELEMETRY_DISABLED: '1'\n",
+        `env:\n  NEXT_TELEMETRY_DISABLED: '1'\n  VERCEL_TOKEN: ${TOKEN_ENV}\n`,
       ),
     ],
     [
@@ -449,6 +485,187 @@ describe('the guard fails on a seeded violation', () => {
       'deploy-staging with contents: read instead of {}',
       DEPLOY_WORKFLOW,
       seed(build, '    permissions: {}\n', '    permissions:\n      contents: read\n'),
+    ],
+    // Script injection: only known-safe expressions inside run: (T8).
+    ...(
+      [
+        ['github.head_ref', '${{ github.head_ref }}'],
+        ['github.ref_name', '${{ github.ref_name }}'],
+        ['a pull request title', '${{ github.event.pull_request.title }}'],
+        ['a commit message', '${{ github.event.head_commit.message }}'],
+        ['an issue body', '${{ github.event.issue.body }}'],
+        ['a label name', '${{ github.event.label.name }}'],
+        ['an author email', '${{ github.event.pusher.email }}'],
+        ['github.event.inputs', '${{ github.event.inputs.name }}'],
+        ['inputs', '${{ inputs.name }}'],
+        ['a step output', '${{ steps.prebuilt.outputs.built }}'],
+        ['a needs output', '${{ needs.build.outputs.value }}'],
+        ['env', '${{ env.NAME }}'],
+        ['vars', '${{ vars.NAME }}'],
+        ['the whole github context', '${{ toJSON(github) }}'],
+        ['bracket access', "${{ github['head_ref'] }}"],
+        ['mixed case', '${{ GitHub.Head_Ref }}'],
+        ['spaces around the dot', '${{ github . head_ref }}'],
+        ['inside format()', "${{ format('x {0}', github.head_ref) }}"],
+        [
+          'inside a safe-looking condition',
+          "${{ github.event_name == 'push' && github.head_ref }}",
+        ],
+        ['a safe context next to an unsafe one', '${{ github.sha }} ${{ github.head_ref }}'],
+        [
+          'a changed constant expression',
+          "${{ github.ref == 'refs/heads/main' && '--require-out' || '' }}",
+        ],
+        ['an unclosed expression', '${{ github.sha'],
+      ] as const
+    ).flatMap(([label, expression]): Array<[string, string, string, string]> => [
+      [
+        'run-expression',
+        `${label} in a run: of the build job`,
+        DEPLOY_WORKFLOW,
+        seed(build, '        run: npm ci\n', `        run: echo ${expression}\n`),
+      ],
+      [
+        'run-expression',
+        `${label} in a run: of checks.yml`,
+        'checks.yml',
+        seed(checks, '        run: npm ci\n', `        run: echo ${expression}\n`),
+      ],
+    ]),
+    [
+      'run-expression',
+      'an unsafe expression in a later line of a multi-line run: in deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '            exit 1\n          fi\n',
+        '            exit 1\n          fi\n          echo ${{ github.event.head_commit.message }}\n',
+      ),
+    ],
+    // No GitHub environments on Free (D-150).
+    [
+      'environment',
+      'environment: on deploy-staging',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '    timeout-minutes: 15\n',
+        '    timeout-minutes: 15\n    environment: staging\n',
+      ),
+    ],
+    [
+      'environment',
+      'environment: on the build job',
+      DEPLOY_WORKFLOW,
+      seed(build, '  build:\n', '  build:\n    environment: production\n'),
+    ],
+    [
+      'environment',
+      'an environment mapping on a job in checks.yml',
+      'checks.yml',
+      seed(
+        checks,
+        '  checks:\n',
+        '  checks:\n    environment:\n      name: x\n      url: https://x.test\n',
+      ),
+    ],
+    // The deploy job's re-check cannot be disturbed through env (T8).
+    ...(
+      [
+        ['GITHUB_REF', 'GITHUB_REF'],
+        ['GITHUB_EVENT_NAME', 'GITHUB_EVENT_NAME'],
+        ['another GITHUB_ name', 'GITHUB_SHA'],
+        ['a RUNNER_ name', 'RUNNER_TEMP'],
+        ['lower case', 'github_ref'],
+      ] as const
+    ).flatMap(([label, name]): Array<[string, string, string, string]> => [
+      [
+        'recheck-env',
+        `${label} in the env of the deploy step`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          '          VERCEL_ORG_ID:',
+          `          ${name}: refs/heads/develop\n          VERCEL_ORG_ID:`,
+        ),
+      ],
+      [
+        'recheck-env',
+        `${label} in the job-level env of deploy-staging`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          '    timeout-minutes: 15\n',
+          `    timeout-minutes: 15\n    env:\n      ${name}: refs/heads/develop\n`,
+        ),
+      ],
+      [
+        'recheck-env',
+        `${label} in the workflow-level env`,
+        DEPLOY_WORKFLOW,
+        seed(
+          build,
+          "  NEXT_TELEMETRY_DISABLED: '1'\n",
+          `  NEXT_TELEMETRY_DISABLED: '1'\n  ${name}: refs/heads/develop\n`,
+        ),
+      ],
+    ]),
+    [
+      'recheck-env',
+      'GITHUB_REF in the env of the re-check step itself',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Confirm this is a push to develop\n',
+        '      - name: Confirm this is a push to develop\n        env:\n          GITHUB_REF: refs/heads/develop\n',
+      ),
+    ],
+    [
+      'recheck-env',
+      'any env (BASH_ENV) on the re-check step',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Confirm this is a push to develop\n',
+        '      - name: Confirm this is a push to develop\n        env:\n          BASH_ENV: /tmp/x\n',
+      ),
+    ],
+    [
+      'recheck-env',
+      'a RUNNER_ name in the env of the deploy step (RUNNER_DEBUG)',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '          VERCEL_ORG_ID:',
+        '          RUNNER_DEBUG: "1"\n          VERCEL_ORG_ID:',
+      ),
+    ],
+    [
+      'deploy-shape',
+      'the re-check step moved after another step',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '      - name: Confirm this is a push to develop\n',
+        '      - name: Something first\n        run: echo hi\n\n      - name: Confirm this is a push to develop\n',
+      ),
+    ],
+    // The token only as the VERCEL_TOKEN environment variable (T8).
+    [
+      'token-form',
+      'the token as a --token argument',
+      DEPLOY_WORKFLOW,
+      seed(
+        build,
+        '--environment=preview --yes',
+        '--environment=preview --yes --token "$VERCEL_TOKEN"',
+      ),
+    ],
+    [
+      'token-form',
+      'the token under another env name',
+      DEPLOY_WORKFLOW,
+      seed(build, '          VERCEL_TOKEN: ${{', '          MY_TOKEN: ${{'),
     ],
     ['parse', 'YAML that does not parse', 'checks.yml', 'jobs: [unclosed'],
     ['parse', 'a file with no jobs', 'checks.yml', 'name: nothing\n'],
