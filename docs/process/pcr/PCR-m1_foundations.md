@@ -910,7 +910,7 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   0 errors, 0 warnings; e2e and axe 191 passed, 1 conditional skip; weight report 2 passed; Lighthouse
   assertions pass. Working tree clean; no test process left running. All seven tasks (and T5a) are merged.
 
-**Backlog (not blocking):** tighten the axe allowlists (T7 follow-up, or with M2 styles); clean up temp folders left by T5/T6 unit tests; add the two optional dependency rules when the design system grows; tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
+**Backlog (not blocking):** T7's `src/` proposals (Home canonical vs sitemap trailing slash; two robots metas on the 404; the SAMPLE DATA banner outside a landmark; §6 counts a refused script as 0 B); tighten the axe allowlists (T7 follow-up, or with M2 styles); clean up temp folders left by T5/T6 unit tests; add the two optional dependency rules when the design system grows; tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
@@ -951,4 +951,29 @@ step; an optional `guard:workflows` npm script (T7).
 - **Phase D additions:** `/404` status on Vercel; the content-only "added entries" test on GitHub's Linux runner
   (the most likely to need a tweak).
 - **Nit:** commit `2035cac` cites D-143; the rules belong to D-094 and D-146 (message only).
+
+### Whole-PCR · QA review (2026-12-14)
+- **Commit:** `4c9b1cb` vs `develop` `807350f` (74 commits, 8 `--no-ff` merges, all with the attribution line).
+- **Verdict:** ready to push for CI; no blockers, no contradictions with Confirmed decisions or approved specs.
+- **Checked:** clean `npm ci` and the full suite (exit 0, about 3 min); a clean-room run with GitHub's CI
+  variables set (exit 0); release-mode probes (placeholder origin refused, fixture IDs blocked, pre-content on
+  `main` builds nothing); `.github/`, `vercel.json` and `scripts/ci/` line by line (SHA pins, minimal
+  permissions, no `id-token`, the token only in `deploy-staging`, no script injection today); privacy grep
+  clean; no stray files.
+- **Findings:**
+  1. (Major, owner) M1 plan §4.2 step 4, running `content-build` on the PCR branch by manual dispatch, likely
+     can't be done: GitHub only offers "Run workflow" for a workflow file on the default branch (`main`).
+  2. (Minor) Next.js sends anonymous telemetry from `next build` by default, including in CI.
+  3. (Minor) The credential guard has no rule against script injection (`${{ github.head_ref }}` or inputs in
+     `run:`); none exists today.
+  4. (Minor) Backlog: `environment:` and the re-check step's `env` on `deploy-staging` are unconstrained.
+  5. (Minor) T7's `src/` proposals aren't in the Backlog yet.
+  6. (Minor) The deploy passes the token as `--token` on the command line; the `VERCEL_TOKEN` variable alone
+     avoids that.
+  7. (Nit) Two tests use a personal-looking domain as a sample origin; use a neutral invented host.
+  8. (Nits) Deploys may land out of order (rare); Actions minutes; `.generated/` not named in `.prettierignore`.
+- **Doc updates to propose after M1** (primary session, owner approval): Node running TypeScript directly; the
+  data-file interface and `MYSPACE_*` refusal; phone-check and verify rules; T2's authoring choices; CI details
+  (runner pin, no cache, headers without CSP, why `build-output.mjs`); the test server and measurements;
+  `setup.md` notes on "Run workflow" and allowed actions.
 
