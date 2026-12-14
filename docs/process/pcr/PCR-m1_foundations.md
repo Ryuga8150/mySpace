@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-14: Whole-PCR review recorded; plan §4.2 step 4 waived and T8 (CI hardening) started on the owner's decisions.
 > - 2026-12-13: T7 merged (`675b1ad`) on the owner's approval ("Yes, merge T7"); suite passes; worktree removed, branch kept. All tasks merged.
 > - 2026-12-13: T5 and T6 merged (`f4267f2`, `18cc60c`) on the owner's approval ("Yes, merge both"); suite passes with the real app; worktrees removed, branches kept.
 > - 2026-12-13: T3 merged (`befd285`). Owner's go-ahead to run T5 and T6 in parallel; T5a (published data shape and Node-runnable contract) added first as the shared piece (D-119); T5a brief added.
@@ -40,6 +41,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | **merged** (`675b1ad`) |
+| `feature/ci_hardening` (T8) | PCR-m1_foundations | T7 | the `next build` environment in `src/pipeline/build.ts`; `scripts/ci/check-workflow-credentials.mjs`; `.github/workflows/content-build.yml` (deploy step only); `.prettierignore`; the sample origin in `src/pipeline/run.test.ts` and `source.test.ts`; their tests | T8 brief | in progress |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -414,6 +416,51 @@ Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, package.json, package-lock.
                 src/pipeline/ (T5, in parallel), src/design-system/, .github/, scripts/, tests/e2e/ (T7), decisions,
                 resolving contradictions (report them), merging, deleting branches, pushing.
 Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-site_skeleton
+```
+
+### T8 · `feature/ci_hardening`
+```
+Task:           feature/ci_hardening · Parent: PCR-m1_foundations · Role: Development
+Goal:           Close the whole-PCR review's CI and privacy findings before the first push.
+Implements:     D-150 (compensating controls), D-010, NFR-PRIV (no external requests from the build beyond what's
+                needed), the owner's decision of 2026-12-14.
+Read:           the PCR record (T4 brief, hand-off and reviews; "Whole-PCR · QA review"; Backlog),
+                docs/process/workflow.md §16, docs/tech/evaluation.md §7–§8, scripts/ci/**, .github/workflows/**,
+                src/pipeline/build.ts, tests/unit/ci/**.
+Owns:           src/pipeline/build.ts (the `next build` environment only) and its test; scripts/ci/
+                check-workflow-credentials.mjs (+ .d.mts) and tests/unit/ci/check-workflow-credentials.test.ts;
+                .github/workflows/content-build.yml (the deploy step's command and env only; plus workflow-level
+                env if needed for item 1); .github/workflows/checks.yml (workflow-level env for item 1 only);
+                tests/unit/ci/workflows.test.ts (expectations for those changes); .prettierignore; the sample
+                origin in src/pipeline/run.test.ts and source.test.ts.
+Acceptance:     1. Next.js telemetry is off for every build: the pipeline sets NEXT_TELEMETRY_DISABLED=1 in the
+                   environment it gives `next build` (covers local, CI and the e2e temp-copy build), and both
+                   workflows set it at workflow level too. A unit test asserts the pipeline's env.
+                2. The credential guard also fails on: (a) any `${{ ... }}` expression inside a `run:` that reads
+                   attacker-influenced context — github.head_ref, github.event.* (titles, bodies, messages, refs,
+                   labels, names, emails), inputs.*, github.event.inputs.*, steps.*.outputs.*, needs.*.outputs.* —
+                   while still allowing the existing constant expression in content-build's build step (decide a
+                   precise, documented rule; prefer "only these known-safe contexts may appear in run:" over a
+                   blocklist if it stays simple); (b) `environment:` on any job (D-150: no GitHub environments on
+                   Free) unless explicitly listed; (c) a deploy-staging step `env` that sets GITHUB_*, RUNNER_*,
+                   or any variable the re-check step reads, or a re-check step that is not the job's first step.
+                   Seeded-violation tests for each; the real workflows pass.
+                3. The deploy step passes the token only through the VERCEL_TOKEN environment variable (no
+                   `--token` argument); check from the Vercel CLI's own docs or source in node_modules/vercel if
+                   present (not installed: read the pinned version's README via `npm view` is NOT allowed — no
+                   network; rely on the documented VERCEL_TOKEN env support and say so in the hand-off).
+                   The guard keeps the token referenced only by deploy-staging; workflows.test.ts updated.
+                4. The sample non-placeholder origin in run.test.ts and source.test.ts becomes a neutral invented
+                   host (e.g. https://site.test or https://example.org — not a real person's domain); tests pass.
+                5. `.generated/` listed in .prettierignore.
+                6. Clean `npm ci`, `npm run suite` exit 0, the guard passes; no dependency or lockfile changes.
+Checks:         npm run suite (clean npm ci first). git status clean after the commit.
+Deliverables:   Commits on feature/ci_hardening (imperative, citing IDs, ending with the Co-Authored-By line), and
+                a hand-off report (collaboration.md §5 format).
+Out of bounds:  docs/ (D-132), CLAUDE.md, _handoff/, dependencies, package-lock.json, any other part of src/**,
+                other workflow steps or jobs, vercel.json, scripts/ci/build-output.mjs, merging, pushing,
+                deleting branches, downloading anything, network access.
+Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_hardening
 ```
 
 ### T7 · `feature/guardrails_and_checks`
@@ -914,6 +961,12 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
 step; an optional `guard:workflows` npm script (T7).
 
 **Owner decisions recorded here:**
+- 2026-12-14 (whole-PCR review): **M1 plan §4.2 step 4 waived.** GitHub only offers a manual run for a workflow
+  on the default branch, so `content-build` first runs on the push to `develop` in Phase D. The owner chose
+  "First run at Phase D". The PCR push still runs `checks.yml`.
+- 2026-12-14 (whole-PCR review): **CI hardening before the first push** as a small task, T8 (owner: "Fix before
+  push"): telemetry off, guard rules for script injection and the deploy job's `environment:` and `env`, the
+  token only as an environment variable, a neutral sample origin in tests.
 - 2026-12-13 (T7): Playwright's Chromium downloaded locally on the owner's approval ("ok download"): Chrome for Testing 160.0.8195.19, its headless shell and FFmpeg from cdn.playwright.dev into `~/Library/Caches/ms-playwright` (about 250 MB downloaded, 590 MB unpacked).
 - 2026-12-13: keep TypeScript 6.0.3 and ESLint 9.39.5 until eslint-config-next supports newer majors.
 - 2026-12-13: development and QA agents run on Sonnet at high effort.
