@@ -1,6 +1,6 @@
 # Decision log
 
-> **Status:** Live · **Last updated:** 2026-12-13
+> **Status:** Live · **Last updated:** 2026-12-14
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
@@ -15,6 +15,7 @@
 > - 2026-12-12: Step 9 approved. Added D-122–D-133. D-018, D-106 and D-118 marked partly superseded; D-116 marked clarified.
 > - 2026-12-12: Step 10 approved. Added D-134–D-149. D-061 and D-100 marked Superseded; D-056, D-059, D-064 and D-099 marked partly superseded; D-068 marked resolved; D-039 marked deferred.
 > - 2026-12-13: M1 planning approved. Added D-150–D-152 (owner-confirmed). D-141, D-145 and D-056 marked Superseded by D-152; D-055 and D-099 marked partly superseded by D-152; D-144 marked partly superseded by D-150; D-105 and D-113 marked clarified by D-151. D-059, D-069 and D-097 marked partly superseded by D-152 (media stage removed), with owner approval.
+> - 2026-12-14: Added D-153 (owner-confirmed): the repository is public until private content is ready. D-150 marked partly superseded by D-153.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -938,7 +939,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/collaboration.md
 Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. The owner confirmed all three entries explicitly.
 
 ### D-150 · Credentials on GitHub Free
-- **Status:** Confirmed · **Date:** 2026-12-13 · **Step:** M1
+- **Status:** Confirmed, partly superseded by D-153 (the private-repository control) · **Date:** 2026-12-13 · **Step:** M1
 - **Decision:** **Partly supersedes D-144** (its GitHub environments and Drive federation parts). <br>• A private repository on GitHub Free has no environments or environment secrets, so **none are used**. <br>• **One credential before v1:** `VERCEL_TOKEN_STAGING`, a **repository-level secret**. Only the `deploy-staging` job of the content-build workflow references it. That job runs only after a successful build from a push to `develop`, and checks the ref and event first. <br>• **Residual risk, accepted for M1:** a repository-level secret isn't technically limited to a branch, workflow or job. A workflow added or changed on any pushed branch could read it if written to. <br>• **Compensating controls (detective, not a hard boundary):** a full-suite guard fails if any other job references the token; QA reviews every change under `.github/`; the repository stays private with write access limited to trusted contributors; staging stays behind Vercel Deployment Protection. <br>• **No Google credentials and no OIDC:** no Google Cloud project, service account, Drive API, Workload Identity Federation, Google variables or secrets; no job requests `id-token: write` for media. <br>• D-144's other rules stay: checks run on every branch without secrets; deployments come only from `develop`, and from `main` after v1; Vercel's Git deployments stay off. <br>• **No production token or production deployment before v1.** How production is protected then is an owner decision.
 - **Why:** The owner chose to stay on GitHub Free and accepted the residual risk of a repository-level secret, with the compensating controls. The owner's review required the risk to be stated plainly, not described as a technical restriction. D-152 then removed every Google credential.
 - **Alternatives considered:** GitHub Pro with environment secrets and deployment branch rules.
@@ -959,3 +960,9 @@ Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. T
 - **Accepted trade-offs:** host availability and URL stability become dependencies; image size and compression affect LCP; third-party hosts see visitor requests; mySpace can't strip metadata from files it never processes; ordinary sharing links aren't direct image URLs.
 - **Details:** [product/content-model.md](product/content-model.md) §8 · [tech/evaluation.md](tech/evaluation.md) §9
 
+### D-153 · Public repository until private content is ready
+- **Status:** Confirmed · **Date:** 2026-12-14 · **Step:** M1
+- **Decision:** **Partly supersedes D-150** (its "the repository stays private" control). <br>• The repository is **public** for now. The owner made it public on 2026-12-14 so CI runs can be read without signing in. <br>• **While it is public, nothing personal or confidential is committed:** no phone number, private contact details, confidential ION details or unpublished personal material. A repository's history stays public even after it goes private, so this rule applies to every commit made while public. <br>• It goes **private before any such content is added**, and at the latest before M4 (real content). The owner switches it; the primary session reminds the owner before the first real-content branch. <br>• The staging token's compensating controls become: the full-suite credential guard; QA review of every `.github/` change; write access limited to the owner; Vercel Deployment Protection on staging; and GitHub withholding secrets from workflows started by forks. The residual risk D-150 accepted is otherwise unchanged.
+- **Why:** The owner wanted CI results readable without signing in, and the repository holds no private information yet. Making it private again later is a settings change; committing private data while public isn't reversible.
+- **Alternatives considered:** Keep it private (D-150 as written) and read CI runs signed in.
+- **Details:** [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md) (owner decisions, 2026-12-14)
