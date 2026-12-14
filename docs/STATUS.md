@@ -17,12 +17,13 @@
 > - 2026-12-13: M1 started (owner's go-ahead). M1 plan approved; D-150–D-152 confirmed (GitHub Free credentials, content sources before real content, external media). Phase A (docs) in progress on `docs/m1_setup`. Technology line updated, Q-4 narrowed to the video provider, next actions rewritten.
 > - 2026-12-14: M1 Phase C done: `PCR-m1_foundations` (T1–T8, T5a) merged into `develop` (`172457f`); `checks.yml` green on GitHub. D-153 added (public repository until private content is ready). Email-to-publish settled (résumé Gmail). Next: Phase D (staging).
 > - 2026-12-14: STATUS refresh merged (`01a1893`). D-154 (owner-confirmed): staging and the Vercel setup deferred to M5; M1 is verified locally. Next actions rewritten.
+> - 2026-12-14: `develop` pushed (`82033a5`), both workflows green with the deploy skipped. Local part of the M1 verification list passed ([process/m1-verification.md](process/m1-verification.md)). Next: Phase E.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** M1, Phase D next, checked locally: staging and the Vercel setup are deferred to M5 (D-154). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
-  each independently reviewed) was merged into `develop` (`172457f`, local) on 2026-12-14. The full suite passes
+- **Phase:** M1, Phase D (local) done; Phase E next. Checked locally: staging and the Vercel setup are deferred to M5 (D-154). Phase C is done: `PCR-m1_foundations` (T1–T8 and T5a,
+  each independently reviewed) was merged into `develop` (`172457f`) on 2026-12-14. The full suite passes
   locally on `develop` and passed on GitHub for the PCR branch (6.5 min). The PCR record is
   [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md).
 - **What exists:** the content contract and templates, the publish pipeline (check → resolve → build → verify),
@@ -30,7 +31,7 @@ Updated by the primary session at the end of its working sessions (D-130). Keep 
   credential guard, and the guardrails (dependency check, browser, accessibility, page-weight and Lighthouse checks).
 - **Version control:** GitHub Free, repository **public** for now (D-153: no personal or confidential information
   is committed while public; it goes private before such content, by M4 at the latest). On `origin`:
-  `docs/m1_setup` and `PCR-m1_foundations`. `develop` and `main` are not pushed yet. Every change goes through a
+  `docs/m1_setup`, `PCR-m1_foundations` and `develop` (`82033a5`). `main` isn't pushed yet. Every change goes through a
   branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
@@ -69,12 +70,12 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. **Owner review** of D-154 on `docs/defer_staging`, then approval to merge it into `develop`.
-2. **`fix/skip_deploy_when_unset`:** `deploy-staging` is skipped until the Vercel variables exist (D-154). QA
-   review, then owner approval to merge it into `develop`.
-3. **Phase D, local (D-154):** separate owner approval to push `develop` (CI runs `build`; the deploy is
-   skipped). Then the local part of the M1 verification list ([tech/evaluation.md](tech/evaluation.md) §14).
-   Fixes go on `fix/` branches, each merge approved.
+1. *Done:* D-154 and `fix/skip_deploy_when_unset` merged into `develop` (`82033a5`).
+2. *Done:* the STATUS refresh merged.
+3. **Phase D, local (D-154): done.** `develop` pushed (`82033a5`); `checks` and `content-build` passed on
+   GitHub, with the deploy skipped. The local part of the M1 verification list passed: see
+   [process/m1-verification.md](process/m1-verification.md). Owner review of that record on
+   `docs/m1_verification`, then approval to merge it.
 4. **Phase E:** owner approval for the `develop` → `main` baseline merge, then separately to push `main` (GitHub's
    default branch then moves to `main`).
 5. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
