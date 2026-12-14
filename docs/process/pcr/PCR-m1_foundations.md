@@ -7,6 +7,7 @@
 > - 2026-12-13: Opened from `develop` at `807350f` on the owner's go-ahead ("Start Phase C now, I'll do Phase B alongside"). Task map, hot spots and the T1 brief added.
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
+> - 2026-12-14: T8 merged (`47be88f`) on the owner's approval ("Yes, merge T8"); suite passes; worktree removed, branch kept. The PCR is ready to push once the owner's GitHub setup is done.
 > - 2026-12-14: Whole-PCR review recorded; plan §4.2 step 4 waived and T8 (CI hardening) started on the owner's decisions.
 > - 2026-12-13: T7 merged (`675b1ad`) on the owner's approval ("Yes, merge T7"); suite passes; worktree removed, branch kept. All tasks merged.
 > - 2026-12-13: T5 and T6 merged (`f4267f2`, `18cc60c`) on the owner's approval ("Yes, merge both"); suite passes with the real app; worktrees removed, branches kept.
@@ -41,7 +42,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | **merged** (`675b1ad`) |
-| `feature/ci_hardening` (T8) | PCR-m1_foundations | T7 | the `next build` environment in `src/pipeline/build.ts`; `scripts/ci/check-workflow-credentials.mjs`; `.github/workflows/content-build.yml` (deploy step only); `.prettierignore`; the sample origin in `src/pipeline/run.test.ts` and `source.test.ts`; their tests | T8 brief | re-reviewed, merge recommended (`136d079`) |
+| `feature/ci_hardening` (T8) | PCR-m1_foundations | T7 | the `next build` environment in `src/pipeline/build.ts`; `scripts/ci/check-workflow-credentials.mjs`; `.github/workflows/content-build.yml` (deploy step only); `.prettierignore`; the sample origin in `src/pipeline/run.test.ts` and `source.test.ts`; their tests | T8 brief | **merged** (`47be88f`) |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -956,6 +957,9 @@ Working folder: /Users/parasrawat/dev/projects/mySpace-worktrees/feature-ci_work
   37 test files, 747 unit tests; dependency check clean (162 modules); the credential guard passes; publish
   0 errors, 0 warnings; e2e and axe 191 passed, 1 conditional skip; weight report 2 passed; Lighthouse
   assertions pass. Working tree clean; no test process left running. All seven tasks (and T5a) are merged.
+- **After T8 (2026-12-14):** merge commit `47be88f`. Clean `npm ci` and `npm run suite`: exit 0 in 191 s; 38 test
+  files, 893 unit tests; dependency check clean (163 modules); the guard passes; publish 0 errors, 0 warnings; e2e
+  and axe 191 passed, 1 conditional skip; weight report and Lighthouse pass. Working tree clean.
 
 **Backlog (not blocking):** an env allowlist for the deploy job's steps (closes `BASH_FUNC_*`) and combined short flags such as `-yt` in the guard (before Phase D); guard coverage for `with:` inputs (e.g. `actions/github-script`), capitalised workflow keys, `container:` on the deploy job and YAML merge keys (none used today); T7's `src/` proposals (Home canonical vs sitemap trailing slash; two robots metas on the 404; the SAMPLE DATA banner outside a landmark; §6 counts a refused script as 0 B); tighten the axe allowlists (T7 follow-up, or with M2 styles); clean up temp folders left by T5/T6 unit tests; add the two optional dependency rules when the design system grows; tighten verify's asset-URL skip (no query or fragment after a static name) and strip the remaining rare invisible characters (T5 follow-up); tighten the content-side link schema to safe schemes (contract follow-up); FR-GLB-11 focus moves and page announcements (Navigation, M2/M3); `robots.txt` with a Sitemap line (launch); T2's minor re-review items 2–6 (a small contract follow-up); lock down `environment:` on `deploy-staging` and `env` overrides on its re-check
 step; an optional `guard:workflows` npm script (T7).
