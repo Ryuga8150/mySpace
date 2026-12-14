@@ -8,7 +8,7 @@
 > - 2026-12-13: T2 and T4 briefs added; they run in parallel (owner's go-ahead). Photo-schema handover T2 → T3 and the T4/T5 interface recorded.
 > - 2026-12-13: T1 hand-offs, QA review (changes needed), fixes and QA re-review (recommend merge) recorded.
 > - 2026-12-14: Owner confirmed the GitHub setup (private, branch auto-delete off, Actions on with read-only permissions) and approved the first push ("yes push it"). `PCR-m1_foundations` pushed to `origin` at `126de24`.
-> - 2026-12-14: `checks.yml` passed on GitHub for `126de24` (run 49217364342, push event): job 6 min 32 s, of which the full suite 5 min 48 s on `ubuntu-24.04`. Owner made the repository public so the run could be read without signing in; recorded under owner decisions as a conflict with D-150 awaiting the owner's ruling.
+> - 2026-12-14: `checks.yml` passed on GitHub for `126de24` (run 49217364342, push event): job 6 min 32 s, of which the full suite 5 min 48 s on `ubuntu-24.04`. Owner made the repository public so the run could be read without signing in; recorded under owner decisions; the owner confirmed D-153.
 > - 2026-12-14: T8 merged (`47be88f`) on the owner's approval ("Yes, merge T8"); suite passes; worktree removed, branch kept. The PCR is ready to push once the owner's GitHub setup is done.
 > - 2026-12-14: Whole-PCR review recorded; plan §4.2 step 4 waived and T8 (CI hardening) started on the owner's decisions.
 > - 2026-12-13: T7 merged (`675b1ad`) on the owner's approval ("Yes, merge T7"); suite passes; worktree removed, branch kept. All tasks merged.
@@ -970,9 +970,8 @@ step; an optional `guard:workflows` npm script (T7).
 - 2026-12-14: **Repository made public by the owner** ("now repo is public … we will make it private when we have
   private info"). This conflicts with D-150, which lists "the repository remains private" as a compensating control for
   the repository-level staging token. **Open, for the owner:** confirm a new decision that supersedes that part of
-  D-150 (proposed D-153, below), or make the repository private again. Until then it stays a recorded conflict, and no
-  private information is committed.
-  Proposed D-153 (not confirmed): the repository is public until real private content is ready. While public, no
+  D-150 (proposed D-153, below), or make the repository private again. **Resolved 2026-12-14:** the owner chose "Confirm D-153"; D-153 is in `docs/decisions.md` and D-150 is marked partly superseded.
+  D-153 as confirmed: the repository is public until real private content is ready. While public, no
   personal or confidential information is committed (history stays public even after it goes private); it goes
   private before any such content is added, at the latest before M4. The staging token's compensating controls
   become the guard, `.github/` review, write access limited to the owner, Vercel Deployment Protection, and the fact
