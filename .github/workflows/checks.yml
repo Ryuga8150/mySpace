@@ -1,0 +1,45 @@
+# The full suite on every branch (D-120, D-144, D-150). No secrets, no deploys.
+name: checks
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+# Read-only token, nothing else. No id-token: this workflow never asks for an identity (D-150).
+permissions:
+  contents: read
+
+# Next.js sends anonymous telemetry from `next build` unless told not to (the e2e checks build the site).
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The browser checks (end-to-end, accessibility, performance) need Chromium. `npx` runs the
+      # Playwright installed by `npm ci`, so the browser matches the version in the lockfile.
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the full suite
+        run: npm run suite

@@ -1,0 +1,279 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+/**
+ * Seeded-violation tests for the dependency check (T7, D-094, modules.md §10).
+ *
+ * One throwaway project is written to a temporary folder. It holds, for every rule, files that break it and
+ * files that stay within it. The real `.dependency-cruiser.cjs` is run over it, and the test asserts that
+ * every rule catches exactly its seeded violations (and nothing else), so a rule that stops working, or one
+ * that starts flagging legitimate imports, fails here.
+ */
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const depcruise = path.join(repoRoot, 'node_modules/dependency-cruiser/bin/dependency-cruiser.mjs');
+const config = path.join(repoRoot, '.dependency-cruiser.cjs');
+
+/** A file in the throwaway project: its path and its text. */
+const files: Record<string, string> = {
+  'tsconfig.json': JSON.stringify({
+    compilerOptions: {
+      module: 'esnext',
+      moduleResolution: 'bundler',
+      allowImportingTsExtensions: true,
+      jsx: 'react-jsx',
+      noEmit: true,
+      paths: { '@/*': ['./src/*'] },
+    },
+    include: ['src'],
+  }),
+
+  // --- Things every part may use, and that are fine --------------------------------------------------
+  'fixtures/media/urls.ts': 'export const URL = "https://example.com/a.jpg";\n',
+  'tests/helpers/support.ts': 'export const helper = 1;\n',
+
+  // --- Contract -------------------------------------------------------------------------------------
+  'src/contract/shared/base.ts': 'export const base = 1;\n',
+  'src/contract/media/photo.ts':
+    "import { base } from '../shared/base.ts';\nexport const photo = base;\n",
+  'src/contract/published/index.ts': "export { base } from '../shared/base.ts';\n",
+  'src/contract/published/addresses.ts': 'export const ADDRESSES = ["/"];\n',
+  'src/contract/index.ts': "export * from './shared/base.ts';\n",
+  'src/contract/ok.test.ts':
+    "import { base } from './shared/base.ts';\nimport { URL } from '../../fixtures/media/urls.ts';\nexport const ok = [base, URL];\n",
+  'src/contract/test-support/make.ts':
+    "import { URL } from '../../../fixtures/media/urls.ts';\nexport const make = URL;\n",
+  // VIOLATIONS
+  'src/contract/bad-imports-pipeline.ts':
+    "import { x } from '../pipeline/x.ts';\nexport const y = x;\n",
+  'src/contract/bad-imports-app.ts':
+    "import { x } from '@/app/shared/x.ts';\nexport const y = x;\n",
+  'src/contract/bad-imports-design-system.ts':
+    "import { Tile } from '../design-system/tile/Tile.tsx';\nexport const y = Tile;\n",
+
+  // --- Pipeline -------------------------------------------------------------------------------------
+  'src/pipeline/x.ts':
+    "import { base } from '../contract/shared/base.ts';\nexport const x = base;\n",
+  'src/pipeline/ok-uses-contract-and-fs.ts':
+    "import { readFileSync } from 'node:fs';\nimport { photo } from '@/contract/media/photo.ts';\nexport const r = [readFileSync, photo];\n",
+  'src/pipeline/ok.test.ts':
+    "import { URL } from '../../fixtures/media/urls.ts';\nexport const t = URL;\n",
+  'src/pipeline/test-support.ts':
+    "import { URL } from '../../fixtures/media/urls.ts';\nexport const support = URL;\n",
+  // VIOLATIONS
+  'src/pipeline/bad-imports-app.ts':
+    "import { x } from '../app/shared/x.ts';\nexport const y = x;\n",
+  'src/pipeline/bad-imports-design-system.ts':
+    "import { Tile } from '@/design-system/tile/Tile.tsx';\nexport const y = Tile;\n",
+  'src/pipeline/bad-imports-test-file.ts':
+    "import { t } from './ok.test.ts';\nexport const y = t;\n",
+  'src/pipeline/bad-imports-test-support.ts':
+    "import { support } from './test-support.ts';\nexport const y = support;\n",
+
+  // --- Design system --------------------------------------------------------------------------------
+  'src/design-system/tokens/colors.ts': 'export const ink = "#000";\n',
+  'src/design-system/tile/Tile.tsx':
+    "import { ink } from '../tokens/colors.ts';\nexport const Tile = ink;\n",
+  'src/design-system/tile/Tile.test.tsx':
+    "import { readFileSync } from 'node:fs';\nimport { Tile } from './Tile.tsx';\nexport const t = [readFileSync, Tile];\n",
+  // VIOLATIONS
+  'src/design-system/bad-imports-contract-by-alias.ts':
+    "import { base } from '@/contract/shared/base.ts';\nexport const y = base;\n",
+  'src/design-system/bad-imports-pipeline-relative.ts':
+    "import { x } from '../pipeline/x.ts';\nexport const y = x;\n",
+  'src/design-system/bad-imports-app.ts':
+    "import { x } from '../app/shared/x.ts';\nexport const y = x;\n",
+  'src/design-system/bad-imports-node.ts':
+    "import { readFileSync } from 'node:fs';\nexport const y = readFileSync;\n",
+  'src/design-system/bad-imports-fixtures.ts':
+    "import { URL } from '../../fixtures/media/urls.ts';\nexport const y = URL;\n",
+  'src/design-system/tile/Bad.test.tsx':
+    "import { base } from '../../contract/shared/base.ts';\nexport const y = base;\n",
+
+  // --- App ------------------------------------------------------------------------------------------
+  'src/app/shared/x.ts': 'export const x = 1;\n',
+  'src/app/ok-uses-the-public-face.ts':
+    "import { base } from '@/contract/published/index.ts';\nimport { ADDRESSES } from '../contract/published/addresses.ts';\nimport { Tile } from '@/design-system/tile/Tile.tsx';\nexport const y = [base, ADDRESSES, Tile];\n",
+  // VIOLATIONS
+  'src/app/bad-imports-pipeline.ts': "import { x } from '@/pipeline/x.ts';\nexport const y = x;\n",
+  'src/app/bad-imports-contract-internals.ts':
+    "import { photo } from '../contract/media/photo.ts';\nexport const y = photo;\n",
+  'src/app/bad-imports-contract-index.ts':
+    "import { base } from '@/contract/index.ts';\nexport const y = base;\n",
+  'src/app/bad-imports-contract-published-internals.ts':
+    "import { base } from '../contract/shared/base.ts';\nexport const y = base;\n",
+  'src/app/bad-imports-fixtures.ts':
+    "import { URL } from '../../fixtures/media/urls.ts';\nexport const y = URL;\n",
+  'src/app/bad-imports-tests-folder.ts':
+    "import { helper } from '../../tests/helpers/support.ts';\nexport const y = helper;\n",
+  'src/app/bad-unresolved.ts':
+    "import { nothing } from './does-not-exist.ts';\nexport const y = nothing;\n",
+
+  // --- Sections -------------------------------------------------------------------------------------
+  'src/app/_shared/helper.ts': 'export const helper = 1;\n',
+  'src/app/_sections/AlphaView.tsx':
+    "import { helper } from '../_shared/helper.ts';\nexport const Alpha = helper;\n",
+  'src/app/_sections/gamma/index.ts':
+    "import { local } from './local.ts';\nimport { helper } from '../../_shared/helper.ts';\nexport const Gamma = [local, helper];\n",
+  'src/app/_sections/gamma/local.ts': 'export const local = 1;\n',
+  // VIOLATIONS
+  'src/app/_sections/BetaView.tsx':
+    "import { Alpha } from './AlphaView.tsx';\nexport const Beta = Alpha;\n",
+  'src/app/_sections/delta/index.ts':
+    "import { Gamma } from '../gamma/index.ts';\nexport const Delta = Gamma;\n",
+
+  // --- Client components ----------------------------------------------------------------------------
+  'src/app/_data/load.ts':
+    "import { readFileSync } from 'node:fs';\nexport const load = readFileSync;\n",
+  'src/app/_data/index.ts': "export { load } from './load.ts';\n",
+  'src/app/_data/prefetch.ts': 'export const ROUTES = ["/a"];\n',
+  'src/app/_data/server-helper.ts':
+    "import { join } from 'node:path';\nexport const serverHelper = join;\n",
+  'src/app/_data/OkClient.tsx':
+    "'use client';\nimport { ROUTES } from './prefetch.ts';\nexport const Ok = ROUTES;\n",
+  // A server component may import all of it.
+  'src/app/_data/OkServer.tsx':
+    "import { load } from './index.ts';\nimport { serverHelper } from './server-helper.ts';\nexport const S = [load, serverHelper];\n",
+  // VIOLATIONS
+  'src/app/_data/BadClientFs.tsx':
+    "'use client';\nimport { readFileSync } from 'node:fs';\nexport const Bad = readFileSync;\n",
+  'src/app/_data/BadClientFsPromises.tsx':
+    '// A comment may come before the directive.\n"use client";\nimport { readFile } from \'fs/promises\';\nexport const Bad = readFile;\n',
+  'src/app/_data/BadClientLoader.tsx':
+    "'use client';\nimport { load } from './load.ts';\nexport const Bad = load;\n",
+  'src/app/_data/BadClientLoaderViaIndex.tsx':
+    "'use client';\nimport { load } from './index.ts';\nexport const Bad = load;\n",
+  'src/app/_data/BadClientLoaderTransitive.tsx':
+    "'use client';\nimport { wrapped } from './wrapper.ts';\nexport const Bad = wrapped;\n",
+  'src/app/_data/wrapper.ts': "import { load } from './load.ts';\nexport const wrapped = load;\n",
+  'src/app/_data/BadClientNodeTransitive.tsx':
+    "'use client';\nimport { serverHelper } from './server-helper.ts';\nexport const Bad = serverHelper;\n",
+};
+
+/** [rule, file that breaks it]: the complete list of violations the project above must produce. */
+const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
+  ['contract-imports-no-app-pipeline-or-design-system', 'src/contract/bad-imports-pipeline.ts'],
+  ['contract-imports-no-app-pipeline-or-design-system', 'src/contract/bad-imports-app.ts'],
+  [
+    'contract-imports-no-app-pipeline-or-design-system',
+    'src/contract/bad-imports-design-system.ts',
+  ],
+  ['pipeline-imports-no-app-or-design-system', 'src/pipeline/bad-imports-app.ts'],
+  ['pipeline-imports-no-app-or-design-system', 'src/pipeline/bad-imports-design-system.ts'],
+  ['production-code-imports-no-tests-or-fixtures', 'src/pipeline/bad-imports-test-file.ts'],
+  ['production-code-imports-no-tests-or-fixtures', 'src/pipeline/bad-imports-test-support.ts'],
+  ['design-system-imports-only-itself', 'src/design-system/bad-imports-contract-by-alias.ts'],
+  ['design-system-imports-only-itself', 'src/design-system/bad-imports-pipeline-relative.ts'],
+  ['design-system-imports-only-itself', 'src/design-system/bad-imports-app.ts'],
+  ['design-system-imports-only-itself', 'src/design-system/bad-imports-node.ts'],
+  ['design-system-imports-only-itself', 'src/design-system/bad-imports-fixtures.ts'],
+  ['production-code-imports-no-tests-or-fixtures', 'src/design-system/bad-imports-fixtures.ts'],
+  ['design-system-tests-import-only-the-design-system', 'src/design-system/tile/Bad.test.tsx'],
+  ['app-imports-no-pipeline', 'src/app/bad-imports-pipeline.ts'],
+  ['app-imports-contract-through-its-public-face', 'src/app/bad-imports-contract-internals.ts'],
+  ['app-imports-contract-through-its-public-face', 'src/app/bad-imports-contract-index.ts'],
+  [
+    'app-imports-contract-through-its-public-face',
+    'src/app/bad-imports-contract-published-internals.ts',
+  ],
+  ['production-code-imports-no-tests-or-fixtures', 'src/app/bad-imports-fixtures.ts'],
+  ['production-code-imports-no-tests-or-fixtures', 'src/app/bad-imports-tests-folder.ts'],
+  ['no-unresolved-imports', 'src/app/bad-unresolved.ts'],
+  ['sections-do-not-import-each-other', 'src/app/_sections/BetaView.tsx'],
+  ['sections-do-not-import-each-other', 'src/app/_sections/delta/index.ts'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientFs.tsx'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientFsPromises.tsx'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientNodeTransitive.tsx'],
+  // The loader reads files, so a client component that reaches it also reaches Node's fs.
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoader.tsx'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoaderViaIndex.tsx'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoaderTransitive.tsx'],
+  ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoader.tsx'],
+  ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoaderViaIndex.tsx'],
+  ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoaderTransitive.tsx'],
+];
+
+interface Violation {
+  readonly rule: { readonly name: string };
+  readonly from: string;
+  readonly to: string;
+}
+
+let project: string;
+let violations: Violation[];
+let failingRun: { status: number | null; output: string };
+
+beforeAll(() => {
+  project = mkdtempSync(path.join(tmpdir(), 'myspace-depcruise-'));
+  for (const [name, text] of Object.entries(files)) {
+    const target = path.join(project, name);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  symlinkSync(path.join(repoRoot, 'node_modules'), path.join(project, 'node_modules'));
+  const run = spawnSync(
+    process.execPath,
+    [depcruise, '--config', config, '--output-type', 'json', 'src'],
+    { cwd: project, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
+  );
+  const plain = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+    cwd: project,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  failingRun = { status: plain.status, output: plain.stdout };
+  if (!run.stdout) throw new Error(`dependency-cruiser printed no report: ${run.stderr}`);
+  const report = JSON.parse(run.stdout) as { summary: { violations: Violation[] } };
+  violations = report.summary.violations;
+}, 60_000);
+
+afterAll(() => {
+  if (project) rmSync(project, { recursive: true, force: true });
+});
+
+const key = (rule: string, from: string) => `${rule} :: ${from}`;
+
+describe('dependency rules, with seeded violations', () => {
+  it('catches every seeded violation, and only those', () => {
+    const found = [...new Set(violations.map((v) => key(v.rule.name, v.from)))].sort();
+    const expected = EXPECTED.map(([rule, from]) => key(rule, from)).sort();
+    expect(found).toEqual(expected);
+  });
+
+  it('exits non-zero, so the build fails', () => {
+    expect(failingRun.status).not.toBe(0);
+    expect(failingRun.output).toContain('dependency violations');
+  });
+
+  it.each([...new Set(EXPECTED.map(([rule]) => rule))].sort())(
+    '"%s" fires at least once',
+    (rule) => {
+      expect(violations.some((v) => v.rule.name === rule)).toBe(true);
+    },
+  );
+
+  it('flags a loader reached through other files, and names the loader', () => {
+    const transitive = violations.find(
+      (v) =>
+        v.rule.name === 'client-components-stay-out-of-server-code' &&
+        v.from === 'src/app/_data/BadClientLoaderTransitive.tsx',
+    );
+    expect(transitive?.to).toBe('src/app/_data/load.ts');
+  });
+});
+
+describe('dependency rules, on the real code', () => {
+  it('finds no violation in src/', () => {
+    const run = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    expect(run.stdout).toContain('no dependency violations found');
+    expect(run.status).toBe(0);
+  }, 60_000);
+});
