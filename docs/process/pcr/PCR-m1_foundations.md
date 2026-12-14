@@ -41,7 +41,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/pipeline_core` (T5) | PCR-m1_foundations | T5a | `src/pipeline/`, `config/content-phase.json`, the `check`/`publish`/`verify`/`suite` script entries, `scripts/not-implemented.mjs`, T5-rule fixtures | T5 brief | **merged** (`f4267f2`) |
 | `feature/site_skeleton` (T6) | PCR-m1_foundations | T5a | `src/app/` (routes, data access, 404, sitemap, tabs, prefetch trigger, banners), `tests/unit/app/` | T6 brief | **merged** (`18cc60c`) |
 | `feature/guardrails_and_checks` (T7) | PCR-m1_foundations | T4, T5, T6 | `tests/e2e/`, `tests/perf/`, `.dependency-cruiser.cjs`, `lighthouserc.*`, `playwright.config.ts`, the static test server (`scripts/test-server/`), the `suite`/`e2e`/guard script entries, the browser-install step in `checks.yml` | T7 brief | **merged** (`675b1ad`) |
-| `feature/ci_hardening` (T8) | PCR-m1_foundations | T7 | the `next build` environment in `src/pipeline/build.ts`; `scripts/ci/check-workflow-credentials.mjs`; `.github/workflows/content-build.yml` (deploy step only); `.prettierignore`; the sample origin in `src/pipeline/run.test.ts` and `source.test.ts`; their tests | T8 brief | in progress |
+| `feature/ci_hardening` (T8) | PCR-m1_foundations | T7 | the `next build` environment in `src/pipeline/build.ts`; `scripts/ci/check-workflow-credentials.mjs`; `.github/workflows/content-build.yml` (deploy step only); `.prettierignore`; the sample origin in `src/pipeline/run.test.ts` and `source.test.ts`; their tests | T8 brief | done (`6c4d8af`); in QA review |
 
 **Order:** T1 → T2 and T4 in parallel → T3 → T5a → T5 and T6 in parallel (owner's go-ahead, 2026-12-13) → T7.
 T5a is the shared piece T5 and T6 both build on, done first as a small task of its own (workflow.md §13.2, D-119). Parallel work starts only with
@@ -1029,4 +1029,17 @@ step; an optional `guard:workflows` npm script (T7).
   data-file interface and `MYSPACE_*` refusal; phone-check and verify rules; T2's authoring choices; CI details
   (runner pin, no cache, headers without CSP, why `build-output.mjs`); the test server and measurements;
   `setup.md` notes on "Run workflow" and allowed actions.
+
+### T8 · hand-off (2026-12-14)
+- **Commits:** `471ee60` (telemetry, test origin, `.prettierignore`), `6c4d8af` (guard rules, deploy token,
+  workflow env); 2 commits on `878da63`. In scope; no dependency or lockfile changes.
+- **Suite:** exit 0 in about 3 min; 38 files, 831 unit tests; e2e and Lighthouse pass; the guard passes.
+- **Done:** `NEXT_TELEMETRY_DISABLED=1` in the pipeline's `next build` and in both workflows; the token reaches the
+  Vercel CLI only as `VERCEL_TOKEN`; new guard rules: expressions in `run:` limited to safe contexts plus the one
+  known constant expression; no `environment:` on any job; no `GITHUB_*`, `RUNNER_*` or re-check variables in the
+  deploy job's env, and no env at all on the re-check step; the token's env name fixed and no `--token`.
+- **Test origin:** `https://sample-owner.org` (invented; `example.org` and `.test` are refused as placeholders by
+  release mode, so the "real origin" tests need a non-reserved host). Only a string; no request is made.
+- **Proposals:** check `defaults.run.shell`; cover `actions/github-script` if it's ever used.
+- **Phase D:** the pinned Vercel CLI reads `VERCEL_TOKEN` with no `--token`.
 
