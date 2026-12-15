@@ -6,6 +6,9 @@
 > **Change notes**
 > - 2026-12-15: Opened from `develop` at `4f987fd` on the owner's go-ahead ("Yes, start T1"). Task map, hot spots
 >   and the T1 brief added.
+> - 2026-12-15: T1 hand-off, QA review (merge with fixes), fixes (`66365ac`) and QA re-review (merge) recorded. T1
+>   merged (`2be8a78`) on the owner's approval ("Yes, merge T1"); suite passes on the PCR branch; worktree removed,
+>   branch kept. Three Sass-scanner hardenings carried into T2.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -26,7 +29,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
-| `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **in progress** |
+| `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **merged** (`2be8a78`) |
 | `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | plan T2 | pending |
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scraps,scrap-layer,placement}/` | plan T3 | pending |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, `src/design-system/motion/`, `layout.tsx` (mounting, pre-paint script) | plan T4 | pending |
@@ -106,3 +109,69 @@ No edits under `docs/`.
 - the rules added and changed, with the planted-violation results
 - the suite results and the `out/` comparison
 - anything you were unsure about
+
+## Hand-off reports and reviews
+
+### T1 · hand-off (2026-12-15)
+- **Commits:** `78399a4` (the moves, rules and Sass guard), then `66365ac` (fixes after the QA review), on `32a22ee`.
+- **Moves:** every component is in its own kebab-case folder with an `index.ts`.
+  - `_shared/links.tsx` became `site-link/` and `external-link/`.
+  - `_shared/Facts.tsx` became `project-facts/` and `trip-facts/`.
+  - Each section moved to `_sections/<name>-view/`.
+  - `HomePrefetch` moved to `_data/home-prefetch/`, and `RichText` to `_prose/rich-text/`.
+  - Non-component `.ts` modules stayed where they were. `design-system/photo/` already complied.
+- **Dependency rules (`guard:modules` now cruises `src tests`):**
+  - Added:
+    - `stylesheets-imported-only-from-their-own-folder`
+    - `stylesheets-imported-only-by-a-component`
+    - `component-folders-are-entered-through-index`
+    - `component-folders-are-not-entered-from-another-folder`
+    - `only-sections-and-routes-import-sections`
+    - `new-top-level-modules-do-not-import-the-app`
+    - `app-enters-the-design-system-through-an-index`
+  - Changed: `sections-do-not-import-each-other`, for the folder layout, without weakening it.
+- **New tests:**
+  - `tests/unit/guardrails/component-folders.test.ts`, the layout check: one component per folder, the kebab-case
+    name, `index.ts`, and stylesheet names.
+  - `tests/unit/guardrails/sass-imports.test.ts`: `@import` is refused, and `@use`/`@forward` may name only the
+    helpers.
+    - It scans `.module.{scss,sass,css}` and refuses `composes … from`.
+    - Sass built-ins such as `sass:math` are refused in component stylesheets, as D-155 says. Helpers may use them.
+- **Suite:** exit 0; 40 files, 960 unit tests; guard 228 modules; publish 0/0; e2e 191 passed with 1 expected skip;
+  weight and Lighthouse pass.
+- **Output:** the HTML and flight files are identical to `32a22ee` once build IDs and module IDs are normalised.
+
+### T1 · QA review (2026-12-15)
+- **Verdict:** recommend merge with fixes. Nothing was blocking; the output was identical and no test was weakened.
+- **Should-fix:**
+  1. The Sass guard accepted `helpers/../…`.
+  2. `tests/` wasn't cruised.
+  3. A `$1` backreference broke with regex characters such as `[id]`.
+- **Notes:**
+  - One component per folder wasn't enforced.
+  - A section could be reached through a re-export.
+  - The scanner mishandled comment markers inside strings, and missed `composes … from`.
+  - Sass built-ins are refused (consistent with D-155).
+  - The design-system entry rule is strict (T2 exposes global styles through an `index.ts`).
+- **Orchestrator decision (implementation level):** fix 1–3 and the notes on enforcement and the scanner in T1,
+  then re-review. Keep the built-in refusal and the strict entry rule.
+
+### T1 · fixes and QA re-review (2026-12-15)
+- **Fix:** `66365ac`, covering all six items. The entry rule was split in two, and the layout test and the
+  sections rule were added. 960 tests.
+- **Re-review (fresh reviewer):** recommend merge with fixes.
+  - All six fixes were verified, with evasion attempts for each. No gap in the dependency rules.
+  - The output is identical to `32a22ee`. No assertion was removed.
+- **Carried into T2's brief:** three hardenings of the Sass scanner.
+  1. Refuse escapes in `@use`/`@forward` URLs and `@\…` at-rules.
+  2. Match `composes` and `compose-with` without regard to case.
+  3. Refuse `@value … from` and `:import(`.
+- **Doc proposals, for later:**
+  - modules.md doesn't yet say that only route files import sections.
+  - modules.md §10 describes the stylesheet rule more loosely than it is now enforced.
+
+## Integration and verification
+- **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
+  199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
+  e2e 191 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Working tree clean.
+
