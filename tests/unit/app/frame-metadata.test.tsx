@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DATA_FILE_ENV, loadSiteDocument } from '@/app/_data/load.ts';
 import { resetDataCache } from '@/app/_data/index.ts';
-import { Banners } from '@/app/_frame/Banners.tsx';
+import { Banners } from '@/app/_frame/banners/index.ts';
 import { pageMetadata, rootMetadata } from '@/app/_navigation/metadata.ts';
 import sitemap from '@/app/sitemap.ts';
 import { generateMetadata as notFoundMetadata } from '@/app/not-found.tsx';

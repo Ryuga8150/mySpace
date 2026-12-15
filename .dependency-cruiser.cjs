@@ -10,6 +10,11 @@
  *   App           imports Design system, and from Contract only the published data shape's public
  *                 face (contract/published/index.ts) and its client-safe addresses.ts.
  *   Nothing imports the App. Sections never import each other. No production code imports tests or fixtures.
+ *
+ * Component folders (D-155, modules.md §16): every component lives in its own folder, `src/app/_<area>/<name>/`
+ * or `src/design-system/<name>/`, with its `.tsx`, an `index.ts` that is its public face, and a
+ * `.module.scss` only if it has styles. Other code enters through `index.ts`; a stylesheet is imported only by
+ * its own folder.
  */
 const fs = process.getBuiltinModule('node:fs');
 const nodePath = process.getBuiltinModule('node:path');
@@ -64,6 +69,21 @@ const NODE_BUILTINS = `^(node:)?(${process
   .builtinModules.filter((name) => !name.startsWith('_'))
   .map(escapeRegex)
   .join('|')})$`;
+
+/**
+ * The shape of a component folder (D-155): `src/app/_<area>/<name>/` or `src/design-system/<name>/`, with the
+ * folder name in kebab case. The strict character set matters: the rules below that capture the folder with
+ * `$1` can then never meet a regex character (`[id]`, `(group)`) in it.
+ */
+const COMPONENT_FOLDER = '(?:src/app/_[a-z0-9-]+|src/design-system)/[a-z0-9-]+';
+/** Any file directly in a component folder (its `.tsx`, `index.ts`, stylesheet, tests). Captures the folder as $1. */
+const FILE_IN_COMPONENT_FOLDER = `^(${COMPONENT_FOLDER})/[^/]+$`;
+/** A component's own `.tsx` (not a test: no second dot in the name). */
+const COMPONENT_TSX = `^${COMPONENT_FOLDER}/[^/.]+\\.tsx$`;
+/** A component's `.tsx` inside a component folder, as the target of an import. */
+const COMPONENT_FILE = '^(src/app/_[^/]+/[^/]+|src/design-system/[^/]+)/[^/]+\\.tsx$';
+/** A component stylesheet. */
+const STYLESHEET = '\\.module\\.(scss|sass|css)$';
 
 /** The server-only code a browser bundle must never reach: Node's built-in modules and the data loader. */
 const SERVER_ONLY_FILES = '^src/app/_data/(load|index)\\.ts$';
@@ -122,12 +142,71 @@ module.exports = {
       comment:
         'Sections never depend on each other. Shared code lives in the shared app area or the design system (modules.md §7).',
       severity: 'error',
-      // A section is a file or folder directly under _sections/, named for the section ("HomeView.tsx" -> Home).
-      from: { path: '^src/app/_sections/([A-Za-z-]+?)(?:View)?(?:\\.[a-z]+|/)' },
+      // A section is a folder directly under _sections/, named for the section ("home-view/" -> home). A plain
+      // file there ("HomeView.tsx") is still treated as a section, so a misplaced one can't dodge the rule.
+      from: { path: '^src/app/_sections/([A-Za-z-]+?)(?:-view|View)?(?:\\.[a-z]+|/)' },
       to: {
         path: '^src/app/_sections/',
-        pathNot: '^src/app/_sections/$1(?:View)?(?:\\.[a-z]+|/)',
+        pathNot: '^src/app/_sections/$1(?:-view|View)?(?:\\.[a-z]+|/)',
       },
+    },
+    {
+      name: 'stylesheets-imported-only-from-their-own-folder',
+      comment:
+        "A .module.scss belongs to one component and is imported only by the .tsx in that component's own folder (D-155, modules.md §16). Shared styling goes through tokens, Sass helpers or composition.",
+      severity: 'error',
+      // The importing component's folder is captured as $1; the stylesheet must sit directly in it.
+      from: { path: `^(${COMPONENT_FOLDER})/[^/.]+\\.tsx$` },
+      to: { path: STYLESHEET, pathNot: `^$1/[^/]+${STYLESHEET}` },
+    },
+    {
+      name: 'stylesheets-imported-only-by-a-component',
+      comment:
+        "Only a component's own .tsx imports a stylesheet: not a route file, a plain module, the folder's index.ts or a test (D-155).",
+      severity: 'error',
+      from: { pathNot: COMPONENT_TSX },
+      to: { path: STYLESHEET },
+    },
+    {
+      name: 'component-folders-are-entered-through-index',
+      comment:
+        "From outside every component folder (a route file, a plain module, a test elsewhere), import a component folder's index.ts, never the .tsx inside it (D-155, modules.md §16).",
+      severity: 'error',
+      from: { pathNot: FILE_IN_COMPONENT_FOLDER },
+      to: { path: COMPONENT_FILE },
+    },
+    {
+      name: 'component-folders-are-not-entered-from-another-folder',
+      comment:
+        "A component never imports another component folder's .tsx: use that folder's index.ts. A file in the same folder (index.ts, a test of the component) may import its own .tsx (D-155).",
+      severity: 'error',
+      // The importer's folder is captured as $1; a component's .tsx may be imported only from a file in it.
+      from: { path: FILE_IN_COMPONENT_FOLDER },
+      to: { path: COMPONENT_FILE, pathNot: '^$1/[^/]+$' },
+    },
+    {
+      name: 'only-sections-and-routes-import-sections',
+      comment:
+        'Sections are reached only by route files (modules.md §7). No other app area may import _sections, not even to re-export a section.',
+      severity: 'error',
+      from: { path: '^src/app/_(?!sections/)[^/]+/' },
+      to: { path: '^src/app/_sections/' },
+    },
+    {
+      name: 'new-top-level-modules-do-not-import-the-app',
+      comment:
+        'Nothing imports the App (modules.md §3). The three named modules have their own rules above; this one covers any module added under src/ later.',
+      severity: 'error',
+      from: { path: '^src/(?!(contract|pipeline|design-system|app)(/|$))' },
+      to: { path: '^src/app/' },
+    },
+    {
+      name: 'app-enters-the-design-system-through-an-index',
+      comment:
+        "The App uses a design-system component only through its folder's index.ts (D-155), never its other files.",
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { path: '^src/design-system/', pathNot: '^src/design-system/[^/]+/index\\.ts$' },
     },
     {
       name: 'client-components-stay-out-of-server-code',

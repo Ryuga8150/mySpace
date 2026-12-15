@@ -53,7 +53,7 @@ const files: Record<string, string> = {
   'src/contract/bad-imports-app.ts':
     "import { x } from '@/app/shared/x.ts';\nexport const y = x;\n",
   'src/contract/bad-imports-design-system.ts':
-    "import { Tile } from '../design-system/tile/Tile.tsx';\nexport const y = Tile;\n",
+    "import { Tile } from '../design-system/tile/index.ts';\nexport const y = Tile;\n",
 
   // --- Pipeline -------------------------------------------------------------------------------------
   'src/pipeline/x.ts':
@@ -68,7 +68,7 @@ const files: Record<string, string> = {
   'src/pipeline/bad-imports-app.ts':
     "import { x } from '../app/shared/x.ts';\nexport const y = x;\n",
   'src/pipeline/bad-imports-design-system.ts':
-    "import { Tile } from '@/design-system/tile/Tile.tsx';\nexport const y = Tile;\n",
+    "import { Tile } from '@/design-system/tile/index.ts';\nexport const y = Tile;\n",
   'src/pipeline/bad-imports-test-file.ts':
     "import { t } from './ok.test.ts';\nexport const y = t;\n",
   'src/pipeline/bad-imports-test-support.ts':
@@ -78,6 +78,8 @@ const files: Record<string, string> = {
   'src/design-system/tokens/colors.ts': 'export const ink = "#000";\n',
   'src/design-system/tile/Tile.tsx':
     "import { ink } from '../tokens/colors.ts';\nexport const Tile = ink;\n",
+  'src/design-system/tile/index.ts': "export { Tile } from './Tile.tsx';\n",
+  // A test inside the component's own folder may import the .tsx directly.
   'src/design-system/tile/Tile.test.tsx':
     "import { readFileSync } from 'node:fs';\nimport { Tile } from './Tile.tsx';\nexport const t = [readFileSync, Tile];\n",
   // VIOLATIONS
@@ -93,11 +95,15 @@ const files: Record<string, string> = {
     "import { URL } from '../../fixtures/media/urls.ts';\nexport const y = URL;\n",
   'src/design-system/tile/Bad.test.tsx':
     "import { base } from '../../contract/shared/base.ts';\nexport const y = base;\n",
+  'src/design-system/bad-imports-component-file.ts':
+    "import { Tile } from './tile/Tile.tsx';\nexport const y = Tile;\n",
+  'src/design-system/badge/Badge.tsx':
+    "import { Tile } from '../tile/Tile.tsx';\nexport const Badge = Tile;\n",
 
   // --- App ------------------------------------------------------------------------------------------
   'src/app/shared/x.ts': 'export const x = 1;\n',
   'src/app/ok-uses-the-public-face.ts':
-    "import { base } from '@/contract/published/index.ts';\nimport { ADDRESSES } from '../contract/published/addresses.ts';\nimport { Tile } from '@/design-system/tile/Tile.tsx';\nexport const y = [base, ADDRESSES, Tile];\n",
+    "import { base } from '@/contract/published/index.ts';\nimport { ADDRESSES } from '../contract/published/addresses.ts';\nimport { Tile } from '@/design-system/tile/index.ts';\nexport const y = [base, ADDRESSES, Tile];\n",
   // VIOLATIONS
   'src/app/bad-imports-pipeline.ts': "import { x } from '@/pipeline/x.ts';\nexport const y = x;\n",
   'src/app/bad-imports-contract-internals.ts':
@@ -110,21 +116,62 @@ const files: Record<string, string> = {
     "import { URL } from '../../fixtures/media/urls.ts';\nexport const y = URL;\n",
   'src/app/bad-imports-tests-folder.ts':
     "import { helper } from '../../tests/helpers/support.ts';\nexport const y = helper;\n",
+  'src/app/bad-imports-design-system-internals.ts':
+    "import { ink } from '@/design-system/tokens/colors.ts';\nexport const y = ink;\n",
   'src/app/bad-unresolved.ts':
     "import { nothing } from './does-not-exist.ts';\nexport const y = nothing;\n",
 
   // --- Sections -------------------------------------------------------------------------------------
   'src/app/_shared/helper.ts': 'export const helper = 1;\n',
-  'src/app/_sections/AlphaView.tsx':
-    "import { helper } from '../_shared/helper.ts';\nexport const Alpha = helper;\n",
+  'src/app/_sections/alpha-view/AlphaView.tsx':
+    "import { helper } from '../../_shared/helper.ts';\nexport const Alpha = helper;\n",
+  'src/app/_sections/alpha-view/index.ts': "export { Alpha } from './AlphaView.tsx';\n",
   'src/app/_sections/gamma/index.ts':
     "import { local } from './local.ts';\nimport { helper } from '../../_shared/helper.ts';\nexport const Gamma = [local, helper];\n",
   'src/app/_sections/gamma/local.ts': 'export const local = 1;\n',
   // VIOLATIONS
-  'src/app/_sections/BetaView.tsx':
-    "import { Alpha } from './AlphaView.tsx';\nexport const Beta = Alpha;\n",
+  'src/app/_sections/beta-view/BetaView.tsx':
+    "import { Alpha } from '../alpha-view/index.ts';\nexport const Beta = Alpha;\n",
+  'src/app/_sections/beta-view/index.ts': "export { Beta } from './BetaView.tsx';\n",
+  // A misplaced plain file is still a section, so it can't dodge the rule.
+  'src/app/_sections/EpsilonView.tsx':
+    "import { Alpha } from './alpha-view/index.ts';\nexport const Epsilon = Alpha;\n",
   'src/app/_sections/delta/index.ts':
     "import { Gamma } from '../gamma/index.ts';\nexport const Delta = Gamma;\n",
+
+  // --- Component folders and stylesheets (D-155) -----------------------------------------------------
+  'src/app/_frame/box/Box.tsx':
+    "import styles from './box.module.scss';\nexport const Box = styles;\n",
+  'src/app/_frame/box/box.module.scss': '.box {\n  margin: 0;\n}\n',
+  'src/app/_frame/box/index.ts': "export { Box } from './Box.tsx';\n",
+  'src/app/_frame/box/Box.test.tsx': "import { Box } from './Box.tsx';\nexport const t = Box;\n",
+  // A route file in a folder whose name has regex characters.
+  'src/app/projects/[id]/ok-route.ts': 'export const route = 1;\n',
+  'src/app/ok-enters-through-index.ts':
+    "import { Box } from './_frame/box/index.ts';\nexport const y = Box;\n",
+  // VIOLATIONS
+  'src/app/_frame/other/Other.tsx':
+    "import styles from '../box/box.module.scss';\nimport { Box } from '../box/Box.tsx';\nexport const Other = [styles, Box];\n",
+  'src/app/_frame/box/box-styles.ts':
+    "import styles from './box.module.scss';\nexport const s = styles;\n",
+  'src/app/bad-imports-component-file.ts':
+    "import { Box } from './_frame/box/Box.tsx';\nexport const y = Box;\n",
+  'src/app/_frame/box/Box.styles.test.tsx':
+    "import styles from './box.module.scss';\nexport const t = styles;\n",
+  'src/app/projects/[id]/page.tsx':
+    "import styles from '../../_frame/box/box.module.scss';\nexport const Page = styles;\n",
+  'tests/outside.test.tsx':
+    "import { Box } from '@/app/_frame/box/Box.tsx';\nexport const t = Box;\n",
+  // Sections are reached only by route files.
+  'src/app/_shared/leak.ts': "export { Alpha } from '../_sections/alpha-view/index.ts';\n",
+
+  // --- Top-level modules added later --------------------------------------------------------------
+  'src/extras/ok.ts':
+    "import { base } from '../contract/shared/base.ts';\nexport const ok = base;\n",
+  // VIOLATIONS
+  'src/extras/bad-imports-app.ts': "import { x } from '../app/shared/x.ts';\nexport const y = x;\n",
+  'src/bad-imports-app-from-the-root.ts':
+    "import { x } from './app/shared/x.ts';\nexport const y = x;\n",
 
   // --- Client components ----------------------------------------------------------------------------
   'src/app/_data/load.ts':
@@ -138,7 +185,13 @@ const files: Record<string, string> = {
   // A server component may import all of it.
   'src/app/_data/OkServer.tsx':
     "import { load } from './index.ts';\nimport { serverHelper } from './server-helper.ts';\nexport const S = [load, serverHelper];\n",
+  // Client components inside their own folders are covered the same way.
+  'src/app/_data/ok-client/OkClient.tsx':
+    "'use client';\nimport { ROUTES } from '../prefetch.ts';\nexport const Ok = ROUTES;\n",
+  'src/app/_data/ok-client/index.ts': "export { Ok } from './OkClient.tsx';\n",
   // VIOLATIONS
+  'src/app/_data/bad-client/BadClient.tsx':
+    "'use client';\nimport { load } from '../load.ts';\nexport const Bad = load;\n",
   'src/app/_data/BadClientFs.tsx':
     "'use client';\nimport { readFileSync } from 'node:fs';\nexport const Bad = readFileSync;\n",
   'src/app/_data/BadClientFsPromises.tsx':
@@ -183,18 +236,40 @@ const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
   ['production-code-imports-no-tests-or-fixtures', 'src/app/bad-imports-fixtures.ts'],
   ['production-code-imports-no-tests-or-fixtures', 'src/app/bad-imports-tests-folder.ts'],
   ['no-unresolved-imports', 'src/app/bad-unresolved.ts'],
-  ['sections-do-not-import-each-other', 'src/app/_sections/BetaView.tsx'],
+  ['sections-do-not-import-each-other', 'src/app/_sections/beta-view/BetaView.tsx'],
+  ['sections-do-not-import-each-other', 'src/app/_sections/EpsilonView.tsx'],
   ['sections-do-not-import-each-other', 'src/app/_sections/delta/index.ts'],
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientFs.tsx'],
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientFsPromises.tsx'],
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientNodeTransitive.tsx'],
   // The loader reads files, so a client component that reaches it also reaches Node's fs.
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoader.tsx'],
+  ['client-components-import-no-node-builtins', 'src/app/_data/bad-client/BadClient.tsx'],
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoaderViaIndex.tsx'],
   ['client-components-import-no-node-builtins', 'src/app/_data/BadClientLoaderTransitive.tsx'],
   ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoader.tsx'],
+  ['client-components-stay-out-of-server-code', 'src/app/_data/bad-client/BadClient.tsx'],
   ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoaderViaIndex.tsx'],
   ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoaderTransitive.tsx'],
+  ['stylesheets-imported-only-from-their-own-folder', 'src/app/_frame/other/Other.tsx'],
+  ['stylesheets-imported-only-by-a-component', 'src/app/_frame/box/box-styles.ts'],
+  ['stylesheets-imported-only-by-a-component', 'src/app/_frame/box/Box.styles.test.tsx'],
+  ['stylesheets-imported-only-by-a-component', 'src/app/projects/[id]/page.tsx'],
+  ['component-folders-are-not-entered-from-another-folder', 'src/app/_frame/other/Other.tsx'],
+  ['component-folders-are-entered-through-index', 'src/app/bad-imports-component-file.ts'],
+  ['component-folders-are-entered-through-index', 'tests/outside.test.tsx'],
+  ['only-sections-and-routes-import-sections', 'src/app/_shared/leak.ts'],
+  [
+    'component-folders-are-entered-through-index',
+    'src/design-system/bad-imports-component-file.ts',
+  ],
+  ['component-folders-are-not-entered-from-another-folder', 'src/design-system/badge/Badge.tsx'],
+  ['new-top-level-modules-do-not-import-the-app', 'src/extras/bad-imports-app.ts'],
+  ['new-top-level-modules-do-not-import-the-app', 'src/bad-imports-app-from-the-root.ts'],
+  [
+    'app-enters-the-design-system-through-an-index',
+    'src/app/bad-imports-design-system-internals.ts',
+  ],
 ];
 
 interface Violation {
@@ -217,10 +292,10 @@ beforeAll(() => {
   symlinkSync(path.join(repoRoot, 'node_modules'), path.join(project, 'node_modules'));
   const run = spawnSync(
     process.execPath,
-    [depcruise, '--config', config, '--output-type', 'json', 'src'],
+    [depcruise, '--config', config, '--output-type', 'json', 'src', 'tests'],
     { cwd: project, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
   );
-  const plain = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+  const plain = spawnSync(process.execPath, [depcruise, '--config', config, 'src', 'tests'], {
     cwd: project,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
@@ -267,8 +342,8 @@ describe('dependency rules, with seeded violations', () => {
 });
 
 describe('dependency rules, on the real code', () => {
-  it('finds no violation in src/', () => {
-    const run = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+  it('finds no violation in src/ and tests/', () => {
+    const run = spawnSync(process.execPath, [depcruise, '--config', config, 'src', 'tests'], {
       cwd: repoRoot,
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
