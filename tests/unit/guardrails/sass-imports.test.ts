@@ -35,8 +35,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  *      (`loadedUrls`) must be the file itself or sit inside the helpers folder. It then runs the
  *      text layer on the compiled CSS, where variables and interpolation are already resolved.
  *
- * Limits: a plain `.css` module has no Sass pass, so only the text layer reads it. A stylesheet
- * that does not compile is reported as a failure. The loaders' own rules are mirrored here, not
+ * Limits: a plain `.css` module has no Sass pass, so only the text layer reads it. In `.sass`, an
+ * unclosed `/*` hides the rest of the file from the text layer (the indented syntax ends it at the
+ * dedent); the compile layer covers that case. A stylesheet that does not compile is reported as a
+ * failure. The loaders' own rules are mirrored here, not
  * run, so a loader change could open a route that neither layer knows about.
  *
  * Both layers are tested on in-memory examples (compiled against a scratch folder that stands
@@ -57,10 +59,10 @@ const blank = (chunk: string) => chunk.replace(/[^\n]/g, ' ');
 const fill = (chunk: string) => chunk.replace(/[^\n]/g, '_');
 
 /**
- * Walks the text once, so a comment marker inside a string (`content: "//"`) isn't taken for a comment, and an
- * at-rule inside a string or a comment isn't taken for code. Returns two strings as long as `text`:
- * `masked` (comments and string contents blanked, used to find statements) and `plain` (comments blanked
- * only, used to read a statement's strings).
+ * Walks the text once, so a comment marker inside a string (`content: "//"`) isn't taken for a
+ * comment, and an at-rule inside a string or a comment isn't taken for code. Returns two strings
+ * as long as `text`: `masked` (comments and string contents blanked, used to find statements) and
+ * `plain` (comments blanked only, used to read a statement's strings).
  */
 function scan(text: string, file: string): { masked: string; plain: string } {
   // `//` starts a comment in Sass, not in plain CSS.
@@ -84,7 +86,8 @@ function scan(text: string, file: string): { masked: string; plain: string } {
       plain += blank(text.slice(i, stop));
       i = stop;
     } else if (char === '"' || char === "'") {
-      // A string ends at its closing quote (a backslash escapes the next character) or at the line end.
+      // A string ends at its closing quote (a backslash escapes the next character) or at the
+      // line end.
       let j = i + 1;
       while (j < text.length && text[j] !== char && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
       const closed = text[j] === char;
@@ -99,6 +102,12 @@ function scan(text: string, file: string): { masked: string; plain: string } {
       masked += fill(text.slice(i, stop));
       plain += text.slice(i, stop);
       i = stop;
+    } else if (char === '\\') {
+      // A backslash outside a string escapes the next character: `\"` in `.a\"` is part of an
+      // identifier, not the start of a string. Both are copied through unread.
+      masked += char + (next ?? '');
+      plain += char + (next ?? '');
+      i += 2;
     } else {
       masked += char;
       plain += char;
@@ -108,7 +117,10 @@ function scan(text: string, file: string): { masked: string; plain: string } {
   return { masked, plain };
 }
 
-/** True when `url` names the design-system helpers: a load-path name, or a relative path into the folder. */
+/**
+ * True when `url` names the design-system helpers: a load-path name, or a relative path into the
+ * folder.
+ */
 function isHelpersUrl(url: string, file: string): boolean {
   if (url.startsWith('.')) {
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), url));
@@ -120,9 +132,9 @@ function isHelpersUrl(url: string, file: string): boolean {
 }
 
 /**
- * Where the statement that starts at `from` ends: at `;`, at a `{` or `}` that opens or closes a block, or
- * (in the indented syntax) at a line break. A `(`, `[` or `#{` that is still open carries it past a line break
- * and past a `}`, so `composes: (\n  y from './z'\n)` is read whole.
+ * Where the statement that starts at `from` ends: at `;`, at a `{` or `}` that opens or closes a
+ * block, or (in the indented syntax) at a line break. A `(`, `[` or `#{` that is still open
+ * carries it past a line break and past a `}`, so `composes: (\n  y from './z'\n)` is read whole.
  */
 function statementEnd(masked: string, from: number, indented: boolean): number {
   let depth = 0;
@@ -144,8 +156,9 @@ function statementEnd(masked: string, from: number, indented: boolean): number {
 }
 
 /**
- * The text layer: every rule a stylesheet breaks, found by reading its source. `file` is the repo-relative
- * path with forward slashes; `text` its contents. It cannot see what Sass computes (see `compiledViolations`).
+ * The text layer: every rule a stylesheet breaks, found by reading its source. `file` is the
+ * repo-relative path with forward slashes; `text` its contents. It cannot see what Sass computes
+ * (see `compiledViolations`).
  */
 function findSassViolations(file: string, text: string): SassViolation[] {
   const { masked, plain } = scan(text, file);
@@ -153,7 +166,10 @@ function findSassViolations(file: string, text: string): SassViolation[] {
   const found: SassViolation[] = [];
   const lineOf = (index: number) => masked.slice(0, index).split('\n').length;
   const tidy = (statement: string) => statement.replace(/\s+/g, ' ').trim();
-  /** Every statement that starts where `start` matches: its match, its line, its text, and its masked text. */
+  /**
+   * Every statement that starts where `start` matches: its match, its line, its text, and its
+   * masked text.
+   */
   const statements = (start: RegExp) =>
     [...masked.matchAll(start)].map((match) => {
       const end = statementEnd(masked, match.index, indented);
@@ -165,8 +181,8 @@ function findSassViolations(file: string, text: string): SassViolation[] {
       };
     });
 
-  // An at-rule named with an escape (`@\75se`) is read by Sass as the plain name, but no pattern below would
-  // see it, so any escape in an at-rule name is refused outright.
+  // An at-rule named with an escape (`@\75se`) is read by Sass as the plain name, but no pattern
+  // below would see it, so any escape in an at-rule name is refused outright.
   for (const { line, statement } of statements(/@[\w-]*\\/g)) {
     found.push({ file, line, statement, reason: 'an at-rule written with an escape is refused' });
   }
@@ -178,7 +194,8 @@ function findSassViolations(file: string, text: string): SassViolation[] {
       found.push({ file, line, statement, reason: '@import is refused (use @use of the helpers)' });
       continue;
     }
-    // Sass reads `@USE` as a plain CSS at-rule, but a loader may not: only the exact lowercase spelling passes.
+    // Sass reads `@USE` as a plain CSS at-rule, but a loader may not: only the exact lowercase
+    // spelling passes.
     if (spelled !== kind) {
       found.push({
         file,
@@ -207,9 +224,9 @@ function findSassViolations(file: string, text: string): SassViolation[] {
   }
 
   for (const { line, statement } of statements(/\b(?:composes|compose-with)\s*:/gi)) {
-    // Every `from` counts: the loader splits `a from global, b from './x'` at the last one, so a first
-    // `from global` proves nothing. A target other than the bare word `global` names a file. A quote may
-    // follow `from` directly (`from"./z"`): Sass prints it back with a space.
+    // Every `from` counts: the loader splits `a from global, b from './x'` at the last one, so a
+    // first `from global` proves nothing. A target other than the bare word `global` names a file.
+    // A quote may follow `from` directly (`from"./z"`): Sass prints it back with a space.
     const fromFile = [...statement.matchAll(/\bfrom(?![\w-])\s*(\S*)/gi)].some(
       (from) => !/^global(?:[,)\]]|$)/.test(from[1] ?? ''),
     );
@@ -222,14 +239,15 @@ function findSassViolations(file: string, text: string): SassViolation[] {
       });
   }
 
-  // `@value a, b from 'file'` (or from a bare name, which the loader also reads as a file). The test runs on
-  // the masked text, so a `from` inside a string value is not mistaken for the keyword.
+  // `@value a, b from 'file'` (or from a bare name, which the loader also reads as a file). The
+  // test runs on the masked text, so a `from` inside a string value is not taken for the keyword.
   for (const { line, statement, inMasked } of statements(/@value\b/gi)) {
     if (/(?:^|[\s,)\]])from(?![\w-])\s*['"\w-]/i.test(inMasked.slice('@value'.length)))
       found.push({ file, line, statement, reason: '@value ... from a file is refused' });
   }
 
-  // ICSS `:import('file') { ... }`, the form `composes ... from` and `@value ... from` are turned into.
+  // ICSS `:import('file') { ... }`, the form `composes ... from` and `@value ... from` are turned
+  // into.
   for (const match of masked.matchAll(/:import\s*\([^)]*\)?/gi)) {
     found.push({
       file,
@@ -241,7 +259,9 @@ function findSassViolations(file: string, text: string): SassViolation[] {
   return found.sort((a, b) => a.line - b.line);
 }
 
-/** The compile layer: what Sass loads and produces for a `.scss` / `.sass` file (see the header). */
+/**
+ * The compile layer: what Sass loads and produces for a `.scss` / `.sass` file (see the header).
+ */
 function compiledViolations(root: string, file: string, text: string): SassViolation[] {
   if (file.endsWith('.css')) return [];
   let result: sass.CompileResult;
@@ -284,12 +304,17 @@ function findAllViolations(root: string, file: string, text: string): SassViolat
   return [...findSassViolations(file, text), ...compiledViolations(root, file, text)];
 }
 
-/** True for a stylesheet the guard covers: any `.scss`, `.sass` or `.css` file except the helpers. */
+/**
+ * True for a stylesheet the guard covers: any `.scss`, `.sass` or `.css` file except the helpers.
+ */
 function isGuardedStylesheet(file: string): boolean {
   return /\.(scss|sass|css)$/.test(file) && !file.startsWith(`${HELPERS_DIR}/`);
 }
 
-/** Every guarded stylesheet (module or global) under `dir`, as repo-relative paths with forward slashes. */
+/**
+ * Every guarded stylesheet (module or global) under `dir`, as repo-relative paths with forward
+ * slashes.
+ */
 function guardedStylesheets(dir: string): string[] {
   const found: string[] = [];
   const walk = (current: string) => {
@@ -361,7 +386,8 @@ describe('Sass import guard: the scanner, on examples', () => {
     ["@use\\20 '../x';", '@use'],
     // The URL must be the quoted string right after the keyword.
     ["@use url('helpers');", '@use'],
-    // Only the exact lowercase at-rule names pass; `@IMPORT` is plain CSS to Sass, but css-loader follows it.
+    // Only the exact lowercase at-rule names pass; `@IMPORT` is plain CSS to Sass, but css-loader
+    // follows it.
     ["@IMPORT './x.module.css';", '@IMPORT'],
     ["@Import '../other/other.module';", '@Import'],
     ['@IMPORT url(https://example.com/a.css);', '@IMPORT'],
@@ -486,6 +512,18 @@ describe('Sass import guard: the scanner, on examples', () => {
     }
   });
 
+  it.each([
+    '.a\\" { composes: y from "./z.css"; }',
+    ".a\\' { composes: y from './z.css'; }",
+    ".a { x: a\\\"b; composes: y from './z.css'; }",
+    "@foo a\\\" ; @value q from './z.css';",
+    "\\\":;:import('./z.css') { imported: a; }",
+  ])('sees through an escaped quote outside a string in a .css module: %s', (text) => {
+    const file = 'src/design-system/box/box.module.css';
+    expect(findSassViolations(file, text)).toHaveLength(1);
+    expect(findAllViolations('/unused', file, text)).toHaveLength(1);
+  });
+
   it('allows composes within the file and from global', () => {
     const text = '.a { composes: b; }\n.c { composes: d e from global; }\n';
     expect(findSassViolations(at, text)).toEqual([]);
@@ -608,7 +646,8 @@ describe('Sass import guard: the compile layer, on examples', () => {
   const inDesignSystem = 'src/design-system/box/box.module.scss';
   let root = '';
 
-  // A scratch folder laid out like the repo, with a small stand-in for the helpers (they are not built yet).
+  // A scratch folder laid out like the repo, with a small stand-in for the helpers (they are not
+  // built yet).
   beforeAll(() => {
     root = realpathSync(mkdtempSync(path.join(tmpdir(), 'sass-guard-')));
     const files: Record<string, string> = {
