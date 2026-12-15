@@ -6,7 +6,11 @@
     @error "focus-ring() takes light or dark, not #{$surface}.";
   }
   &:focus-visible {
-    outline: 2px solid if($surface == dark, var(--focus-on-dark), var(--focus));
     outline-offset: 2px;
+    @if $surface == dark {
+      outline: 2px solid var(--focus-on-dark);
+    } @else {
+      outline: 2px solid var(--focus);
+    }
   }
 }
