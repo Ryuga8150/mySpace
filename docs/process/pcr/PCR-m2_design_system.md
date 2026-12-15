@@ -9,6 +9,9 @@
 > - 2026-12-15: T1 hand-off, QA review (merge with fixes), fixes (`66365ac`) and QA re-review (merge) recorded. T1
 >   merged (`2be8a78`) on the owner's approval ("Yes, merge T1"); suite passes on the PCR branch; worktree removed,
 >   branch kept. Three Sass-scanner hardenings carried into T2.
+> - 2026-12-15: Owner's decisions: run tasks in parallel where possible, keeping T4 whole ("Keep T4 whole, run 2
+>   now"); the T2 font install is approved ("Approve the install"). The three Sass-scanner hardenings move from T2
+>   to a small task of their own, T1b, run alongside T2. T2 and T1b briefs added.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -30,14 +33,15 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **merged** (`2be8a78`) |
-| `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | plan T2 | pending |
+| `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | T2 brief | **in progress** |
+| `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **in progress** |
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scraps,scrap-layer,placement}/` | plan T3 | pending |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, `src/design-system/motion/`, `layout.tsx` (mounting, pre-paint script) | plan T4 | pending |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
 
-**Order:** T1 → T2 → T3 and T4 in parallel → T5 and T6 in parallel → T7. Parallel work starts only with the
+**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T5 and T6 in parallel → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
 
 ## Shared hot spots
@@ -109,6 +113,91 @@ No edits under `docs/`.
 - the rules added and changed, with the planted-violation results
 - the suite results and the `out/` comparison
 - anything you were unsure about
+
+### T2 · Tokens, fonts and base (brief, 2026-12-15)
+**Branch:** `feature/tokens_and_base` from this PCR. **Worktree:** `../mySpace-worktrees/tokens_and_base`.
+
+**Goal:** the design system's foundation, from the approved M2 plan (T2), design-system.md §3–§5, §6.1, §10 and
+§11, and the preview sheet (`docs/design/reference/design-system-preview.html`), which wins on visual questions.
+
+**Scope:**
+1. **The font install, approved by the owner on 2026-12-15:**
+   `npm install --save-exact @fontsource/caveat@5.3.1 @fontsource/instrument-serif@5.3.1`. Nothing else is added.
+2. **`src/design-system/tokens/`:** `tokens.scss` holds CSS custom properties:
+   - the raw palette and the roles (§3.1, day theme only)
+   - the type scale 12 · 14 · 16 · 20 · 24 · 34 · 48
+   - the spacing scale 4–96
+   - `--max-content: 1120px`
+   - the motion tokens (§10)
+   - the mess-level table (§6.1)
+
+   Components use roles only (D-070).
+3. **`src/design-system/helpers/`:** Sass mixins only, never values:
+   - `breakpoint` at 768 px
+   - `reduced-motion`
+   - `focus-ring(light | dark)`, 2 px with an offset (D-071)
+   - `scrap-rotation`
+
+   Make `@use 'helpers'` resolve from any component stylesheet, for example with a Sass load path in
+   `next.config.ts`. The T1 Sass guard must accept it unchanged.
+4. **`src/design-system/fonts/`:** `fonts.ts` calls `localFont` at module level for two fonts.
+   - **Caveat:** 400 and 500, `--font-hand`, `display: 'swap'`, `preload: false`.
+   - **Instrument Serif:** 400, `--font-serif`, `display: 'swap'`, `preload: true`.
+
+   Only the Latin, normal-style `.woff2` files, from `node_modules/@fontsource/*/files/`. Confirm their names with
+   `ls` and record them; don't guess. Exactly three font files reach `out/_next/static/media/`.
+5. **Base styles:**
+   - `paper` as the background
+   - a minimal reset
+   - body text at 16 px in the system sans stack
+   - labels at least 12 px in the system mono stack
+   - a global `.visually-hidden` utility
+6. **`layout.tsx`:** add only the two font variable classes on `<html>` and the import of the global styles. Nothing
+   else in it changes.
+7. **How the global styles and fonts are reached:** through a design-system folder's `index.ts`, under the
+   `app-enters-the-design-system-through-an-index` rule.
+   - If a dependency rule or the Sass guard blocks a legitimate global stylesheet, make the smallest change to the
+     rule and say why in the hand-off.
+   - Never weaken a D-155 rule for components.
+8. **Tests:**
+   - `tests/unit/design-system/contrast.test.ts`: every allowed pair in §3.3 meets its threshold, using the values
+     read from `tokens.scss`. The rows marked "not allowed" are checked to fail.
+   - A check that the output holds exactly three font files.
+   - An e2e test that no request leaves the site's own origin.
+
+**Not in scope:**
+- components, scraps, placement, motion styles, app state, the frame, `_frame` styling
+- night mode
+- `tests/unit/guardrails/sass-imports.test.ts` (that's T1b's)
+- any edit under `docs/`
+
+**Acceptance:**
+- `npm run suite` is green. Lighthouse's blocking LCP, CLS and TBT checks are unchanged (plan §6).
+- The NFR-PERF-02 Home weight is reported before and after. It's advisory; 1 MB is a target (D-082).
+- Axe has no new violations.
+- A clean tree, with focused commits.
+
+**Hand-off:**
+- the commits
+- the font file names
+- the token list, set against §3.1
+- any rule change, and why
+- the suite results and the weight before and after
+- anything you were unsure about
+
+### T1b · Sass-guard hardening (brief, 2026-12-15)
+**Branch:** `fix/sass_guard_hardening` from this PCR. **Worktree:** `../mySpace-worktrees/sass_guard_hardening`.
+**Owns:** `tests/unit/guardrails/sass-imports.test.ts` only.
+
+**Scope:** the three hardenings from T1's re-review:
+1. Refuse any `\` (escape) in an `@use` or `@forward` URL, and any at-rule written with an escape, such as `@\75se`.
+2. Refuse `composes` and `compose-with` in any letter case.
+3. Refuse CSS Modules `@value … from '<file>'` and `:import(`.
+
+Each one gets in-memory tests for a refused case and an allowed case. The real-tree test still passes. No other
+file changes, no dependency changes, no edits under `docs/`.
+
+**Acceptance:** `npm run suite` is green. One commit, and a clean tree.
 
 ## Hand-off reports and reviews
 
