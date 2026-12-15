@@ -15,6 +15,8 @@
 > - 2026-12-15: T1b and T2 hand-offs, QA reviews, fixes and re-reviews recorded. Both merged on the owner's approval
 >   ("Yes, merge both"): T1b `2d64dfe`, T2 `d40b398`. The suite passes on the PCR branch; worktrees removed, branches
 >   kept.
+> - 2026-12-15: Owner's go-ahead to run T3 and T4 in parallel ("Yes, start both"). Briefs and the shared T3/T4
+>   contract added.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -38,8 +40,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **merged** (`2be8a78`) |
 | `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | T2 brief | **merged** (`d40b398`) |
 | `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **merged** (`2d64dfe`) |
-| `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scraps,scrap-layer,placement}/` | plan T3 | pending |
-| `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, `src/design-system/motion/`, `layout.tsx` (mounting, pre-paint script) | plan T4 | pending |
+| `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **in progress** |
+| `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **in progress** |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
@@ -52,7 +54,9 @@ owner's go-ahead for it (workflow.md §12).
   No other task adds a dependency without a proposal.
 - `src/app/layout.tsx` → T2 (fonts), then T4 (mounting and the pre-paint script), then T6 (mounting). Never two
   at once.
-- `.dependency-cruiser.cjs` → T1. Later tasks propose rule changes rather than editing it.
+- `.dependency-cruiser.cjs` and `tests/unit/guardrails/dependency-rules.test.ts` → T1, then T4 while T3 and T4 run
+  (it adds the app-state rule). Other tasks propose rule changes rather than editing them.
+- `src/design-system/helpers/` → T2, then T3 while T3 and T4 run.
 - Every task follows D-155 (one folder per component; `index.ts` as the public face; a stylesheet only for its own
   component) and D-157 (the public-repository commit boundary).
 
@@ -201,6 +205,99 @@ Each one gets in-memory tests for a refused case and an allowed case. The real-t
 file changes, no dependency changes, no edits under `docs/`.
 
 **Acceptance:** `npm run suite` is green. One commit, and a clean tree.
+
+### T3 and T4 · shared contract (2026-12-15)
+T3 and T4 run at the same time and meet only through these names. Neither task changes them alone.
+
+| Name | Set by | Read by | Meaning |
+|---|---|---|---|
+| `data-js` on `<html>` | T4's pre-paint script | CSS | Scripts are running |
+| `data-tidy="on"` on `<html>`, absent otherwise | T4 | T3's CSS | Tidy mode is on |
+| `data-scrap` on each scrap's outer element | T3 | T4's motion styles | This element may settle |
+| `--scrap-index` on the same element (0, 1, 2…) | T3 | T4's motion styles | Its order, for the stagger |
+
+- **Final position is `transform`** (T3: rotation and offset). **Settling animates only the separate `translate`,
+  `rotate` and `opacity` properties** (T4), so the two never overwrite each other.
+- **Folders:** the plan's grouped `scraps/` and `motion/` folders become one folder per component, as D-155 requires.
+
+### T3 · Primitives, scraps and placement (brief, 2026-12-15)
+**Branch:** `feature/scraps_and_placement` from this PCR. **Worktree:** `../mySpace-worktrees/scraps_and_placement`.
+
+**Goal:** the content-agnostic building blocks of design-system.md §6–§9 and §11, matching the preview sheet, which
+wins on visual questions. They take plain values only (modules.md §4). No page uses the new ones yet; T5, T7 and M3
+compose them.
+
+**Scope:**
+1. **Record primitives** (always accessible, kept in tidy mode):
+   - status label: "Rough cut" and "Final cut" as text (§8)
+   - chip
+   - red-pen aside: at least 20 px, AA, read by screen readers, in the body font in tidy mode
+   - place list
+   - the existing `Photo`: its frame and caption styled, its fixed shape and behaviour unchanged
+2. **Scrap pieces** (§7.2), as CSS or small inline SVG, all `aria-hidden`: tape, staple, postmark stamp, sticky-note
+   backing, red-pen marks (circle, underline, arrow, strike), highlighter, circled frame, paper and grid texture,
+   film-strip edge, doodles. One small repeating paper-grain image, made in the repository (§11, D-080).
+3. **`ScrapLayer`:** scraps are always in the markup; CSS hides them in tidy mode. It follows the shared contract.
+4. **`placement/`:** a pure `place(seed, context, level)` with a seeded hash (D-083), and
+   `mobileLevel(desktopLevel)`, which is `max(1, desktopLevel − 1)`.
+   - The caller passes the level already adjusted for mobile. `place()` takes no viewport.
+   - The section calls `place()` once per layout. Both results become CSS custom properties, and the 768 px
+     breakpoint picks between them. Scraps beyond the mobile count are hidden below 768 px.
+   - The level numbers match `tokens.scss`, and a test proves it.
+5. **Helpers:** any shared pattern, such as a tidy-mode mixin, goes in `helpers/`, with no design values (D-070).
+6. **Tests:**
+   - the same inputs give the same placement, and a different context may change it
+   - levels 1 and 2 never overlap; `mobileLevel` is never below 1; level 0 gives no scraps
+   - every record primitive keeps its text with all scraps removed
+   - every scrap is `aria-hidden`
+
+**Not in scope:** animation, app state, the frame, entry components (D-156), `layout.tsx`, `.dependency-cruiser.cjs`,
+new dependencies, any edit under `docs/`.
+
+**Visual review:** a temporary preview page in a scratch copy, never committed, shows every piece at 390 and 1366 px, in
+normal and tidy mode.
+
+### T4 · App state, behaviours and motion (brief, 2026-12-15)
+**Branch:** `feature/app_state_and_motion` from this PCR. **Worktree:** `../mySpace-worktrees/app_state_and_motion`.
+
+**Goal:** tidy-mode state, the played-animation record, the settling and page-fade behaviours and their motion styles
+(D-041, D-078, D-079; modules.md §5 and §15).
+
+**Scope:**
+1. **App state (`src/app/_state/`)**, with one public face: tidy on or off, *should this animation play?*, *mark it as
+   played*.
+   - `sessionStorage` keys `myspace:tidy` and `myspace:played`. App state does every write.
+   - Every storage call is in `try`/`catch`. On failure, values stay in memory for the page view, the toggle still
+     works and no error reaches the visitor.
+   - Tidy mode is read through `useSyncExternalStore`, with a server snapshot of "off".
+   - It keeps `data-tidy` on `<html>` in step with the state.
+2. **The pre-paint script** in `<head>`: sets `data-js` first, outside any storage access, then reads tidy mode in its
+   own `try`/`catch`. `suppressHydrationWarning` goes on `<html>` only.
+3. **Behaviours (`src/app/_behaviours/`):**
+   - settling, with `IntersectionObserver`, once per section per tab
+   - the 150 ms page fade, on in-app page navigation only, never on the first load
+   - both ask App state through its public face
+4. **Motion styles** in the design system, from the motion tokens: settling over `--slow` with `--stagger`, and the page
+   fade over `--fast`. Only `translate`, `rotate` and `opacity` animate. Under reduced motion nothing animates, and
+   everything is in its final state.
+   - Record content is never hidden or delayed, apart from the page fade (§10).
+   - If scripts or the observer fail, scraps stay visible in their final state.
+5. **`layout.tsx`:** mounting and the script only.
+6. **A dependency rule:** App state is entered only through its public face (modules.md §10), with a seeded violation.
+7. **Tests:**
+   - each storage failure: missing, `SecurityError`, `QuotaExceededError`
+   - a throwing `sessionStorage` still leaves `data-js` set
+   - a reload with tidy mode on sets `data-tidy` before first paint, with no hydration error in the console
+   - reduced motion; no fade on first load; the once-per-tab record
+   - without scripts there is no `data-js`
+
+**Not in scope:** the toggle control and the frame (T5), focus, history and announcements (T6), the red-pen circle and
+entry expansion (M3, with the components that use them), scraps and placement (T3), `helpers/`, new dependencies, any
+edit under `docs/`.
+
+**Both tasks · acceptance:** `npm run suite` is green with the performance thresholds unchanged; axe has no new
+violations; the Home weight is reported (advisory); focused commits and a clean tree. Each worktree uses its own test
+ports, because the suites run at the same time.
 
 ## Hand-off reports and reviews
 
