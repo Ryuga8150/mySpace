@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
  *
  * A component's stylesheet is its own: it never pulls in another component's styles. So in any
  * `src/**\/*.module.{scss,sass,css}`:
- *   - `@import` is refused (it is deprecated, and it would copy another file's rules into this one);
- *   - `@use` and `@forward` may name only the design-system helpers (`src/design-system/helpers`: mixins for
+ *   - `@import` is refused in any letter case (it is deprecated, and it would copy another file's rules into
+ *     this one; `@IMPORT` is plain CSS to Sass, but css-loader still follows it);
+ *   - `@use` and `@forward` must be written in lowercase and may name only the design-system helpers (`src/design-system/helpers`: mixins for
  *     style patterns, never values), either by the load-path name (`helpers`, `helpers/mixins`) or by a
  *     relative path that lands inside that folder;
  *   - an `@use`/`@forward` URL containing a backslash is refused (Sass unescapes it: `'helpers/\2e\2e/other'`
@@ -17,7 +18,8 @@ import { describe, expect, it } from 'vitest';
  *     escape (`@\75se '../x'` compiles as `@use`);
  *   - CSS Modules `composes: a from '<file>'` is refused too, in any letter case, and `compose-with` with it: it
  *     pulls in another file's classes the same way (`from global` is fine, it names no file, and so is a bare
- *     `composes: a`);
+ *     `composes: a`). Every `from` in the value is checked, not just the first: the loader reads
+ *     `x from global, y from './z'` as an import of `./z`;
  *   - CSS Modules `@value x from '<file>'` and `:import('<file>') { ... }` are refused for the same reason (a
  *     plain `@value x: #fff;` is fine).
  *
@@ -121,13 +123,24 @@ function findSassViolations(file: string, text: string): SassViolation[] {
   }
 
   for (const match of masked.matchAll(
-    new RegExp(`@(import|use|forward)(?![\\w\\\\])${rest}`, 'g'),
+    new RegExp(`@(import|use|forward)(?![\\w\\\\])${rest}`, 'gi'),
   )) {
-    const kind = match[1] ?? '';
+    const spelled = match[1] ?? '';
+    const kind = spelled.toLowerCase();
     const statement = tidy(plain.slice(match.index, match.index + match[0].length));
     const line = lineOf(match.index);
     if (kind === 'import') {
       found.push({ file, line, statement, reason: '@import is refused (use @use of the helpers)' });
+      continue;
+    }
+    // Sass reads `@USE` as a plain CSS at-rule, but a loader may not: only the exact lowercase spelling passes.
+    if (spelled !== kind) {
+      found.push({
+        file,
+        line,
+        statement,
+        reason: `@${kind} must be written in lowercase (@${spelled} is refused)`,
+      });
       continue;
     }
     // The URL is the quoted string right after the keyword; an escaped quote stays inside it.
@@ -148,10 +161,16 @@ function findSassViolations(file: string, text: string): SassViolation[] {
       });
   }
 
-  for (const match of masked.matchAll(/\b(?:composes|compose-with)\s*:[^;{}]*/gi)) {
+  for (const match of masked.matchAll(
+    new RegExp(`\\b(?:composes|compose-with)\\s*:${rest}`, 'gi'),
+  )) {
     const statement = tidy(plain.slice(match.index, match.index + match[0].length));
-    const from = /\bfrom\s+(?:(['"])(.*?)\1|([A-Za-z_][\w-]*))/i.exec(statement);
-    if (from !== null && from[3] !== 'global')
+    // Every `from` counts: the loader splits `a from global, b from './x'` at the last one, so a first
+    // `from global` proves nothing. A target other than the bare word `global` names a file.
+    const fromFile = [...statement.matchAll(/\bfrom\s+(\S*)/gi)].some(
+      (from) => !/^global(?:,|$)/.test(from[1] ?? ''),
+    );
+    if (fromFile)
       found.push({
         file,
         line: lineOf(match.index),
@@ -256,6 +275,15 @@ describe('Sass import guard: the scanner, on examples', () => {
     ["@use\\20 '../x';", '@use'],
     // The URL must be the quoted string right after the keyword.
     ["@use url('helpers');", '@use'],
+    // Only the exact lowercase at-rule names pass; `@IMPORT` is plain CSS to Sass, but css-loader follows it.
+    ["@IMPORT './x.module.css';", '@IMPORT'],
+    ["@Import '../other/other.module';", '@Import'],
+    ['@IMPORT url(https://example.com/a.css);', '@IMPORT'],
+    ["@USE '../x/x.module';", '@USE'],
+    ["@USE 'helpers';", '@USE'],
+    ["@Use 'helpers' as h;", '@Use'],
+    ["@FORWARD '../x/x.module';", '@FORWARD'],
+    ["@Forward 'helpers/mixins';", '@Forward'],
   ])('refuses %s', (text, kind) => {
     const violations = findSassViolations(at, `.a { b: c; }\n${text}\n`);
     expect(violations).toHaveLength(1);
@@ -314,6 +342,35 @@ describe('Sass import guard: the scanner, on examples', () => {
   it('reports every offending statement in a file', () => {
     const text = "@use 'helpers';\n@import 'a';\n@use '../x/x.module';\n";
     expect(findSassViolations(at, text).map((v) => v.line)).toEqual([2, 3]);
+  });
+
+  it('checks every `from` in a composes value, not only the first', () => {
+    for (const text of [
+      ".a { composes: x from global, y from './z'; }",
+      ".a { composes: x from global y from './z'; }",
+      '.a { composes: x from global, y from "../z/z.module.css"; }',
+      ".a { composes: x from './z', y from global; }",
+      ".a { composes: x from global,\n    y\n    from './z'; }",
+      ".a { COMPOSES: x FROM global, y FROM './z'; }",
+      ".a { compose-with: x from global y from './z'; }",
+      '.a { composes: x from global, y from other; }',
+      '.a { composes: x from GLOBAL; }',
+    ]) {
+      const violations = findSassViolations('src/design-system/box/box.module.css', text);
+      expect(violations, text).toHaveLength(1);
+      expect(violations[0]?.statement.toLowerCase()).toMatch(/^compose/);
+    }
+  });
+
+  it('accepts composes names and several globals', () => {
+    for (const text of [
+      '.a { composes: x from global; }',
+      '.a { composes: a b; }',
+      '.a { composes: a b c from global; }',
+      '.a { composes: x from global, y from global; }',
+      '.a { composes: x from global y from global; }',
+    ])
+      expect(findSassViolations(at, text), text).toEqual([]);
   });
 
   it('refuses composes from another file, in every spelling', () => {
@@ -422,6 +479,34 @@ describe('Sass import guard: the scanner, on examples', () => {
     expect(findSassViolations(file, "@use 'helpers'\n.a\n  b: c\n")).toEqual([]);
     const violations = findSassViolations(file, ".a\n  b: c\n@import 'x'\n@use '../x/x.module'\n");
     expect(violations.map((v) => v.line)).toEqual([3, 4]);
+  });
+
+  it('refuses compose-with and an escaped @use URL in the indented .sass syntax', () => {
+    const file = 'src/app/_frame/box/box.module.sass';
+    const sass = [
+      "@use 'helpers' as h",
+      '.a',
+      '  composes: b from global',
+      '  color: red',
+      '.c',
+      '  compose-with: d from "./other.module.sass"',
+      '  color: blue',
+      '.e',
+      '  composes: f from global, g from "./x"',
+      "@use 'helpers/\\2e\\2e/other'",
+      "@\\75se '../x'",
+      "@IMPORT 'y'",
+      '',
+    ].join('\n');
+    const violations = findSassViolations(file, sass);
+    expect(violations.map((v) => v.line)).toEqual([6, 9, 10, 11, 12]);
+    expect(violations.map((v) => v.statement.split(' ')[0])).toEqual([
+      'compose-with:',
+      'composes:',
+      '@use',
+      '@\\75se',
+      '@IMPORT',
+    ]);
   });
 
   it('treats // as plain text, not a comment, in a .css file', () => {
