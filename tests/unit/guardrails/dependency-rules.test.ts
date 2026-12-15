@@ -165,6 +165,25 @@ const files: Record<string, string> = {
   // Sections are reached only by route files.
   'src/app/_shared/leak.ts': "export { Alpha } from '../_sections/alpha-view/index.ts';\n",
 
+  // --- Global stylesheets (tokens and base only) -----------------------------------------------------
+  // The two legitimate entry points: each loads the stylesheet in its own folder.
+  'src/design-system/tokens/tokens.scss': ':root {\n  --ink: #000;\n}\n',
+  'src/design-system/base/base.scss': 'body {\n  margin: 0;\n}\n',
+  'src/design-system/base/index.ts': "import '../tokens/index.ts';\nimport './base.scss';\n",
+  // VIOLATIONS
+  // A tokens index that also pulls in the base folder's stylesheet.
+  'src/design-system/tokens/index.ts': "import './tokens.scss';\nimport '../base/base.scss';\n",
+  // A component's index.ts loading a plain stylesheet.
+  'src/app/_frame/plain/plain.scss': '.plain {\n  margin: 0;\n}\n',
+  'src/app/_frame/plain/index.ts': "import './plain.scss';\nexport const plain = 1;\n",
+  // A design-system component loading the global base stylesheet.
+  'src/design-system/ruler/Ruler.tsx': "import '../base/base.scss';\nexport const Ruler = 1;\n",
+  'src/design-system/ruler/index.ts': "export { Ruler } from './Ruler.tsx';\n",
+  // A route file loading a plain .css.
+  'src/app/global.css': 'body {\n  color: red;\n}\n',
+  'src/app/projects/[id]/layout.tsx':
+    "import '../../global.css';\nexport default function L() {\n  return null;\n}\n",
+
   // --- Top-level modules added later --------------------------------------------------------------
   'src/extras/ok.ts':
     "import { base } from '../contract/shared/base.ts';\nexport const ok = base;\n",
@@ -259,6 +278,10 @@ const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
   ['component-folders-are-entered-through-index', 'src/app/bad-imports-component-file.ts'],
   ['component-folders-are-entered-through-index', 'tests/outside.test.tsx'],
   ['only-sections-and-routes-import-sections', 'src/app/_shared/leak.ts'],
+  ['global-stylesheets-only-from-the-global-indexes', 'src/app/_frame/plain/index.ts'],
+  ['global-stylesheets-only-from-the-global-indexes', 'src/design-system/ruler/Ruler.tsx'],
+  ['global-stylesheets-only-from-the-global-indexes', 'src/app/projects/[id]/layout.tsx'],
+  ['global-stylesheets-only-from-their-own-folder', 'src/design-system/tokens/index.ts'],
   [
     'component-folders-are-entered-through-index',
     'src/design-system/bad-imports-component-file.ts',

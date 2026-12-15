@@ -11,6 +11,9 @@
  *                 face (contract/published/index.ts) and its client-safe addresses.ts.
  *   Nothing imports the App. Sections never import each other. No production code imports tests or fixtures.
  *
+ * Global stylesheets (tokens and base) are loaded only by tokens/index.ts and base/index.ts, each from its own
+ * folder, so a plain stylesheet cannot get around the component-stylesheet rules.
+ *
  * Component folders (D-155, modules.md §16): every component lives in its own folder, `src/app/_<area>/<name>/`
  * or `src/design-system/<name>/`, with its `.tsx`, an `index.ts` that is its public face, and a
  * `.module.scss` only if it has styles. Other code enters through `index.ts`; a stylesheet is imported only by
@@ -84,6 +87,8 @@ const COMPONENT_TSX = `^${COMPONENT_FOLDER}/[^/.]+\\.tsx$`;
 const COMPONENT_FILE = '^(src/app/_[^/]+/[^/]+|src/design-system/[^/]+)/[^/]+\\.tsx$';
 /** A component stylesheet. */
 const STYLESHEET = '\\.module\\.(scss|sass|css)$';
+/** Any stylesheet of ours that is not a CSS Module: a global stylesheet. */
+const GLOBAL_STYLESHEET = '\\.(scss|sass|css)$';
 
 /** The server-only code a browser bundle must never reach: Node's built-in modules and the data loader. */
 const SERVER_ONLY_FILES = '^src/app/_data/(load|index)\\.ts$';
@@ -166,6 +171,22 @@ module.exports = {
       severity: 'error',
       from: { pathNot: COMPONENT_TSX },
       to: { path: STYLESHEET },
+    },
+    {
+      name: 'global-stylesheets-only-from-the-global-indexes',
+      comment:
+        "A global (non-module) stylesheet reaches every page, so only the two global entry points load one: tokens/index.ts and base/index.ts. Without this, a plain .scss could carry another component's styles around the D-155 stylesheet rules.",
+      severity: 'error',
+      from: { pathNot: '^src/design-system/(tokens|base)/index\\.ts$' },
+      to: { path: GLOBAL_STYLESHEET, pathNot: STYLESHEET, dependencyTypesNot: NPM },
+    },
+    {
+      name: 'global-stylesheets-only-from-their-own-folder',
+      comment:
+        "tokens/index.ts loads only the stylesheet in tokens/, and base/index.ts only the one in base/ (a tokens or base index never pulls in another folder's styles).",
+      severity: 'error',
+      from: { path: '^(src/design-system/(?:tokens|base))/index\\.ts$' },
+      to: { path: GLOBAL_STYLESHEET, pathNot: '^$1/[^/]+$', dependencyTypesNot: NPM },
     },
     {
       name: 'component-folders-are-entered-through-index',
