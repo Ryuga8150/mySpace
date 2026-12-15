@@ -1,0 +1,108 @@
+# PCR-m2_design_system
+
+> **Status:** open · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
+> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-15
+>
+> **Change notes**
+> - 2026-12-15: Opened from `develop` at `4f987fd` on the owner's go-ahead ("Yes, start T1"). Task map, hot spots
+>   and the T1 brief added.
+
+**Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
+design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
+and the five section shells, navigable locally. The entry components are M3 (D-156).
+
+**Requirements and decisions:**
+- D-062, D-070 to D-084, D-138, D-142, D-146
+- D-155 (component folders), D-156 (the M2/M3 boundary), D-157 (the public-repository commit boundary)
+- D-116 to D-121, D-131 (process)
+- FR-GLB-01 to FR-GLB-11
+- NFR-A11Y-01 to 03, NFR-PERF-01, NFR-PERF-02 (advisory), NFR-COMP-01, NFR-PRIV-01
+
+**Acceptance:** the M2 plan's verification section and each task's brief. Performance checks are unchanged
+(plan §6).
+
+## Tasks
+Each task branch's parent is this PCR; Git's branch description records it too (workflow.md §5).
+
+| Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
+|---|---|---|---|---|---|
+| `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **in progress** |
+| `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | plan T2 | pending |
+| `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scraps,scrap-layer,placement}/` | plan T3 | pending |
+| `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, `src/design-system/motion/`, `layout.tsx` (mounting, pre-paint script) | plan T4 | pending |
+| `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
+| `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
+| `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
+
+**Order:** T1 → T2 → T3 and T4 in parallel → T5 and T6 in parallel → T7. Parallel work starts only with the
+owner's go-ahead for it (workflow.md §12).
+
+## Shared hot spots
+- `package.json` and `package-lock.json` → **T2 only** (the two `@fontsource` packages, with their own approval).
+  No other task adds a dependency without a proposal.
+- `src/app/layout.tsx` → T2 (fonts), then T4 (mounting and the pre-paint script), then T6 (mounting). Never two
+  at once.
+- `.dependency-cruiser.cjs` → T1. Later tasks propose rule changes rather than editing it.
+- Every task follows D-155 (one folder per component; `index.ts` as the public face; a stylesheet only for its own
+  component) and D-157 (the public-repository commit boundary).
+
+## Briefs
+
+### T1 · Component folders (brief, 2026-12-15)
+**Branch:** `feature/component_folders` from this PCR. **Worktree:** `../mySpace-worktrees/component_folders`.
+
+**Goal:** apply D-155 to the existing code **without changing what renders**:
+- every component in its own kebab-case folder
+- `index.ts` as each folder's public face
+- the rules that enforce it
+
+**Scope:**
+1. **Move each component.** A component is a `.tsx` file that exports a React component. Each one gets its own
+   folder holding `Name.tsx` and `index.ts`, plus its `name.module.scss` if it has styles (none do yet, apart from
+   the existing photo). **One component per folder:**
+   - `_shared/links.tsx` becomes `site-link/` and `external-link/`
+   - a `.tsx` that exports more than one component is split the same way
+
+   This covers `src/app/_frame/`, `_shared/`, `_sections/`, `_data/HomePrefetch.tsx` and `_prose/RichText.tsx`.
+   `src/design-system/photo/` already follows D-155; check it.
+2. **Leave non-component `.ts` modules where they are**, as plain modules at their area's level: for example
+   `_data/load.ts`, `_data/prefetch.ts`, `_data/index.ts`, `_navigation/metadata.ts`, `_shared/format.ts` and
+   `_frame/tab-labels.ts`.
+3. **Update every import**, in `src/` and in tests, to go through each folder's `index.ts`.
+4. **Keep the existing dependency rules working** after the moves. The section rule and `SERVER_ONLY_FILES` match
+   file names today, so update their patterns for the folder layout without weakening them.
+5. **Add dependency-cruiser rules:**
+   - a `*.module.scss` may be imported only from its own folder
+   - from outside a component folder (`src/app/_<area>/<component>/` or `src/design-system/<component>/`), no
+     file may import a `.tsx` inside it; it goes through `index.ts`. Tests are exempt only where they test that
+     component from inside its own folder.
+   - optional, from the M1 backlog: a new top-level module may not import the App, and the App may not reach into
+     design-system internals (only a component folder's `index.ts`)
+6. **Add a Sass import guard**, a unit test that scans every `src/**/*.module.scss`:
+   - `@import` is refused
+   - `@use` and `@forward` may only name the design-system helpers (`src/design-system/helpers`, which T2
+     creates; today none exist, so the test must pass with no imports and fail on a planted one)
+7. **Planted violations:** each new rule, and the guard, gets one, run on a scratch copy and never committed. Each
+   must fail. Record which rule caught which.
+
+**Not in scope:** any styling, tokens, fonts, new components, or a change to what renders. No dependency changes.
+No edits under `docs/`.
+
+**Acceptance:**
+- `npm run suite` is green:
+  - lint, format, typecheck
+  - the unit tests
+  - the guard (dependency-cruiser and the workflow credential guard)
+  - publish (0 errors, 0 warnings)
+  - e2e and axe: the same counts as before, 191 passed and 1 expected skip
+  - weight and Lighthouse
+- The built `out/` is unchanged. Compare the HTML of every page before and after, ignoring Next's build hashes.
+  Any difference is reported.
+- One commit or a few focused commits. A clean tree.
+
+**Hand-off:**
+- the commits
+- the old-to-new path map
+- the rules added and changed, with the planted-violation results
+- the suite results and the `out/` comparison
+- anything you were unsure about
