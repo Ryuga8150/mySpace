@@ -40,6 +40,9 @@ const instrumentSerif = localFont({
   display: 'swap',
   preload: true,
   fallback: ['Georgia', 'serif'],
+  // Size the stand-in text like a serif face (Times New Roman), not next/font's default Arial, so a headline
+  // does not jump from a sans face to a serif one when the font arrives (NFR-PERF-01).
+  adjustFontFallback: 'Times New Roman',
 });
 
 /** The class names that define --font-hand and --font-serif. Put them on <html>, once. */

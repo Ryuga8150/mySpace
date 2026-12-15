@@ -38,6 +38,14 @@ textarea {
   outline-offset: 2px;
 }
 
+// On the dark surfaces (film, drawer) the ring is the light one, never the blue that fails there (D-071). A
+// dark surface carries the `on-dark` class (the preview sheet's own selector); the ring helper's `dark`
+// choice does the same for a single component.
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: var(--focus-on-dark);
+}
+
 // Labels: kickers, timecodes, small captions. System mono, never below 12 px (D-072).
 .label {
   font-family: var(--font-mono);
