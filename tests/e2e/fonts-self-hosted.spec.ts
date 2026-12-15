@@ -7,20 +7,22 @@ import { pages, repoRoot } from './support/site.ts';
  * Self-hosted fonts (D-072, NFR-PRIV-01, design-system.md §4): the two typefaces are files of the site itself,
  * so a visit makes no request to a font service or any other host. Two checks:
  *
- *   1. the built output holds exactly three font files (Caveat 400 and 500, Instrument Serif 400), all .woff2,
+ *   1. the built output holds exactly three .woff2 font files (Caveat 400 and 500, Instrument Serif 400),
  *      so no weight or style slips in unseen;
  *   2. on every page, every request goes to the site's own origin, except photo images, which live at their
  *      own public hosts by design (D-152; here they are answered locally under the reserved host example.com).
  */
 
-test('the build holds exactly three font files, all .woff2, in _next/static/media', () => {
+test('the build holds exactly three font files (.woff2) in _next/static/media', () => {
   const folder = path.join(repoRoot, 'out/_next/static/media');
-  const files = readdirSync(folder).sort();
-  expect(files, files.join('\n')).toHaveLength(3);
-  expect(files.every((file) => file.endsWith('.woff2'))).toBe(true);
-  expect(files.filter((file) => file.startsWith('caveat_latin_400'))).toHaveLength(1);
-  expect(files.filter((file) => file.startsWith('caveat_latin_500'))).toHaveLength(1);
-  expect(files.filter((file) => file.startsWith('instrument_serif_latin_400'))).toHaveLength(1);
+  // Only fonts are counted: another kind of file in this folder (an image a component imports) is not a font.
+  const fonts = readdirSync(folder)
+    .filter((file) => file.endsWith('.woff2'))
+    .sort();
+  expect(fonts, fonts.join('\n')).toHaveLength(3);
+  expect(fonts.filter((file) => file.startsWith('caveat_latin_400'))).toHaveLength(1);
+  expect(fonts.filter((file) => file.startsWith('caveat_latin_500'))).toHaveLength(1);
+  expect(fonts.filter((file) => file.startsWith('instrument_serif_latin_400'))).toHaveLength(1);
 });
 
 for (const entry of pages) {

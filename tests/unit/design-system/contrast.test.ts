@@ -475,3 +475,39 @@ describe('the scales (design-system.md §4, §5, §10, §6.1)', () => {
     }
   });
 });
+
+describe('the mess levels match the preview sheet (D-075)', () => {
+  // The preview sheet is the visual reference (D-081, and it wins on visual questions). Its LEVEL table is
+  // the source of the numbers in tokens.scss, so a change to either one fails here.
+  const preview = readFileSync(
+    path.join(repoRoot, 'docs/design/reference/design-system-preview.html'),
+    'utf8',
+  );
+  const table = /const LEVEL=\{([^;]+)\};/.exec(preview)?.[1] ?? '';
+  const levels = [
+    ...table.matchAll(/(\d):\{count:(\d+),rot:([\d.]+),off:(\d+),overlap:(true|false)\}/g),
+  ];
+
+  it('finds levels 1, 2 and 3 in the preview sheet', () => {
+    expect(levels.map((match) => match[1])).toEqual(['1', '2', '3']);
+  });
+
+  it.each([1, 2, 3])(
+    "level %i: scraps, rotation, offset and overlap are the preview sheet's",
+    (n) => {
+      const row = levels.find((match) => Number(match[1]) === n);
+      expect(row, `level ${n} in the preview`).toBeDefined();
+      expect(tokens.get(`--mess-${n}-scraps`)).toBe(row?.[2]);
+      expect(tokens.get(`--mess-${n}-rotation-max`)).toBe(`${row?.[3]}deg`);
+      expect(tokens.get(`--mess-${n}-offset-max`)).toBe(`${row?.[4]}px`);
+      expect(tokens.get(`--mess-${n}-overlap`)).toBe(row?.[5] === 'true' ? '1' : '0');
+    },
+  );
+
+  it('level 0 (tidy mode) has nothing: no scraps, no rotation, no offset, no overlap (D-078)', () => {
+    expect(tokens.get('--mess-0-scraps')).toBe('0');
+    expect(tokens.get('--mess-0-rotation-max')).toBe('0deg');
+    expect(tokens.get('--mess-0-offset-max')).toBe('0px');
+    expect(tokens.get('--mess-0-overlap')).toBe('0');
+  });
+});
