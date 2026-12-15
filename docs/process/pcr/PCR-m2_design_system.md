@@ -12,6 +12,9 @@
 > - 2026-12-15: Owner's decisions: run tasks in parallel where possible, keeping T4 whole ("Keep T4 whole, run 2
 >   now"); the T2 font install is approved ("Approve the install"). The three Sass-scanner hardenings move from T2
 >   to a small task of their own, T1b, run alongside T2. T2 and T1b briefs added.
+> - 2026-12-15: T1b and T2 hand-offs, QA reviews, fixes and re-reviews recorded. Both merged on the owner's approval
+>   ("Yes, merge both"): T1b `2d64dfe`, T2 `d40b398`. The suite passes on the PCR branch; worktrees removed, branches
+>   kept.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -33,8 +36,8 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | Branch | Parent | Depends on | Owns files/modules | Acceptance | Status |
 |---|---|---|---|---|---|
 | `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **merged** (`2be8a78`) |
-| `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | T2 brief | **in progress** |
-| `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **in progress** |
+| `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | T2 brief | **merged** (`d40b398`) |
+| `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **merged** (`2d64dfe`) |
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scraps,scrap-layer,placement}/` | plan T3 | pending |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, `src/design-system/motion/`, `layout.tsx` (mounting, pre-paint script) | plan T4 | pending |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
@@ -259,8 +262,66 @@ file changes, no dependency changes, no edits under `docs/`.
   - modules.md doesn't yet say that only route files import sections.
   - modules.md §10 describes the stylesheet rule more loosely than it is now enforced.
 
+### T1b · Sass-guard hardening: hand-off and reviews (2026-12-15)
+- **Commits:** `efe8cbf`, `309e814`, `6d1c0a2`, `eae1731`, `b6559d8`, all in
+  `tests/unit/guardrails/sass-imports.test.ts` only.
+- **Result:** two layers.
+  - **Text layer:** reads the source. It tracks strings, comments, `url()` and open brackets, and refuses `@import`,
+    non-helper `@use`/`@forward`, escapes, `composes`/`compose-with … from <file>`, `@value … from` and `:import`.
+  - **Compile layer:** compiles each `.scss`/`.sass` with the repository's Sass and the same load path as
+    `next.config.ts`. Every file Sass loads must be inside `src/design-system/helpers/`. The compiled CSS then goes
+    through the text layer.
+  - Covers every stylesheet under `src`, module and global, except the helpers.
+- **QA, three rounds:**
+  - **First review:** recommend merge with fixes. A second `from` in `composes` was missed, and `@IMPORT` in
+    capitals passed.
+  - **Re-review:** recommend merge with fixes. `from"…"` without a space, bracketed `.sass` values and Sass-computed
+    values got through. The orchestrator asked for the compile layer, which closes the whole class rather than one
+    spelling at a time, and extended the guard to global stylesheets after T2's review.
+  - **Final re-check of `b6559d8`:** recommend merge. Fuzzing against the real Sass and CSS-modules loaders found
+    0 evasions in 1,708 loader-importing inputs. An earlier fuzz round found one, the escaped quote outside a
+    string, which `b6559d8` fixes.
+- **Counts:** 1,040 unit tests on the branch.
+
+### T2 · Tokens, fonts and base: hand-off and reviews (2026-12-15)
+- **Commits:** `44614a9`, `f000618`, `1325aaf`, `691ea48`; fixes `e7e5521`, `bf87345`, `db37625`, `38be16d`.
+- **Delivered:**
+  - **Fonts** (the approved install, exact 5.3.1): `caveat-latin-400-normal.woff2`, `caveat-latin-500-normal.woff2`
+    and `instrument-serif-latin-400-normal.woff2`.
+    - Served from the site itself; three files in the output.
+    - Instrument Serif is preloaded, with a Times New Roman-sized fallback.
+  - **Tokens:** the §3.1 roles over a raw palette, the type and spacing scales, `--max-content`, the motion tokens
+    and the mess levels.
+  - **Helpers:** `breakpoint`, `reduced-motion`, `focus-ring(light | dark)`, `scrap-rotation`, reached by
+    `@use 'helpers'` through a Sass load path in `next.config.ts`.
+  - **Base styles:** the reset, the paper background, 16 px body text, the global focus ring (light on dark
+    surfaces, D-071), `.label` and `.visually-hidden`.
+  - **Rules:** `global-stylesheets-only-from-the-global-indexes` and `global-stylesheets-only-from-their-own-folder`.
+  - **Tests:** every §3.3 pair, the mess levels against the preview sheet, exactly three `.woff2` files, and no
+    request outside the site's origin.
+- **QA:** the first review recommended merge with fixes:
+  - global stylesheets bypassed D-155
+  - the Sass `if()` deprecation
+  - four small points
+
+  All were fixed, and the re-review of `38be16d` recommends merge, with nits only.
+- **Visual review:** Home at 390 and 1366 px sent to the owner. Headlines still use the system font until T5 applies
+  `--font-serif`.
+- **Home weight (advisory, NFR-PERF-02):** 152.6 kB before, 176.7 kB after. Nothing uses the preloaded serif yet.
+- **Carried forward:**
+  - T3 and T5 set the `.on-dark` class, or `focus-ring(dark)`, on film and drawer surfaces.
+  - T3's placement code reads the mess levels from the tokens or mirrors them, and tests that they match.
+- **Doc proposals, for later:**
+  - design-system §3.1: the roles `on-film`, `on-film-muted`, `on-drawer`, `on-graveyard` and `epitaph`; the tab
+    role names `tab-beyond-work` and `tab-whats-next`; the new raw colour names
+  - design-system §10: the 60 ms stagger
+  - modules.md §10 and §16: only route files import sections; only `tokens/` and `base/` load global stylesheets
+
 ## Integration and verification
 - **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
   199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
   e2e 191 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Working tree clean.
-
+- **After T1b and T2 (2026-12-15):** merge commits `2d64dfe` and `d40b398`. Clean `npm ci` and `npm run suite` on the
+  PCR branch: exit 0 in 201 s; 41 files, 1,247 unit tests, with the Sass guard now checking T2's real stylesheets; no
+  dependency violations (238 modules); the workflow guard passes; publish 0/0; e2e 202 passed with 1 expected skip;
+  weight 2 passed; Lighthouse passes. Working tree clean.
