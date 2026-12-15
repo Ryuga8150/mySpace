@@ -1,0 +1,10 @@
+// Reduced motion (D-079): when the visitor asks for less motion, nothing animates and everything appears in
+// its final state. Use it to switch a transition or animation off:
+//
+//   .piece { transition: opacity var(--slow) var(--ease);
+//            @include helpers.reduced-motion { transition: none; } }
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
