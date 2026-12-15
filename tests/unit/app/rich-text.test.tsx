@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { RichText } from '@/app/_prose/RichText.tsx';
+import { RichText } from '@/app/_prose/rich-text/index.ts';
 import type { BlockNode } from '@/contract/published/index.ts';
 
 const html = (nodes: BlockNode[], headingBase = 3) =>

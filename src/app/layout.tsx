@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getFrame } from './_data/index.ts';
-import { Frame } from './_frame/Frame.tsx';
+import { Frame } from './_frame/frame/index.ts';
 import { rootMetadata } from './_navigation/metadata.ts';
 
 export function generateMetadata(): Metadata {
