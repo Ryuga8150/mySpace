@@ -16,8 +16,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 /**
  * The Sass import guard (D-155, modules.md section 10 and 16).
  *
- * A component's stylesheet is its own: it never pulls in another component's styles. In any
- * `src/**\/*.module.{scss,sass,css}`, the guard refuses:
+ * A component's stylesheet is its own: it never pulls in another component's styles. In every
+ * `src/**\/*.{scss,sass,css}`, module or global, except the helpers themselves (they forward each
+ * other), the guard refuses:
  *   - `@import` (any letter case), and `@use` / `@forward` of anything but the design-system
  *     helpers (`src/design-system/helpers`), named by load path or by a relative path into it;
  *   - an at-rule written with an escape, or an `@use` / `@forward` URL with a backslash in it;
@@ -283,14 +284,19 @@ function findAllViolations(root: string, file: string, text: string): SassViolat
   return [...findSassViolations(file, text), ...compiledViolations(root, file, text)];
 }
 
-/** Every `*.module.{scss,sass,css}` under `dir`, as repo-relative paths with forward slashes. */
-function moduleStylesheets(dir: string): string[] {
+/** True for a stylesheet the guard covers: any `.scss`, `.sass` or `.css` file except the helpers. */
+function isGuardedStylesheet(file: string): boolean {
+  return /\.(scss|sass|css)$/.test(file) && !file.startsWith(`${HELPERS_DIR}/`);
+}
+
+/** Every guarded stylesheet (module or global) under `dir`, as repo-relative paths with forward slashes. */
+function guardedStylesheets(dir: string): string[] {
   const found: string[] = [];
   const walk = (current: string) => {
     for (const entry of readdirSync(path.join(repoRoot, current), { withFileTypes: true })) {
       const next = `${current}/${entry.name}`;
       if (entry.isDirectory()) walk(next);
-      else if (/\.module\.(scss|sass|css)$/.test(entry.name)) found.push(next);
+      else if (isGuardedStylesheet(next)) found.push(next);
     }
   };
   walk(dir);
@@ -611,6 +617,7 @@ describe('Sass import guard: the compile layer, on examples', () => {
       'src/design-system/helpers/_link.scss': '@mixin plain-link {\n  text-decoration: none;\n}\n',
       'src/design-system/_other.scss': '.from-other {\n  color: red;\n}\n',
       'src/app/_frame/_x.scss': '.from-x {\n  color: blue;\n}\n',
+      'src/design-system/photo/photo.module.scss': '.photo {\n  margin: 0;\n}\n',
     };
     for (const [name, contents] of Object.entries(files)) {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
@@ -731,6 +738,50 @@ describe('Sass import guard: the compile layer, on examples', () => {
     expect(findAllViolations(root, file, source)).toEqual([]);
   });
 
+  describe('a global (non-module) stylesheet', () => {
+    const globalFile = 'src/design-system/base/base.scss';
+
+    it('is refused for @use of a module stylesheet, by both layers', () => {
+      const source = "@use '../photo/photo.module.scss';\n.a { b: c; }\n";
+      expect(text(globalFile, source)).toHaveLength(1);
+      expect(compiled(globalFile, source).map((v) => v.statement)).toContain(
+        'src/design-system/photo/photo.module.scss',
+      );
+      expect(findAllViolations(root, globalFile, source).length).toBeGreaterThan(0);
+    });
+
+    it('is refused for @import and for composes from a file', () => {
+      expect(findAllViolations(root, globalFile, "@import '../photo/photo.module';\n")).not.toEqual(
+        [],
+      );
+      const css = 'src/design-system/base/base.css';
+      expect(findAllViolations(root, css, ".a { composes: b from './x.css'; }\n")).not.toEqual([]);
+    });
+
+    it("is accepted for @use 'helpers'", () => {
+      const source = "@use 'helpers' as h;\n:root { --gap: 4px; }\n.a { @include h.noop; }\n";
+      expect(findAllViolations(root, globalFile, source)).toEqual([]);
+    });
+  });
+
+  it('guards every stylesheet under src except the helpers', () => {
+    for (const file of [
+      'src/design-system/tokens/tokens.scss',
+      'src/design-system/base/base.scss',
+      'src/design-system/base/base.css',
+      'src/design-system/photo/photo.module.scss',
+      'src/app/_frame/box/box.module.sass',
+      'src/design-system/helpers-extra/leak.scss',
+    ])
+      expect(isGuardedStylesheet(file), file).toBe(true);
+    for (const file of [
+      'src/design-system/helpers/_index.scss',
+      'src/design-system/helpers/mixins/_link.scss',
+      'src/design-system/photo/Photo.tsx',
+    ])
+      expect(isGuardedStylesheet(file), file).toBe(false);
+  });
+
   it('reports a stylesheet that does not compile, with the Sass message', () => {
     const violations = compiled(at, "@use 'nowhere';\n");
     expect(violations).toHaveLength(1);
@@ -746,7 +797,7 @@ describe('Sass import guard: the compile layer, on examples', () => {
 });
 
 describe('Sass import guard: the real tree', () => {
-  const stylesheets = moduleStylesheets('src');
+  const stylesheets = guardedStylesheets('src');
   const realRoot = realpathSync(repoRoot);
 
   it('finds the stylesheets (Photo has one)', () => {
