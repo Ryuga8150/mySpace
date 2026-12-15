@@ -1,0 +1,153 @@
+// Design tokens (design-system.md §3 to §6.1 and §10; the preview sheet wins on any visual value).
+//
+// Two layers (D-070). Layer 1 is the raw values: the palette, the scales. Layer 2 is the roles: what a value
+// is for. COMPONENTS USE ROLES ONLY, never a raw value, so a night theme later is a remapping of the roles
+// and no component changes (D-028). v1 ships the day theme only.
+//
+// This file is plain CSS custom properties (Sass builds nothing here). Sass is used for mixins only
+// (D-155, helpers/), never for design values. The contrast test reads this file, so every colour below is
+// checked against the §3.3 pairs.
+//
+// Not defined here: --font-hand and --font-serif. next/font sets them on <html> when the font files load
+// (fonts/fonts.ts, D-072), with a fallback stack, so no request leaves the site (NFR-PRIV-01).
+
+:root {
+  // ---------- Layer 1: raw values ----------
+  // Colours. Names are the preview sheet's (a colour family and a step).
+  --cream-100: #f4efe4;
+  --cream-75: #faf7f0;
+  --cream-50: #fbf8f1;
+  --charcoal-900: #26241f;
+  --stone-600: #6b655a;
+  --stone-500: #8c8371;
+  --brick-600: #b8362b;
+  --slate-600: #3e5c8a;
+  --pine-600: #2b7549;
+  --lemon-300: #f6df6e;
+  --sand-300: #d9d0be;
+  --sand-200: #e7e0d1;
+  --mustard-300: #e9c46a;
+  --clay-300: #d9a38a;
+  --sky-300: #9dbbd0;
+  --sage-300: #b5cda9;
+  --lilac-300: #cdbfe6;
+  --night-950: #141312;
+  --umber-800: #3a2e22;
+  --ash-300: #d9d2c3;
+  // Text colours on the dark and graveyard surfaces: the §3.3 pairs "muted label on film", "light text on
+  // film", "label on dark drawer", "text on graveyard card" and "epitaph" (values from the table).
+  --ivory-200: #eee7d8;
+  --taupe-400: #a39c8e;
+  --wheat-300: #c9b89c;
+  --olive-800: #4a453c;
+  --oxblood-800: #7a2a20;
+
+  // Type (D-072). System stacks for body and labels; the handwriting and editorial faces come from next/font.
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  // The scale: 12 · 14 · 16 · 20 · 24 · 34 · 48 px. Body is never below 16, labels never below 12, meaningful
+  // handwriting never below 20 (NFR-A11Y-03).
+  --t-12: 12px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-24: 24px;
+  --t-34: 34px;
+  --t-48: 48px;
+
+  // Spacing (D-073): every gap uses a value from this scale.
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  // Layout. The one breakpoint, 768 px of viewport width (D-074), lives in helpers/ because a media query
+  // cannot read a custom property.
+  --max-content: 1120px;
+
+  // Motion (D-079, §10). One soft ease-out, no bounce, for everything. Scraps animate position, rotation and
+  // opacity only. Reduced motion turns all of it off (helpers/ reduced-motion).
+  --fast: 150ms; // control feedback, the page-navigation fade
+  --base: 250ms; // expanding a case study or build-log entry
+  --slow: 700ms; // scraps settling
+  --draw: 900ms; // the red-pen circle
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --stagger: 60ms; // the small delay between scraps as they settle (the preview sheet's settle step)
+
+  // Mess levels (D-075, §6.1). What each level means: how many scraps a component gets, how far it may rotate
+  // and shift (a maximum, either way), and whether items may overlap. Values are the preview sheet's LEVEL
+  // table. Level 0 is tidy mode: no scraps, no rotation, no overlap (D-078).
+  --mess-0-scraps: 0;
+  --mess-0-rotation-max: 0deg;
+  --mess-0-offset-max: 0px;
+  --mess-0-overlap: 0;
+  --mess-1-scraps: 1;
+  --mess-1-rotation-max: 1.2deg;
+  --mess-1-offset-max: 4px;
+  --mess-1-overlap: 0;
+  --mess-2-scraps: 2;
+  --mess-2-rotation-max: 2.4deg;
+  --mess-2-offset-max: 8px;
+  --mess-2-overlap: 0;
+  --mess-3-scraps: 3;
+  --mess-3-rotation-max: 4deg;
+  --mess-3-offset-max: 14px;
+  --mess-3-overlap: 1;
+  // Which level each section starts at (§6.1). Mobile drops one level and never goes below 1.
+  --mess-home-desktop: 1;
+  --mess-home-mobile: 1;
+  --mess-workbench-desktop: 1;
+  --mess-workbench-mobile: 1;
+  --mess-timeline-desktop: 2;
+  --mess-timeline-mobile: 1;
+  --mess-whats-next-desktop: 2;
+  --mess-whats-next-mobile: 1;
+  --mess-beyond-work-desktop: 3;
+  --mess-beyond-work-mobile: 2;
+
+  // ---------- Layer 2: roles (components use these only) ----------
+  // Surfaces
+  --paper: var(--cream-100); // page background
+  --card: var(--cream-50); // cards and panels
+  --receipt: var(--cream-75); // receipt, ticket and boarding-pass surfaces
+  --surface-film: var(--night-950); // contact sheet and film strip
+  --surface-drawer: var(--umber-800); // the drawer of unfinished projects
+  --surface-graveyard: var(--ash-300); // graveyard cards
+
+  // Text and marks
+  --ink: var(--charcoal-900); // body text, headings, chip text and borders
+  --ink-muted: var(--stone-600); // secondary text and labels
+  --red-pen: var(--brick-600); // red-pen asides, emphasis, hover state
+  --postmark: var(--slate-600); // postmarks, links where used
+  --status-shipped: var(--pine-600); // "Final cut", "closed"
+  --highlighter: var(--lemon-300); // highlight behind ink text only (D-071)
+  --tape: rgba(232, 196, 104, 0.6); // tape scraps
+
+  // Text on the dark and graveyard surfaces
+  --on-film: var(--ivory-200);
+  --on-film-muted: var(--taupe-400);
+  --on-drawer: var(--wheat-300);
+  --on-graveyard: var(--olive-800);
+  --epitaph: var(--oxblood-800); // handwriting on a graveyard card
+
+  // Decoration only, never interactive (D-071)
+  --edge: var(--sand-300);
+  --grid: var(--sand-200);
+
+  // Interactive boundaries and focus (D-071): at least 3:1 against the surface next to them.
+  --control-border: var(--stone-500);
+  --focus: var(--slate-600); // focus outline on light surfaces
+  --focus-on-dark: var(--cream-100); // focus outline on --surface-film and --surface-drawer
+
+  // Index-card tabs, in section order: Home, Workbench, Beyond Work, Timeline, What's Next.
+  --tab-home: var(--mustard-300);
+  --tab-workbench: var(--clay-300);
+  --tab-beyond-work: var(--sky-300);
+  --tab-timeline: var(--sage-300);
+  --tab-whats-next: var(--lilac-300);
+}
