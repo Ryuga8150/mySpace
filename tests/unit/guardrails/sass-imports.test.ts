@@ -1,29 +1,45 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as sass from 'sass';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * The Sass import guard (D-155, modules.md §10 and §16).
+ * The Sass import guard (D-155, modules.md section 10 and 16).
  *
- * A component's stylesheet is its own: it never pulls in another component's styles. So in any
- * `src/**\/*.module.{scss,sass,css}`:
- *   - `@import` is refused in any letter case (it is deprecated, and it would copy another file's rules into
- *     this one; `@IMPORT` is plain CSS to Sass, but css-loader still follows it);
- *   - `@use` and `@forward` must be written in lowercase and may name only the design-system helpers (`src/design-system/helpers`: mixins for
- *     style patterns, never values), either by the load-path name (`helpers`, `helpers/mixins`) or by a
- *     relative path that lands inside that folder;
- *   - an `@use`/`@forward` URL containing a backslash is refused (Sass unescapes it: `'helpers/\2e\2e/other'`
- *     resolves to `helpers/../other`, past the check), and so is any at-rule whose name is written with an
- *     escape (`@\75se '../x'` compiles as `@use`);
- *   - CSS Modules `composes: a from '<file>'` is refused too, in any letter case, and `compose-with` with it: it
- *     pulls in another file's classes the same way (`from global` is fine, it names no file, and so is a bare
- *     `composes: a`). Every `from` in the value is checked, not just the first: the loader reads
- *     `x from global, y from './z'` as an import of `./z`;
- *   - CSS Modules `@value x from '<file>'` and `:import('<file>') { ... }` are refused for the same reason (a
- *     plain `@value x: #fff;` is fine).
+ * A component's stylesheet is its own: it never pulls in another component's styles. In any
+ * `src/**\/*.module.{scss,sass,css}`, the guard refuses:
+ *   - `@import` (any letter case), and `@use` / `@forward` of anything but the design-system
+ *     helpers (`src/design-system/helpers`), named by load path or by a relative path into it;
+ *   - an at-rule written with an escape, or an `@use` / `@forward` URL with a backslash in it;
+ *   - CSS Modules `composes` / `compose-with` with a `from` that is not the bare word `global`
+ *     (every `from` in the value counts, not only the first);
+ *   - CSS Modules `@value ... from <file>` and `:import(...)`.
  *
- * The scanner is tested here on in-memory examples, then run on the real tree.
+ * It works in two layers, because a text scan alone keeps being evaded:
+ *   1. The text layer (`findSassViolations`) reads the source. It is quick and names the
+ *      offending line, but it sees only what is written, not what Sass works out from variables
+ *      or interpolation.
+ *   2. The compile layer (`compiledViolations`) compiles each `.scss` / `.sass` file with the
+ *      repo's Sass, with `src/design-system` as the load path. Every file Sass loaded
+ *      (`loadedUrls`) must be the file itself or sit inside the helpers folder. It then runs the
+ *      text layer on the compiled CSS, where variables and interpolation are already resolved.
+ *
+ * Limits: a plain `.css` module has no Sass pass, so only the text layer reads it. A stylesheet
+ * that does not compile is reported as a failure. The loaders' own rules are mirrored here, not
+ * run, so a loader change could open a route that neither layer knows about.
+ *
+ * Both layers are tested on in-memory examples (compiled against a scratch folder that stands
+ * in for the repo), then run on the real tree.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -102,33 +118,61 @@ function isHelpersUrl(url: string, file: string): boolean {
   return name === 'helpers' || name.startsWith('helpers/');
 }
 
-/** Every rule a stylesheet breaks. `file` is the repo-relative path with forward slashes; `text` its contents. */
+/**
+ * Where the statement that starts at `from` ends: at `;`, at a `{` or `}` that opens or closes a block, or
+ * (in the indented syntax) at a line break. A `(`, `[` or `#{` that is still open carries it past a line break
+ * and past a `}`, so `composes: (\n  y from './z'\n)` is read whole.
+ */
+function statementEnd(masked: string, from: number, indented: boolean): number {
+  let depth = 0;
+  for (let i = from; i < masked.length; i += 1) {
+    const char = masked[i];
+    if (char === '#' && masked[i + 1] === '{') {
+      depth += 1;
+      i += 1;
+    } else if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') depth = Math.max(0, depth - 1);
+    else if (char === ';') return i;
+    else if (char === '}') {
+      if (depth === 0) return i;
+      depth -= 1;
+    } else if (char === '{' && depth === 0) return i;
+    else if (char === '\n' && indented && depth === 0) return i;
+  }
+  return masked.length;
+}
+
+/**
+ * The text layer: every rule a stylesheet breaks, found by reading its source. `file` is the repo-relative
+ * path with forward slashes; `text` its contents. It cannot see what Sass computes (see `compiledViolations`).
+ */
 function findSassViolations(file: string, text: string): SassViolation[] {
   const { masked, plain } = scan(text, file);
-  // In the indented .sass syntax a statement ends at the line break.
-  const rest = file.endsWith('.sass') ? '[^;{}\\n]*' : '[^;{}]*';
+  const indented = file.endsWith('.sass');
   const found: SassViolation[] = [];
   const lineOf = (index: number) => masked.slice(0, index).split('\n').length;
   const tidy = (statement: string) => statement.replace(/\s+/g, ' ').trim();
+  /** Every statement that starts where `start` matches: its match, its line, its text, and its masked text. */
+  const statements = (start: RegExp) =>
+    [...masked.matchAll(start)].map((match) => {
+      const end = statementEnd(masked, match.index, indented);
+      return {
+        match,
+        line: lineOf(match.index),
+        statement: tidy(plain.slice(match.index, end)),
+        inMasked: masked.slice(match.index, end),
+      };
+    });
 
   // An at-rule named with an escape (`@\75se`) is read by Sass as the plain name, but no pattern below would
   // see it, so any escape in an at-rule name is refused outright.
-  for (const match of masked.matchAll(new RegExp(`@[\\w-]*\\\\${rest}`, 'g'))) {
-    found.push({
-      file,
-      line: lineOf(match.index),
-      statement: tidy(plain.slice(match.index, match.index + match[0].length)),
-      reason: 'an at-rule written with an escape is refused',
-    });
+  for (const { line, statement } of statements(/@[\w-]*\\/g)) {
+    found.push({ file, line, statement, reason: 'an at-rule written with an escape is refused' });
   }
 
-  for (const match of masked.matchAll(
-    new RegExp(`@(import|use|forward)(?![\\w\\\\])${rest}`, 'gi'),
-  )) {
+  for (const { match, line, statement } of statements(/@(import|use|forward)(?![\w\\])/gi)) {
     const spelled = match[1] ?? '';
     const kind = spelled.toLowerCase();
-    const statement = tidy(plain.slice(match.index, match.index + match[0].length));
-    const line = lineOf(match.index);
     if (kind === 'import') {
       found.push({ file, line, statement, reason: '@import is refused (use @use of the helpers)' });
       continue;
@@ -161,19 +205,17 @@ function findSassViolations(file: string, text: string): SassViolation[] {
       });
   }
 
-  for (const match of masked.matchAll(
-    new RegExp(`\\b(?:composes|compose-with)\\s*:${rest}`, 'gi'),
-  )) {
-    const statement = tidy(plain.slice(match.index, match.index + match[0].length));
+  for (const { line, statement } of statements(/\b(?:composes|compose-with)\s*:/gi)) {
     // Every `from` counts: the loader splits `a from global, b from './x'` at the last one, so a first
-    // `from global` proves nothing. A target other than the bare word `global` names a file.
-    const fromFile = [...statement.matchAll(/\bfrom\s+(\S*)/gi)].some(
-      (from) => !/^global(?:,|$)/.test(from[1] ?? ''),
+    // `from global` proves nothing. A target other than the bare word `global` names a file. A quote may
+    // follow `from` directly (`from"./z"`): Sass prints it back with a space.
+    const fromFile = [...statement.matchAll(/\bfrom(?![\w-])\s*(\S*)/gi)].some(
+      (from) => !/^global(?:[,)\]]|$)/.test(from[1] ?? ''),
     );
     if (fromFile)
       found.push({
         file,
-        line: lineOf(match.index),
+        line,
         statement,
         reason: 'composes ... from a file is refused (only `from global` is allowed)',
       });
@@ -181,14 +223,9 @@ function findSassViolations(file: string, text: string): SassViolation[] {
 
   // `@value a, b from 'file'` (or from a bare name, which the loader also reads as a file). The test runs on
   // the masked text, so a `from` inside a string value is not mistaken for the keyword.
-  for (const match of masked.matchAll(new RegExp(`@value\\b${rest}`, 'gi'))) {
-    if (/\sfrom\s+['"\w-]/i.test(match[0]))
-      found.push({
-        file,
-        line: lineOf(match.index),
-        statement: tidy(plain.slice(match.index, match.index + match[0].length)),
-        reason: '@value ... from a file is refused',
-      });
+  for (const { line, statement, inMasked } of statements(/@value\b/gi)) {
+    if (/(?:^|[\s,)\]])from(?![\w-])\s*['"\w-]/i.test(inMasked.slice('@value'.length)))
+      found.push({ file, line, statement, reason: '@value ... from a file is refused' });
   }
 
   // ICSS `:import('file') { ... }`, the form `composes ... from` and `@value ... from` are turned into.
@@ -201,6 +238,49 @@ function findSassViolations(file: string, text: string): SassViolation[] {
     });
   }
   return found.sort((a, b) => a.line - b.line);
+}
+
+/** The compile layer: what Sass loads and produces for a `.scss` / `.sass` file (see the header). */
+function compiledViolations(root: string, file: string, text: string): SassViolation[] {
+  if (file.endsWith('.css')) return [];
+  let result: sass.CompileResult;
+  try {
+    result = sass.compileString(text, {
+      syntax: file.endsWith('.sass') ? 'indented' : 'scss',
+      url: pathToFileURL(path.join(root, file)),
+      loadPaths: [path.join(root, 'src/design-system')],
+      logger: sass.Logger.silent,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return [{ file, line: 1, statement: '', reason: `does not compile: ${message}` }];
+  }
+  const found: SassViolation[] = [];
+  for (const url of result.loadedUrls) {
+    const loaded =
+      url.protocol === 'file:'
+        ? path.relative(root, fileURLToPath(url)).split(path.sep).join('/')
+        : url.href;
+    if (loaded !== file && !loaded.startsWith(`${HELPERS_DIR}/`))
+      found.push({
+        file,
+        line: 1,
+        statement: loaded,
+        reason: `Sass loaded a file outside the design-system helpers (${HELPERS_DIR})`,
+      });
+  }
+  for (const violation of findSassViolations(file.replace(/\.(scss|sass)$/, '.css'), result.css))
+    found.push({
+      ...violation,
+      file,
+      reason: `in the compiled CSS: ${violation.reason}`,
+    });
+  return found;
+}
+
+/** Both layers. `root` is the (real) path of the repo, or of a scratch folder laid out like it. */
+function findAllViolations(root: string, file: string, text: string): SassViolation[] {
+  return [...findSassViolations(file, text), ...compiledViolations(root, file, text)];
 }
 
 /** Every `*.module.{scss,sass,css}` under `dir`, as repo-relative paths with forward slashes. */
@@ -516,8 +596,158 @@ describe('Sass import guard: the scanner, on examples', () => {
   });
 });
 
+describe('Sass import guard: the compile layer, on examples', () => {
+  const at = 'src/app/_frame/box/box.module.scss';
+  const atSass = 'src/app/_frame/box/box.module.sass';
+  const inDesignSystem = 'src/design-system/box/box.module.scss';
+  let root = '';
+
+  // A scratch folder laid out like the repo, with a small stand-in for the helpers (they are not built yet).
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(path.join(tmpdir(), 'sass-guard-')));
+    const files: Record<string, string> = {
+      'src/design-system/helpers/_index.scss': "@forward 'mixins';\n@forward 'link';\n",
+      'src/design-system/helpers/_mixins.scss': '@mixin noop {\n  margin: 0;\n}\n',
+      'src/design-system/helpers/_link.scss': '@mixin plain-link {\n  text-decoration: none;\n}\n',
+      'src/design-system/_other.scss': '.from-other {\n  color: red;\n}\n',
+      'src/app/_frame/_x.scss': '.from-x {\n  color: blue;\n}\n',
+    };
+    for (const [name, contents] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+      writeFileSync(path.join(root, name), contents);
+    }
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  const text = (file: string, source: string) => findSassViolations(file, source);
+  const compiled = (file: string, source: string) => compiledViolations(root, file, source);
+
+  // [what it is, file, source, caught by the text layer, caught by the compile layer]
+  const probes: [string, string, string, boolean, boolean][] = [
+    // No space after `from`: Sass prints it back with one, which is what the loader reads.
+    [
+      'no space: from global,y from"./z"',
+      at,
+      '.a { composes: x from global,y from"./z"; }',
+      true,
+      true,
+    ],
+    ["no space: from'./z'", at, ".a { composes: y from'./z'; }", true, true],
+    [
+      'no space, .sass: from global,y from"./z"',
+      atSass,
+      '.a\n  composes: x from global,y from"./z"\n',
+      true,
+      true,
+    ],
+    ["no space, .sass: from'./z'", atSass, ".a\n  composes: y from'./z'\n", true, true],
+    // .sass values that run on across line breaks inside brackets.
+    [
+      '.sass parens over lines (1)',
+      atSass,
+      ".a\n  composes: (x from global,\n  y from './z')\n",
+      true,
+      true,
+    ],
+    [
+      '.sass parens over lines (2)',
+      atSass,
+      ".a\n  composes: (\n    y from './z'\n  )\n",
+      true,
+      true,
+    ],
+    // Values Sass works out: the source never says `composes: ... from './z'`.
+    ['computed property name', at, "$p: composes;\n.a { #{$p}: y from './z'; }", false, true],
+    ['interpolated string', at, '.a { composes: x from global, #{\'y from "./z"\'}; }', true, true],
+    ['variable value', at, "$v: y from './z';\n.a { composes: $v; }", false, true],
+    ['interpolated from', at, "$f: from;\n.a { composes: y #{$f} './z'; }", false, true],
+    // Imports of another file.
+    ["@use '../x' as x", at, "@use '../x' as x;\n.a { b: c; }", true, true],
+    ["@import '../x'", at, "@import '../x';\n.a { b: c; }", true, true],
+    ['escaped @use URL', at, "@use 'helpers/\\2e\\2e/other';\n.a { b: c; }", true, true],
+    [
+      'escaped @forward URL',
+      inDesignSystem,
+      "@forward 'helpers/\\2e\\2e/other';\n.a { b: c; }",
+      true,
+      true,
+    ],
+    ['escaped at-rule name', at, "@\\75se '../x';\n.a { b: c; }", true, true],
+    [
+      '@import of a CSS url',
+      at,
+      "@import url('https://example.com/a.css');\n.a { b: c; }",
+      true,
+      true,
+    ],
+    ['@import of a .css file', at, "@import 'other.css';\n.a { b: c; }", true, true],
+    [
+      '@value from a file',
+      at,
+      "@value primary from './other.module.css';\n.a { b: c; }",
+      true,
+      true,
+    ],
+    [':import', at, ":import('./other.module.css') { imported: b; }\n.a { b: c; }", true, true],
+  ];
+
+  it.each(probes)('refuses %s', (_name, file, source, byText, byCompile) => {
+    expect(text(file, source).length > 0, 'text layer').toBe(byText);
+    expect(compiled(file, source).length > 0, 'compile layer').toBe(byCompile);
+    expect(findAllViolations(root, file, source).length).toBeGreaterThan(0);
+  });
+
+  it('settles a loaded file conclusively, whatever the URL looks like', () => {
+    const violations = compiled(at, "@use 'helpers/\\2e\\2e/other';\n.a { b: c; }");
+    expect(violations.map((v) => v.statement)).toEqual(['src/design-system/_other.scss']);
+  });
+
+  it('compiles a file that uses the helpers, and passes it', () => {
+    const source = "@use 'helpers' as h;\n@use 'helpers/link';\n.a { @include h.noop; }\n";
+    expect(compiled(at, source)).toEqual([]);
+    expect(findAllViolations(root, at, source)).toEqual([]);
+    const result = sass.compileString(source, {
+      url: pathToFileURL(path.join(root, at)),
+      loadPaths: [path.join(root, 'src/design-system')],
+    });
+    expect(result.loadedUrls.map((url) => path.relative(root, fileURLToPath(url)))).toContain(
+      path.join('src/design-system/helpers/_mixins.scss'),
+    );
+  });
+
+  it.each([
+    ["@forward 'helpers/link';\n.a { b: c; }", inDesignSystem],
+    ["@use '../helpers/mixins';\n.a { b: c; }", inDesignSystem],
+    ["@use 'helpers' as h;\n.a { composes: a; }", at],
+    ['.a { composes: a from global; }\n.b { composes: x from global,y from global; }', at],
+    ['.a { composes: a b; }', at],
+    ['.a::before { content: "\\201C"; }', at],
+    ['.a::after { content: "\\2014 \\"quoted\\""; }', at],
+    ['@value primary: #fff;\n.a { color: primary; }', at],
+    ['$gap: 4px;\n.a { margin: $gap; composes: b from global; }', at],
+    ['.a\n  composes: b from global\n  color: red\n', atSass],
+    ["@use 'helpers' as h\n.a\n  @include h.noop\n", atSass],
+  ])('still accepts %s', (source, file) => {
+    expect(findAllViolations(root, file, source)).toEqual([]);
+  });
+
+  it('reports a stylesheet that does not compile, with the Sass message', () => {
+    const violations = compiled(at, "@use 'nowhere';\n");
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.reason).toContain('does not compile');
+    expect(violations[0]?.reason).toContain("Can't find stylesheet");
+  });
+
+  it('leaves a plain .css module to the text layer', () => {
+    const file = 'src/design-system/box/box.module.css';
+    expect(compiled(file, "@import 'x';")).toEqual([]);
+    expect(findAllViolations(root, file, "@import 'x';")).toHaveLength(1);
+  });
+});
+
 describe('Sass import guard: the real tree', () => {
   const stylesheets = moduleStylesheets('src');
+  const realRoot = realpathSync(repoRoot);
 
   it('finds the stylesheets (Photo has one)', () => {
     expect(stylesheets).toContain('src/design-system/photo/photo.module.scss');
@@ -525,7 +755,7 @@ describe('Sass import guard: the real tree', () => {
 
   it('finds no @import, no @use or @forward outside the helpers, and no composes from a file', () => {
     const violations = stylesheets.flatMap((file) =>
-      findSassViolations(file, readFileSync(path.join(repoRoot, file), 'utf8')),
+      findAllViolations(realRoot, file, readFileSync(path.join(realRoot, file), 'utf8')),
     );
     expect(violations).toEqual([]);
   });
