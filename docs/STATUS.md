@@ -1,6 +1,6 @@
 # Status board
 
-> **Status:** Live · **Last updated:** 2026-12-14
+> **Status:** Live · **Last updated:** 2026-12-15
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. Waiting-on-owner list and known issue moved from `_handoff/04-open-items-and-next.md`.
@@ -19,19 +19,22 @@
 > - 2026-12-14: STATUS refresh merged (`01a1893`). D-154 (owner-confirmed): staging and the Vercel setup deferred to M5; M1 is verified locally. Next actions rewritten.
 > - 2026-12-14: `develop` pushed (`82033a5`), both workflows green with the deploy skipped. Local part of the M1 verification list passed ([process/m1-verification.md](process/m1-verification.md)). Next: Phase E.
 > - 2026-12-14: M1 done: baseline merged into `main` (`79fb0bd`) and pushed with `develop`; all GitHub runs green. Next: M2 planning. Roadmap reviewed (M1 end).
+> - 2026-12-15: M2 plan (Revision 3) approved; D-155–D-157 confirmed (component folders, M2/M3 component boundary, visibility at v1 with the commit boundary). Phase A on `docs/m2_setup`. Next actions rewritten.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** **M1 done** (2026-12-14). The baseline is merged into `main` (`79fb0bd`) and pushed; `checks` and
-  `content-build` passed on GitHub for `main` and `develop`. M1 was verified locally; staging and the Vercel
-  setup wait for M5 (D-154). Records: [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md),
-  [process/m1-verification.md](process/m1-verification.md). **Next: M2 planning**, with its usual gates.
+- **Phase:** **M2 started.** The M2 plan (Revision 3) was approved on 2026-12-15, with D-155–D-157. Phase A (docs) is
+  on `docs/m2_setup`; the PCR `PCR-m2_design_system` (T1–T7) starts after Phase A is merged and on a separate
+  go-ahead. M1 is done (baseline `79fb0bd` on `main`; records:
+  [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md),
+  [process/m1-verification.md](process/m1-verification.md)).
 - **What exists:** the content contract and templates, the publish pipeline (check → resolve → build → verify),
   the unstyled site skeleton built from sample fixtures under a SAMPLE DATA banner, CI workflows with the
   credential guard, and the guardrails (dependency check, browser, accessibility, page-weight and Lighthouse checks).
-- **Version control:** GitHub Free, repository **public** for now (D-153: no personal or confidential information
-  is committed while public; it goes private before such content, by M4 at the latest). On `origin`:
+- **Version control:** GitHub Free, repository **public**; visibility is decided at the v1 release stage (D-157).
+  Only content approved for publication is committed; never private contact details, secrets, confidential
+  employer information or unpublished private material (D-157). On `origin`:
   `main` (`79fb0bd`, the M1 baseline), `develop`, `docs/m1_setup` and `PCR-m1_foundations`. Every change goes through a
   branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
@@ -71,17 +74,19 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch). A repository setting,
-   so the owner changes it.
-2. **M2 plan:** the primary session drafts it for owner review (tasks, files, order), including the owner's
-   preference that each component has its own folder with its `.tsx` and `.module.scss`. M2 starts only on
-   the owner's approval of the plan and a separate go-ahead.
-3. **After M1:** propose the doc updates collected in the PCR record (implementation details canonical docs don't
-   yet say) and review the PCR backlog, alongside the M2 plan.
-4. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
+1. **Owner review** of Phase A on `docs/m2_setup` (D-155–D-157, modules.md §16, roadmap, STATUS), then approval to
+   merge it into `develop`.
+2. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch), if not done yet.
+3. **M2 Phase B:** a separate go-ahead to open `PCR-m2_design_system` and start T1 (component folders). Every task
+   merge, the PCR merge, each push and the `main` baseline each need their own approval. The font install in T2
+   needs its own approval too.
+4. **M1 documentation follow-ups:** seven proposals, for the owner to approve, change or drop one by one; none
+   blocks M2 (listed in the approved M2 plan, §9).
+5. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
    the `PCR-m1_foundations` worktree (the branch is kept, D-117).
-5. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
+6. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
    M1 verification list on staging, before the release gate.
+7. **At the v1 release stage (D-157):** the owner decides repository visibility.
 
 ## Waiting on the owner (real content)
 - [x] Corrections to prototype v1, or "lock it" as the reference design. *Locked as-is, 2026-12-10 (D-012).*
