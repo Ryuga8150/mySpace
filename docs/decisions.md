@@ -1,6 +1,6 @@
 # Decision log
 
-> **Status:** Live · **Last updated:** 2026-12-14
+> **Status:** Live · **Last updated:** 2026-12-15
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
@@ -17,6 +17,7 @@
 > - 2026-12-13: M1 planning approved. Added D-150–D-152 (owner-confirmed). D-141, D-145 and D-056 marked Superseded by D-152; D-055 and D-099 marked partly superseded by D-152; D-144 marked partly superseded by D-150; D-105 and D-113 marked clarified by D-151. D-059, D-069 and D-097 marked partly superseded by D-152 (media stage removed), with owner approval.
 > - 2026-12-14: Added D-153 (owner-confirmed): the repository is public until private content is ready. D-150 marked partly superseded by D-153.
 > - 2026-12-14: Added D-154 (owner-confirmed): staging and every Vercel step are deferred to M5. D-105 and D-143 marked partly superseded by D-154.
+> - 2026-12-15: M2 plan (Revision 3) approved. Added D-155–D-157 (owner-confirmed). D-153 marked partly superseded by D-157.
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -962,7 +963,7 @@ Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. T
 - **Details:** [product/content-model.md](product/content-model.md) §8 · [tech/evaluation.md](tech/evaluation.md) §9
 
 ### D-153 · Public repository until private content is ready
-- **Status:** Confirmed · **Date:** 2026-12-14 · **Step:** M1
+- **Status:** Confirmed, partly superseded by D-157 (its timing and reminder) · **Date:** 2026-12-14 · **Step:** M1
 - **Decision:** **Partly supersedes D-150** (its "the repository stays private" control). <br>• The repository is **public** for now. The owner made it public on 2026-12-14 so CI runs can be read without signing in. <br>• **While it is public, nothing personal or confidential is committed:** no phone number, private contact details, confidential ION details or unpublished personal material. A repository's history stays public even after it goes private, so this rule applies to every commit made while public. <br>• It goes **private before any such content is added**, and at the latest before M4 (real content). The owner switches it; the primary session reminds the owner before the first real-content branch. <br>• The staging token's compensating controls become: the full-suite credential guard; QA review of every `.github/` change; write access limited to the owner; Vercel Deployment Protection on staging; and GitHub withholding secrets from workflows started by forks. The residual risk D-150 accepted is otherwise unchanged.
 - **Why:** The owner wanted CI results readable without signing in, and the repository holds no private information yet. Making it private again later is a settings change; committing private data while public isn't reversible.
 - **Alternatives considered:** Keep it private (D-150 as written) and read CI runs signed in.
@@ -975,3 +976,28 @@ Recorded when the M1 plan (Revision 4 with corrections C1–C10) was approved. T
 - **Alternatives considered:** Staging at M1 as planned (D-105, roadmap). Deferring, but setting up Vercel once before M4 so a hosting surprise shows up earlier (offered; the owner chose M5).
 - **Accepted trade-offs:** a difference between Vercel and the local test server would show up only at M5, close to launch. Until M5 nobody reviews the site on a shared address; real content (M4) is reviewed in local preview.
 - **Details:** [process/roadmap.md](process/roadmap.md) §1 · [tech/evaluation.md](tech/evaluation.md) §14 · [process/workflow.md](process/workflow.md) §7
+
+## M2 (2026-12-15)
+Recorded when the M2 plan (Revision 3) was approved. The owner confirmed all three entries explicitly.
+
+### D-155 · One folder per component
+- **Status:** Confirmed · **Date:** 2026-12-15 · **Step:** M2
+- **Decision:** <br>• **Each component has its own folder** holding its `.tsx` and its `.module.scss`. A `.module.scss` is **imported only by its own component** (owner, 2026-12-14). <br>• **A component** is a `.tsx` file that exports a React component. Its folder is named in kebab case (`tabs/Tabs.tsx`), and **one folder holds one component**: components are never grouped, even when they share styles. <br>• **No empty stylesheets:** a component with no styles of its own has its folder without a `.module.scss`; the stylesheet is added when it gets styles. <br>• **`index.ts` is each folder's public face.** Other code imports the folder's `index.ts`, never the `.tsx` inside it. <br>• **Non-component modules** (`.ts` files that export functions or data, such as `_data/load.ts`) aren't components: they stay as plain modules at their area's level, outside this rule. <br>• **Shared styling** never imports another component's stylesheet. Shared values are CSS custom properties from the tokens (D-070); a shared style pattern is a Sass mixin in `src/design-system/helpers/` (patterns only, never values); a shared visual piece becomes its own design-system component, used by composition. <br>• **Enforced:** dependency rules (a stylesheet imported only from its own folder; component folders entered only through `index.ts`) and a test that refuses any Sass `@import`, and any `@use` or `@forward` other than the helpers.
+- **Why:** The owner prefers each component's code and styles kept together in their own folder. One component per folder keeps the ownership of every style clear.
+- **Alternatives considered:** One stylesheet per component in a flat folder (proposed first); grouping closely related components, such as `SiteLink` and `ExternalLink`, in one folder with one stylesheet (proposed in Revision 2; the owner chose one folder per component).
+- **Details:** [architecture/modules.md](architecture/modules.md) §16
+
+### D-156 · Components in M2 and M3
+- **Status:** Confirmed · **Date:** 2026-12-15 · **Step:** M2
+- **Decision:** **Clarifies D-110's "components" for M2 and M3.** <br>• **M2** builds the reusable, content-agnostic design-system **primitives**, which take plain values (modules.md §4): status label, chip, red-pen aside, place list, the photo slot with its caption, the scrap pieces and the scrap layer, placement, motion styles, and the frame pieces. <br>• **M3** builds the **entry components** (project card, trip card, exhibit card, Timeline row, case-study panel, build-log entry, ticket, the receipt variants), each in the M3 PCR of the section that first uses it, from the primitives. They are still design-system components that take plain values; the entry presenters map contract data onto them (modules.md §6). <br>• The M2 milestone's scope is unchanged.
+- **Why:** Entry components are designed best against the section layout that uses them, and nothing is built ahead of its use. M2 stays smaller.
+- **Alternatives considered:** Build every entry component in M2, before any section uses it.
+- **Details:** [process/roadmap.md](process/roadmap.md) §1
+
+### D-157 · Repository visibility at the v1 release, and what may be committed while public
+- **Status:** Confirmed · **Date:** 2026-12-15 · **Step:** M2
+- **Decision:** **Partly supersedes D-153** (its "private before any such content is added, and at the latest before M4" timing, and the reminder before the first real-content branch). <br>• **Visibility is decided at the v1 release stage.** Until then the repository may stay public, and the question isn't raised again before M4. D-153's compensating controls for the staging token are unchanged. <br>• **May be committed while public:** real portfolio content **intentionally approved for publication**: entries, copy and blocks written to be published; the published contact links (the résumé Gmail, LinkedIn, GitHub, LeetCode, the public résumé link); public photo URLs with their alt text and captions; employer and project details in the form approved for the public site (for ION, relative metrics only). <br>• **May not be committed while public:** private contact details (the phone number, NFR-PRIV-02; a home address; any email other than the published one); secrets (tokens, keys, credentials); confidential employer information (absolute metrics, internal system or client names, non-public plans); unpublished or private material (drafts, notes or photos not approved for publication, private documents). Drafts are visible in a public repository even though the site doesn't publish them, so a draft is committed only if its content could be public. <br>• **Before every push:** the pipeline's phone check in the suite; a repository search for the phone number and for any email other than the published one; a search for secret patterns; and, for branches with real content, the owner confirms the content is approved for publication and ION material keeps to relative metrics.
+- **Why:** The owner's direction: keep CI readable without signing in and decide visibility with the release, without blocking real content in M4. History stays public, so the commit boundary still applies to every commit.
+- **Alternatives considered:** Keep D-153's timing (private at the latest before M4).
+- **Details:** [STATUS.md](STATUS.md) (version control)
+
