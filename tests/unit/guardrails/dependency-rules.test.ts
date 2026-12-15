@@ -145,6 +145,8 @@ const files: Record<string, string> = {
   'src/app/_frame/box/box.module.scss': '.box {\n  margin: 0;\n}\n',
   'src/app/_frame/box/index.ts': "export { Box } from './Box.tsx';\n",
   'src/app/_frame/box/Box.test.tsx': "import { Box } from './Box.tsx';\nexport const t = Box;\n",
+  // A route file in a folder whose name has regex characters.
+  'src/app/projects/[id]/ok-route.ts': 'export const route = 1;\n',
   'src/app/ok-enters-through-index.ts':
     "import { Box } from './_frame/box/index.ts';\nexport const y = Box;\n",
   // VIOLATIONS
@@ -154,6 +156,14 @@ const files: Record<string, string> = {
     "import styles from './box.module.scss';\nexport const s = styles;\n",
   'src/app/bad-imports-component-file.ts':
     "import { Box } from './_frame/box/Box.tsx';\nexport const y = Box;\n",
+  'src/app/_frame/box/Box.styles.test.tsx':
+    "import styles from './box.module.scss';\nexport const t = styles;\n",
+  'src/app/projects/[id]/page.tsx':
+    "import styles from '../../_frame/box/box.module.scss';\nexport const Page = styles;\n",
+  'tests/outside.test.tsx':
+    "import { Box } from '@/app/_frame/box/Box.tsx';\nexport const t = Box;\n",
+  // Sections are reached only by route files.
+  'src/app/_shared/leak.ts': "export { Alpha } from '../_sections/alpha-view/index.ts';\n",
 
   // --- Top-level modules added later --------------------------------------------------------------
   'src/extras/ok.ts':
@@ -243,13 +253,17 @@ const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
   ['client-components-stay-out-of-server-code', 'src/app/_data/BadClientLoaderTransitive.tsx'],
   ['stylesheets-imported-only-from-their-own-folder', 'src/app/_frame/other/Other.tsx'],
   ['stylesheets-imported-only-by-a-component', 'src/app/_frame/box/box-styles.ts'],
-  ['component-folders-are-entered-through-index', 'src/app/_frame/other/Other.tsx'],
+  ['stylesheets-imported-only-by-a-component', 'src/app/_frame/box/Box.styles.test.tsx'],
+  ['stylesheets-imported-only-by-a-component', 'src/app/projects/[id]/page.tsx'],
+  ['component-folders-are-not-entered-from-another-folder', 'src/app/_frame/other/Other.tsx'],
   ['component-folders-are-entered-through-index', 'src/app/bad-imports-component-file.ts'],
+  ['component-folders-are-entered-through-index', 'tests/outside.test.tsx'],
+  ['only-sections-and-routes-import-sections', 'src/app/_shared/leak.ts'],
   [
     'component-folders-are-entered-through-index',
     'src/design-system/bad-imports-component-file.ts',
   ],
-  ['component-folders-are-entered-through-index', 'src/design-system/badge/Badge.tsx'],
+  ['component-folders-are-not-entered-from-another-folder', 'src/design-system/badge/Badge.tsx'],
   ['new-top-level-modules-do-not-import-the-app', 'src/extras/bad-imports-app.ts'],
   ['new-top-level-modules-do-not-import-the-app', 'src/bad-imports-app-from-the-root.ts'],
   [
@@ -278,10 +292,10 @@ beforeAll(() => {
   symlinkSync(path.join(repoRoot, 'node_modules'), path.join(project, 'node_modules'));
   const run = spawnSync(
     process.execPath,
-    [depcruise, '--config', config, '--output-type', 'json', 'src'],
+    [depcruise, '--config', config, '--output-type', 'json', 'src', 'tests'],
     { cwd: project, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
   );
-  const plain = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+  const plain = spawnSync(process.execPath, [depcruise, '--config', config, 'src', 'tests'], {
     cwd: project,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
@@ -328,8 +342,8 @@ describe('dependency rules, with seeded violations', () => {
 });
 
 describe('dependency rules, on the real code', () => {
-  it('finds no violation in src/', () => {
-    const run = spawnSync(process.execPath, [depcruise, '--config', config, 'src'], {
+  it('finds no violation in src/ and tests/', () => {
+    const run = spawnSync(process.execPath, [depcruise, '--config', config, 'src', 'tests'], {
       cwd: repoRoot,
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
