@@ -75,6 +75,38 @@ describe('every scrap piece is hidden from screen readers (D-076)', () => {
   });
 });
 
+describe('the red-pen marks stretch to fill their box, as the sheet’s SVGs do', () => {
+  // A mask image is drawn inside its box at the shape's own aspect ratio unless the SVG says
+  // preserveAspectRatio="none". Without it a circle around a short phrase is letterboxed: narrower than the
+  // box it was given. So every mark's shape must carry it.
+  const css = sass.compile(
+    path.join(repoRoot, 'src/design-system/red-pen-mark/red-pen-mark.module.scss'),
+    { loadPaths: [path.join(repoRoot, 'src/design-system')] },
+  ).css;
+  const shapes = [
+    ...css.matchAll(
+      /data-mark=["']?(\w+)["']?\]\s*\{[^}]*?mask-image:\s*url\("data:image\/svg\+xml,([^"]+)"\)/g,
+    ),
+  ].map((match) => [match[1] ?? '', decodeURIComponent(match[2] ?? '')] as const);
+
+  it('has a shape for each of the four marks', () => {
+    expect(shapes.map(([variant]) => variant).sort()).toEqual([
+      'arrow',
+      'circle',
+      'strike',
+      'underline',
+    ]);
+  });
+
+  for (const variant of ['circle', 'underline', 'arrow', 'strike']) {
+    it(`${variant}: the shape is stretched (preserveAspectRatio none) and fills the box`, () => {
+      const svg = shapes.find(([name]) => name === variant)?.[1] ?? '';
+      expect(svg).toMatch(/<svg [^>]*preserveAspectRatio='none'/);
+      expect(css).toMatch(/mask-size:\s*100% 100%/);
+    });
+  }
+});
+
 describe('the highlighter: the one piece that wraps text (D-077)', () => {
   it('keeps the words, emphasised as <strong>, and is not hidden, because hiding it would hide the words', () => {
     const html = markup(<Highlighter>a sample result</Highlighter>);
