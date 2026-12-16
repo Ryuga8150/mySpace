@@ -2,6 +2,8 @@ export {
   LEVELS,
   MIN_GAP,
   REFERENCE_ITEM,
+  maxReach,
+  minGap,
   mobileLevel,
   place,
   reach,

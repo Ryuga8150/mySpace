@@ -5,12 +5,15 @@ import { describe, expect, it } from 'vitest';
 import {
   LEVELS,
   MIN_GAP,
+  maxReach,
+  minGap,
   REFERENCE_ITEM,
   mobileLevel,
   place,
   placementStyle,
   reach,
   type MessLevel,
+  type Placement,
 } from '@/design-system/placement/index.ts';
 
 /**
@@ -104,10 +107,22 @@ describe('place: the same inputs give the same placement (D-083)', () => {
     expect(Math.abs(mean)).toBeLessThan(0.2);
   });
 
-  it('rejects a level that is not 0 to 3', () => {
-    expect(() => place('a', 'b', 4 as MessLevel)).toThrow(RangeError);
-    expect(() => place('a', 'b', -1 as MessLevel)).toThrow(RangeError);
-    expect(() => place('a', 'b', 1.5 as MessLevel)).toThrow(RangeError);
+  it('rejects a level that is not 0 to 3, including names every object answers to', () => {
+    for (const bad of [
+      4,
+      -1,
+      1.5,
+      Number.NaN,
+      'constructor',
+      '__proto__',
+      'toString',
+      'hasOwnProperty',
+      '1',
+      null,
+      undefined,
+    ]) {
+      expect(() => place('a', 'b', bad as unknown as MessLevel), String(bad)).toThrow(RangeError);
+    }
   });
 });
 
@@ -271,5 +286,107 @@ describe('placementStyle', () => {
     expect(style['--place-x-m']).toBe(`${mobile.offsetX}px`);
     expect(style['--place-pull-d']).toBe(`${desktop.pullUp}px`);
     expect(placementStyle(desktop, mobile)).toEqual(style);
+  });
+});
+
+describe('maxReach and minGap: the worst case from the level limits, not from a sample', () => {
+  const SIZES = [
+    { width: 360, height: 240 },
+    { width: 1120, height: 200 },
+    { width: 328, height: 500 },
+    { width: 720, height: 240 },
+    { width: 100, height: 100 },
+    { width: 1120, height: 40 },
+    { width: 40, height: 600 },
+  ];
+  const SOME_SEEDS = SEEDS.slice(0, 1500);
+
+  it('is never exceeded by a placement, on any side, for any size and level (many seeds)', () => {
+    let exceeded = 0;
+    for (const size of SIZES) {
+      for (const level of LEVEL_NUMBERS) {
+        const bound = maxReach(size, level);
+        for (const seed of SOME_SEEDS) {
+          for (const context of CONTEXTS) {
+            const r = reach(place(seed, context, level), size);
+            if (
+              r.up > bound.up + 1e-9 ||
+              r.down > bound.down + 1e-9 ||
+              r.left > bound.left + 1e-9 ||
+              r.right > bound.right + 1e-9
+            )
+              exceeded += 1;
+          }
+        }
+      }
+    }
+    expect(exceeded).toBe(0);
+  });
+
+  it('is reached by the worst placement the level allows (so it is a bound, not a guess)', () => {
+    for (const size of SIZES) {
+      for (const level of [1, 2, 3] as const) {
+        const rules = LEVELS[level];
+        const bound = maxReach(size, level);
+        // The turned box is widest at the level's largest angle, or sooner for a very flat item (where its
+        // diagonal lines up with an axis), so each axis is tried at its own worst angle.
+        const degrees = (radians: number) => (radians * 180) / Math.PI;
+        const worstAt = (rotation: number): Placement => ({
+          level,
+          rotation,
+          offsetX: rules.offsetMax,
+          offsetY: rules.offsetMax / 2,
+          pullUp: rules.overlap ? 12 : 0,
+          scraps: [],
+        });
+        const flat = Math.min(rules.rotationMax, degrees(Math.atan2(size.height, size.width)));
+        const tall = Math.min(rules.rotationMax, degrees(Math.atan2(size.width, size.height)));
+        // The worst shift is towards one side, so that side meets the bound; the opposite side is smaller.
+        expect(reach(worstAt(flat), size).right).toBeCloseTo(bound.right, 6);
+        expect(reach(worstAt(tall), size).down).toBeCloseTo(bound.down, 6);
+        // Shifted the other way, the upward side meets its bound too (it adds the pull-up).
+        const upward = { ...worstAt(tall), offsetY: -rules.offsetMax / 2 };
+        expect(reach(upward, size).up).toBeCloseTo(bound.up, 6);
+      }
+    }
+  });
+
+  it('gives the figures QA measured: level 2, 1120 by 200 needs 27.4 px; 328 by 500 needs 18.3 px', () => {
+    const wide = maxReach({ width: 1120, height: 200 }, 2);
+    expect(wide.up).toBeGreaterThan(27);
+    expect(wide.up).toBeLessThan(28);
+    const tall = maxReach({ width: 328, height: 500 }, 2);
+    expect(tall.left).toBeGreaterThan(18);
+    expect(tall.left).toBeLessThan(18.5);
+  });
+
+  it('says the reference item needs no more than MIN_GAP at levels 0 to 2, and more at level 3', () => {
+    for (const level of [0, 1, 2] as const)
+      expect(minGap(REFERENCE_ITEM, level)).toBeLessThanOrEqual(MIN_GAP);
+    expect(minGap(REFERENCE_ITEM, 3)).toBeGreaterThan(MIN_GAP);
+  });
+
+  it('asks for a bigger gap for a bigger item, and none at level 0', () => {
+    expect(minGap({ width: 1120, height: 200 }, 2)).toBe(55);
+    expect(minGap({ width: 1120, height: 200 }, 2)).toBeGreaterThan(minGap(REFERENCE_ITEM, 2));
+    expect(minGap({ width: 1120, height: 200 }, 0)).toBe(0);
+  });
+
+  it('a gap of minGap keeps neighbours apart for every seed at levels 1 and 2 (facing sides never meet)', () => {
+    let touching = 0;
+    for (const size of SIZES) {
+      for (const level of [1, 2] as const) {
+        const gap = minGap(size, level);
+        for (const seed of SOME_SEEDS) {
+          // Two items one above the other: the upper one's `down` plus the lower one's `up` fit in the gap.
+          const upper = reach(place(seed, 'timeline/row', level), size);
+          const lower = reach(place(`${seed}-next`, 'timeline/row', level), size);
+          if (upper.down + lower.up > gap) touching += 1;
+          // Side by side: the left one's `right` plus the right one's `left`.
+          if (upper.right + lower.left > gap) touching += 1;
+        }
+      }
+    }
+    expect(touching).toBe(0);
   });
 });

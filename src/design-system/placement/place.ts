@@ -112,9 +112,10 @@ const round = (value: number, places: number) => {
  * way as at level 3, and the first scraps stay where they were.
  */
 export function place(seed: string, context: string, level: MessLevel): Placement {
-  const rules = LEVELS[level];
-  if (rules === undefined)
+  // Own keys only: a plain `LEVELS[level]` would also answer to 'constructor' or '__proto__'.
+  if (typeof level !== 'number' || !Object.hasOwn(LEVELS, level))
     throw new RangeError(`place(): mess level must be 0, 1, 2 or 3, not ${String(level)}`);
+  const rules = LEVELS[level];
 
   const next = generator(hash(`${seed.length}:${seed}|${context}`));
   const rotation = next() * 2 - 1;
@@ -170,9 +171,12 @@ export interface Reach {
  * slots. The guarantee this module gives, and the tests prove over many seeds: at levels 0, 1 and 2 there is
  * no pull-up, and any item up to `REFERENCE_ITEM` reaches at most `MIN_GAP / 2` past its slot on every side,
  * so two such neighbours at least `MIN_GAP` apart never touch. Level 3 is the one that may (pull-up of 4 to 12
- * px, a shift of up to 14 px and a turn of up to 4 degrees), and does. A larger item turned the same angle
- * reaches further, so a section that lays out something wider than the reference item checks it with this
- * function, or leaves a bigger gap.
+ * px, a shift of up to 14 px and a turn of up to 4 degrees), and does.
+ *
+ * A LARGER item turned the same angle reaches further: at level 2 a 1120 by 200 item reaches 27 px (the
+ * Timeline and What's Next are level 2 on desktop), a 328 by 500 item 18 px. For any other size, ask
+ * `minGap(size, level)`: the gap that item needs at that level, as a worst case worked out from the level's
+ * limits and not from a sample of seeds. `maxReach()` is the same bound per side.
  */
 export function reach(placement: Placement, size: ItemSize): Reach {
   const angle = (placement.rotation * Math.PI) / 180;
@@ -189,8 +193,48 @@ export function reach(placement: Placement, size: ItemSize): Reach {
   };
 }
 
-/** The smallest gap, in pixels, between neighbouring slots that levels 0 to 2 are designed for (the `--s-6` step). */
+/**
+ * The smallest gap, in pixels, between neighbouring slots that levels 0 to 2 are designed for (the `--s-6`
+ * step), for items up to `REFERENCE_ITEM`. For a larger item use `minGap()`.
+ */
 export const MIN_GAP = 32;
 
 /** The largest item, in pixels, that the no-overlap guarantee of levels 0 to 2 covers. */
 export const REFERENCE_ITEM: ItemSize = { width: 360, height: 240 };
+
+/**
+ * The worst `reach()` any placement at this level can have for an item this size, per side, from the
+ * level's limits alone (the biggest turn and the biggest shift, both at once, whatever the seed).
+ *
+ * The turned box grows with the angle up to the point where the item's diagonal lies along an axis
+ * (`tan a = height / width` for the width, `tan a = width / height` for the height); a very flat item at a big
+ * angle can pass it, so the biggest value is taken at the level's largest angle or at that point, whichever
+ * comes first. The upward side includes the level's greatest pull-up (12 px at level 3, where overlap is
+ * allowed on purpose).
+ */
+export function maxReach(size: ItemSize, level: MessLevel): Reach {
+  const rules = LEVELS[level];
+  const limit = (rules.rotationMax * Math.PI) / 180;
+  const { width, height } = size;
+  // The largest turned width and height over the angles from 0 to the limit.
+  const peak = (own: number, other: number) => {
+    const best = Math.min(limit, Math.atan2(other, own));
+    return own * Math.cos(best) + other * Math.sin(best);
+  };
+  const turnedX = (peak(width, height) - width) / 2;
+  const turnedY = (peak(height, width) - height) / 2;
+  const side = Math.max(0, turnedX + rules.offsetMax);
+  const down = Math.max(0, turnedY + rules.offsetMax / 2);
+  return { up: down + (rules.overlap ? 12 : 0), down, left: side, right: side };
+}
+
+/**
+ * The gap, in whole pixels, to leave between two neighbouring items of this size at this level so that they
+ * never touch, whatever their seeds: what one reaches towards the other, plus what the other does, side by
+ * side or one above the other, whichever needs more. At level 3 the pull-up is deliberate overlap, and this
+ * is the gap that would stop even that.
+ */
+export function minGap(size: ItemSize, level: MessLevel): number {
+  const reached = maxReach(size, level);
+  return Math.ceil(Math.max(reached.left + reached.right, reached.up + reached.down));
+}
