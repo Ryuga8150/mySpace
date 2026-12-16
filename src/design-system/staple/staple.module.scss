@@ -1,0 +1,14 @@
+@use 'helpers';
+
+// A small open bracket, drawn with a border (the preview sheet's `.s-staple`), in the muted ink role.
+.staple {
+  width: 22px;
+  height: 6px;
+  border: 2px solid var(--ink-muted);
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+
+  @include helpers.tidy {
+    display: none;
+  }
+}

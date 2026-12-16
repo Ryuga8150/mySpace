@@ -1,0 +1,28 @@
+@use 'helpers';
+
+.texture {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  @include helpers.tidy {
+    display: none;
+  }
+}
+
+// The paper grain (the preview sheet's own filter): fractal noise, tinted with the ink colour's values at
+// 5% strength, tiled every 120 px. The SVG is written inline, so there is no request and no file to ship. A
+// data address cannot read a custom property, so the tint is the ink role's value written out once here.
+.paper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .12 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+// Graph paper: 24 px squares, one pixel lines in the `grid` role.
+.grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

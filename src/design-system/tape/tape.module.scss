@@ -1,0 +1,14 @@
+@use 'helpers';
+
+// 84 by 22 px, the translucent `tape` role, one hairline of shadow so it reads as lying on the page (the
+// preview sheet's `.s-tape`). The shadow is the ink role at a low strength, not a new colour.
+.tape {
+  width: 84px;
+  height: 22px;
+  background: var(--tape);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+
+  @include helpers.tidy {
+    display: none;
+  }
+}

@@ -1,0 +1,40 @@
+@use 'helpers';
+
+// The pen stroke: the red-pen role, drawn as a mask over a flat red box, so the colour is a role and the
+// shape is one small path (the preview sheet's `.s-circle`, `.s-underline`, `.s-arrow`, with its shapes). Each
+// shape is stretched to fill the box, as the sheet's SVGs were (`preserveAspectRatio="none"`), and its view
+// box has a 4-unit margin so the round line ends are not cut off by the mask. A mark is drawn on top of paper
+// or a card; red must never sit on the highlighter (D-071).
+.mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--red-pen);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: 100% 100%;
+
+  // Circle: stroke 2.2.
+  &[data-mark='circle'] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 208 68'%3E%3Cpath d='M30 8C80-2 170 2 192 22c14 16-30 34-100 34C30 56 2 44 6 28 10 14 40 6 70 6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  // Underline: stroke 2.
+  &[data-mark='underline'] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 124 14'%3E%3Cpath d='M2 6c30-4 70-4 116 0' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  // Arrow: stroke 2.
+  &[data-mark='arrow'] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 64 34'%3E%3Cpath d='M4 24c14-2 30-8 46-18M50 6l-10 1M50 6l-4 9' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  // Strike: a line a little wavier than the underline, stroke 2.
+  &[data-mark='strike'] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 124 14'%3E%3Cpath d='M2 6c24 2 64-5 116-1' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  @include helpers.tidy {
+    display: none;
+  }
+}
