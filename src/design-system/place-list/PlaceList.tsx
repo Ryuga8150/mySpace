@@ -18,7 +18,9 @@ export function PlaceList({ places, label, className }: PlaceListProps) {
   if (places.length === 0) return null;
   const classes = className === undefined ? styles.list : `${styles.list} ${className}`;
   return (
-    <ul className={classes} {...(label === undefined ? {} : { 'aria-label': label })}>
+    // `role="list"` is explicit on purpose: WebKit stops announcing a list as a list when `list-style: none`
+    // is set (as the stylesheet does), so the role puts the semantics back.
+    <ul className={classes} role="list" {...(label === undefined ? {} : { 'aria-label': label })}>
       {places.map((place, index) => (
         <li key={`${index}:${place}`} className={styles.place}>
           {place}

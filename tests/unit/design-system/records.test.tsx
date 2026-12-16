@@ -102,6 +102,8 @@ describe('PlaceList', () => {
   it('is a list with one item per place, in order', () => {
     const html = markup(<PlaceList places={['One', 'Two', 'Three']} label="Places visited" />);
     expect(html).toMatch(/^<ul /);
+    // Explicit, because WebKit drops list semantics from a list with list-style none.
+    expect(html).toContain('role="list"');
     expect(html).toContain('aria-label="Places visited"');
     expect([...html.matchAll(/<li [^>]*>([^<]*)<\/li>/g)].map((m) => m[1])).toEqual([
       'One',
