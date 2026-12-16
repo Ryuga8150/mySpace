@@ -7,7 +7,8 @@ import styles from './red-pen-mark.module.scss';
  * mode, so the thing they point at must be understandable without them.
  *
  * It fills the box it is put in; the scrap layer, or the caller, sizes and places that box. `data-mark`
- * names the variant, for the styles that animate it.
+ * names the variant, for the styles that animate it. The circle is for short phrases: its ends taper, so it
+ * crosses the first and last letters of a long one (the numbers are in red-pen-mark.module.scss).
  *
  * Why the stroke is in the stylesheet and not an inline <svg>: the publish check refuses any page text that
  * looks like a phone number (D-010), and SVG coordinates ("0 0 200 60", "30 56 2 44 6 28 10 14") are runs of

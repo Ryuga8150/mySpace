@@ -1,10 +1,19 @@
 @use 'helpers';
 
 // The pen stroke: the red-pen role, drawn as a mask over a flat red box, so the colour is a role and the
-// shape is one small path (the preview sheet's `.s-circle`, `.s-underline`, `.s-arrow`, with its shapes). Each
-// shape is stretched to fill the box, as the sheet's SVGs were (`preserveAspectRatio="none"`), and its view
-// box has a 4-unit margin so the round line ends are not cut off by the mask. A mark is drawn on top of paper
-// or a card; red must never sit on the highlighter (D-071).
+// shape is one small path (the preview sheet's `.s-circle`, `.s-underline`, `.s-arrow`, with the sheet's own
+// shapes and view boxes; the strike is the underline's wavier sibling).
+//
+// - The shape is stretched to fill the box, as the sheet's SVGs were (`preserveAspectRatio='none'`).
+// - The stroke keeps its width when the shape is stretched (`vector-effect='non-scaling-stroke'`): the same
+//   2 px pen on a 90 px phrase and on a 500 px card, instead of swelling to 6 to 9 px on a big box.
+// - Red TEXT must never sit on the highlighter (4.4:1, D-071). A red STROKE that crosses it is fine (4.36:1
+//   is not a text pair, and the words stay ink).
+//
+// The ring is for SHORT phrases. It is an ellipse that reaches about 95% of the box's width and 89% of its
+// height, so its ends taper: around text wider than roughly 130 px, with the default inset of 10 px on each
+// side, it crosses the first and last letters. A longer phrase needs about 7.5% of its width as the inset on
+// each side (a 600 px phrase: 44 px), which makes a huge ring, so use the underline there.
 .mark {
   display: block;
   width: 100%;
@@ -16,22 +25,22 @@
 
   // Circle: stroke 2.2.
   &[data-mark='circle'] {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 208 68' preserveAspectRatio='none'%3E%3Cpath d='M30 8C80-2 170 2 192 22c14 16-30 34-100 34C30 56 2 44 6 28 10 14 40 6 70 6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M30 8C80-2 170 2 192 22c14 16-30 34-100 34C30 56 2 44 6 28 10 14 40 6 70 6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   }
 
   // Underline: stroke 2.
   &[data-mark='underline'] {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 124 14' preserveAspectRatio='none'%3E%3Cpath d='M2 6c30-4 70-4 116 0' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6c30-4 70-4 116 0' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   }
 
   // Arrow: stroke 2.
   &[data-mark='arrow'] {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 64 34' preserveAspectRatio='none'%3E%3Cpath d='M4 24c14-2 30-8 46-18M50 6l-10 1M50 6l-4 9' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30' preserveAspectRatio='none'%3E%3Cpath d='M4 24c14-2 30-8 46-18M50 6l-10 1M50 6l-4 9' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   }
 
   // Strike: a line a little wavier than the underline, stroke 2.
   &[data-mark='strike'] {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 124 14' preserveAspectRatio='none'%3E%3Cpath d='M2 6c24 2 64-5 116-1' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6c24 2 64-5 116-1' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   }
 
   @include helpers.tidy {

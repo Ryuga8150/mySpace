@@ -9,7 +9,12 @@ import { CircledFrame } from '@/design-system/circled-frame/index.ts';
 import { Doodle } from '@/design-system/doodle/index.ts';
 import { FilmEdge } from '@/design-system/film-edge/index.ts';
 import { Highlighter } from '@/design-system/highlighter/index.ts';
-import { mobileLevel, place, type MessLevel } from '@/design-system/placement/index.ts';
+import {
+  mobileLevel,
+  place,
+  type MessLevel,
+  type Placement,
+} from '@/design-system/placement/index.ts';
 import { PostmarkStamp } from '@/design-system/postmark-stamp/index.ts';
 import { RedPenMark } from '@/design-system/red-pen-mark/index.ts';
 import { ScrapLayer, type ScrapSpec } from '@/design-system/scrap-layer/index.ts';
@@ -89,6 +94,18 @@ describe('the red-pen marks stretch to fill their box, as the sheet’s SVGs do'
     ),
   ].map((match) => [match[1] ?? '', decodeURIComponent(match[2] ?? '')] as const);
 
+  it('uses the sheet’s own view boxes, so the ring is the size the sheet draws', () => {
+    const boxes = Object.fromEntries(
+      shapes.map(([variant, svg]) => [variant, /viewBox='([^']*)'/.exec(svg)?.[1]]),
+    );
+    expect(boxes).toEqual({
+      circle: '0 0 200 60',
+      underline: '0 0 120 10',
+      arrow: '0 0 60 30',
+      strike: '0 0 120 10',
+    });
+  });
+
   it('has a shape for each of the four marks', () => {
     expect(shapes.map(([variant]) => variant).sort()).toEqual([
       'arrow',
@@ -102,6 +119,8 @@ describe('the red-pen marks stretch to fill their box, as the sheet’s SVGs do'
     it(`${variant}: the shape is stretched (preserveAspectRatio none) and fills the box`, () => {
       const svg = shapes.find(([name]) => name === variant)?.[1] ?? '';
       expect(svg).toMatch(/<svg [^>]*preserveAspectRatio='none'/);
+      // The pen keeps its width when the shape is stretched (a 2 px line on a phrase and on a whole card).
+      expect(svg).toMatch(/<path [^>]*vector-effect='non-scaling-stroke'/);
       expect(css).toMatch(/mask-size:\s*100% 100%/);
     });
   }
@@ -227,6 +246,55 @@ describe('ScrapLayer', () => {
       expect(html).toContain(`data-scrap-kind="${spec.kind}"`);
       expect(html).toMatch(/aria-hidden="true"[^>]*>(<div|<span)[^>]*aria-hidden="true"/);
     }
+  });
+
+  it('writes the desktop placement as -d and the mobile placement as -m, never the other way round', () => {
+    // Two unrelated placements, so a swap shows: the numbers of one never equal the other's.
+    const desktop = place('entry-desktop', 'home/exhibit', 3);
+    const mobile = place('entry-mobile', 'home/exhibit', 2);
+    const html = markup(<ScrapLayer scraps={SPECS} desktop={desktop} mobile={mobile} />);
+    const tags = slots(html);
+    /** The custom properties of one slot's style, by name. */
+    const styleOf = (tag: string) =>
+      new Map(
+        (/style="([^"]*)"/.exec(tag)?.[1] ?? '')
+          .split(';')
+          .filter(Boolean)
+          .map((declaration) => declaration.split(':') as [string, string]),
+      );
+    tags.slice(0, 2).forEach((tag, index) => {
+      const style = styleOf(tag);
+      const d = desktop.scraps[index];
+      const m = mobile.scraps[index];
+      expect(d?.along).not.toBe(m?.along);
+      for (const key of ['along', 'across', 'turn'] as const) {
+        expect(style.get(`--scrap-${key}-d`)).toBe(String(d?.[key]));
+        expect(style.get(`--scrap-${key}-m`)).toBe(String(m?.[key]));
+      }
+    });
+  });
+
+  it('draws as many scrap slots as the DESKTOP placement has, and marks those the mobile one lacks', () => {
+    const scrap = { along: 0.5, across: 0.5, turn: 0 };
+    const base = { level: 2, rotation: 0, offsetX: 0, offsetY: 0, pullUp: 0 } as const;
+    const withScraps = (count: number): Placement => ({
+      ...base,
+      scraps: Array.from({ length: count }, () => scrap),
+    });
+    const count = (desktop: Placement, mobile: Placement) => {
+      const found = slots(markup(<ScrapLayer scraps={SPECS} desktop={desktop} mobile={mobile} />));
+      return {
+        all: found.length,
+        desktopOnly: found.filter((tag) => tag.includes('desktopOnly')).length,
+      };
+    };
+    // The desktop count decides how many are drawn, whatever the mobile one says.
+    expect(count(withScraps(2), withScraps(3))).toEqual({ all: 2, desktopOnly: 0 });
+    expect(count(withScraps(3), withScraps(0))).toEqual({ all: 3, desktopOnly: 3 });
+    expect(count(withScraps(3), withScraps(1))).toEqual({ all: 3, desktopOnly: 2 });
+    expect(count(withScraps(0), withScraps(3))).toEqual({ all: 0, desktopOnly: 0 });
+    // And never more than the scraps it was given.
+    expect(count(withScraps(4), withScraps(4)).all).toBe(SPECS.length);
   });
 
   it('reads no source of the content contract', () => {
