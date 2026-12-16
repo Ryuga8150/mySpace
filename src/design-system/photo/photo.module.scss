@@ -1,12 +1,23 @@
-// Structure only. M2 styles the slots (frames, tape, shadows); this keeps each one a fixed shape (D-080).
+@use 'helpers';
 
+// The photo frame and its caption (design-system.md §7.1 and §11, D-080). The slot's fixed shape is the
+// first rule of this file and is unchanged from M1: the space is reserved before the photo loads.
+
+// The frame: card colour with a thin edge, a little padding like a print. `edge` is decoration only (D-071),
+// which is all the border is.
 .photo {
   margin: 0;
+  padding: var(--s-2);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
 }
 
 .slot {
   aspect-ratio: var(--photo-aspect, 4 / 3);
   overflow: hidden;
+  // What shows before the photo arrives, and in an empty slot: a quiet tint of the edge colour on the card.
+  background: color-mix(in srgb, var(--edge) 40%, var(--card));
 }
 
 .image {
@@ -16,6 +27,18 @@
   object-fit: cover;
 }
 
+// The caption is content (D-076): handwriting at the 20 px step, ink on card (14.6:1, §3.3). In tidy mode the
+// same words switch to the body font (D-078). Pages that show a captioned photo load the handwriting font.
 .caption {
-  margin: 0;
+  margin: var(--s-2) 0 0;
+  color: var(--ink);
+  font-family: var(--font-hand, cursive);
+  font-size: var(--t-20);
+  line-height: 1.15;
+
+  @include helpers.tidy {
+    font-family: var(--font-body);
+    font-size: var(--t-16);
+    line-height: 1.5;
+  }
 }
