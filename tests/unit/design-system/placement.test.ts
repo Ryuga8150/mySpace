@@ -198,6 +198,13 @@ describe('place: levels 1 and 2 never overlap (design-system.md §6.1)', () => {
     expect(widest).toBeGreaterThan(MIN_GAP / 2 - 5);
   });
 
+  it('the pull-up range is the preview sheet\u2019s own: 4 to 12 px (`4 + r() * 8` in design-system-preview.html)', () => {
+    // Literals on purpose. The constants are the one place the range is written in the code, and the sheet
+    // sets it; so changing either end is a design change that has to fail here and be decided, not slip by.
+    expect(PULL_UP_MIN).toBe(4);
+    expect(PULL_UP_MAX).toBe(12);
+  });
+
   it('level 3 does overlap: it pulls up PULL_UP_MIN to PULL_UP_MAX px (4 to 12) and reaches past half the gap', () => {
     let beyond = 0;
     let pullOutOfRange = 0;
