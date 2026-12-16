@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
+/*
+ * Behaviours' internal helper (see settle-section/index.ts for the module card).
+ */
+
 /**
  * Does the visitor ask for reduced motion? (D-079, NFR-A11Y-03: reduced motion turns off all animation.)
  *

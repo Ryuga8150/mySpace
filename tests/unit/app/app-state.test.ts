@@ -76,6 +76,28 @@ describe('App state: tidy mode (D-041)', () => {
     expect(storage.writes).toEqual([]);
   });
 
+  it('lets one throwing listener neither starve the others nor escape the call that changed the state', () => {
+    const { state } = make(() => fakeStorage());
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const before = vi.fn();
+      const after = vi.fn();
+      state.subscribe(before);
+      state.subscribe(() => {
+        throw new Error('a listener bug');
+      });
+      state.subscribe(after);
+      expect(() => state.setTidy(true)).not.toThrow();
+      expect(() => state.markPlayed('a')).not.toThrow();
+      expect(before).toHaveBeenCalledTimes(2);
+      expect(after).toHaveBeenCalledTimes(2);
+      expect(state.isTidy()).toBe(true);
+      expect(quiet).toHaveBeenCalledTimes(2);
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+
   it('stops telling a listener that unsubscribed', () => {
     const { state } = make(() => fakeStorage());
     const heard = vi.fn();
@@ -91,7 +113,10 @@ describe('App state: tidy mode (D-041)', () => {
 
     const refreshed = make(() => tab);
     expect(refreshed.state.isTidy()).toBe(true);
-    // The store also puts data-tidy back, in case the pre-paint script could not.
+    // Reading never touches the page (it happens while React renders)...
+    expect(refreshed.root.attributes.has('data-tidy')).toBe(false);
+    // ...but the first subscription (made in an effect) puts data-tidy back, in case the pre-paint script could not.
+    refreshed.state.subscribe(() => {});
     expect(refreshed.root.attributes.get('data-tidy')).toBe('on');
 
     expect(make(() => fakeStorage()).state.isTidy()).toBe(false);

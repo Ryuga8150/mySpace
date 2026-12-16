@@ -1,5 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 
+/*
+ * Behaviours' internal helper (see settle-section/index.ts for the module card).
+ */
+
 const noSubscription = (): (() => void) => () => {};
 
 /** True during the hydration pass (adopting the server's markup), false in every later render. */

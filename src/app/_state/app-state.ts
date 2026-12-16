@@ -44,7 +44,7 @@ export interface AppState {
   shouldPlay(key: string): boolean;
   /** Record that this animation has played, so it won't play again in this tab. */
   markPlayed(key: string): void;
-  /** Hear every change. Returns the function that stops listening. */
+  /** Hear every change, and put `data-tidy` in step with the state. Returns the function that stops listening. */
   subscribe(listener: () => void): () => void;
 }
 
@@ -86,7 +86,7 @@ export function createAppState(env: AppStateEnv): AppState {
     }, undefined);
   }
 
-  /** Reads the tab's storage once, the first time anything asks. After that, memory is the truth. */
+  /** Reads the tab's storage once, the first time anything asks. After that, memory is the truth. It changes nothing in the page. */
   function load(): void {
     if (loaded) return;
     loaded = true;
@@ -95,11 +95,18 @@ export function createAppState(env: AppStateEnv): AppState {
     for (const key of attempt(() => parsePlayed(store?.getItem(PLAYED_KEY) ?? null), [])) {
       played.add(key);
     }
-    syncAttribute();
   }
 
+  // A listener that throws is that listener's bug: it must not stop the others from hearing the change, and it
+  // must not escape into setTidy or markPlayed (the toggle would then look broken). It is reported to the console.
   const emit = (): void => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of [...listeners]) {
+      try {
+        listener();
+      } catch (error) {
+        console.error('An App state listener threw:', error);
+      }
+    }
   };
 
   function setTidy(on: boolean): void {
@@ -134,6 +141,11 @@ export function createAppState(env: AppStateEnv): AppState {
       emit();
     },
     subscribe(listener) {
+      // Subscribing happens in an effect, not while rendering, so this is the safe moment to make sure
+      // `data-tidy` agrees with the state (the pre-paint script normally set it already: a no-op). Reading the
+      // state during a render never touches the page.
+      load();
+      syncAttribute();
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
