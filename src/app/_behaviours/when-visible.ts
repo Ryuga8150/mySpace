@@ -1,3 +1,7 @@
+/*
+ * Behaviours' internal helper (see settle-section/index.ts for the module card).
+ */
+
 /**
  * Calls `onVisible` once, when `element` first scrolls into view. Returns the function that stops watching
  * (React runs it when an effect is cleaned up, including the extra clean-up strict mode does in development).
@@ -7,8 +11,10 @@
  * settles at once. The call is deferred, never synchronous, so a caller's state update is not made while its
  * effect is still running.
  *
- * The bottom tenth of the screen doesn't count as "in view": a section whose very top edge has just appeared
- * hasn't really arrived yet.
+ * "In view" means any part of the section is on the screen. (An earlier version ignored the bottom tenth of the
+ * screen, and a short section sitting entirely inside it at the end of a page never counted. Reaching the
+ * screen at all is the simplest rule that settles every section a visitor can see, and one far below the fold
+ * still waits.)
  *
  * The browser is injected so a test can use a fake.
  */
@@ -18,10 +24,7 @@ export interface VisibilityObserverLike {
 }
 export type ObserverConstructor = new (
   callback: (entries: ReadonlyArray<{ readonly isIntersecting: boolean }>) => void,
-  options?: { readonly rootMargin?: string },
 ) => VisibilityObserverLike;
-
-export const ROOT_MARGIN = '0px 0px -10% 0px';
 
 export function whenVisible(
   element: Element,
@@ -35,14 +38,11 @@ export function whenVisible(
   };
   if (Observer === undefined) return soon();
   try {
-    const observer: VisibilityObserverLike = new Observer(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        onVisible();
-      },
-      { rootMargin: ROOT_MARGIN },
-    );
+    const observer: VisibilityObserverLike = new Observer((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      onVisible();
+    });
     observer.observe(element);
     return () => observer.disconnect();
   } catch {

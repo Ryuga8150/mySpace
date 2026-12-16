@@ -67,7 +67,9 @@ export async function startHarness(): Promise<Harness> {
 <style>${css}\n${render['HARNESS_CSS'] as string}</style>
 </head>
 <body>
-<div id="root">${(render['renderHarnessBody'] as () => string)()}</div>
+<div id="root">${(render['renderHarnessBody'] as (variant: string) => string)(
+        new URL(request.url ?? '', 'http://x').searchParams.has('tiny') ? 'tiny' : 'normal',
+      )}</div>
 <script type="module" src="/tests/e2e/harness/client.tsx"></script>
 </body>
 </html>`;

@@ -59,7 +59,7 @@ async function record(page: Page): Promise<void> {
           style.rotate,
         ]);
       }
-      if (performance.now() < 8000) requestAnimationFrame(tick);
+      if (performance.now() < 20_000) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
@@ -376,5 +376,118 @@ test.describe('the other ways it must not break', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tidy', 'on');
     await page.locator('#toggle-tidy').click();
     await expect(page.locator('html')).not.toHaveAttribute('data-tidy', /.*/);
+  });
+});
+
+/** No frame where a scrap that had appeared is gone again: nothing shown, taken away, then settled. */
+function expectNoVanish(seen: ReadonlyArray<readonly [string, number, string, string]>): void {
+  let visible = false;
+  for (const [state, opacity] of seen) {
+    if (opacity > 0.01) visible = true;
+    else if (visible) throw new Error(`a scrap vanished again (in state ${state})`);
+  }
+  expect(visible).toBe(true);
+}
+
+/** Holds the page's scripts back for `ms` before they run, like a very slow connection or device. */
+async function delayScripts(page: Page, ms: number): Promise<void> {
+  await page.route('**/tests/e2e/harness/client.tsx*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await route.continue();
+  });
+}
+
+test.describe('a section that is short and at the very end of the page', () => {
+  test.use({ viewport: { width: 1000, height: 800 } });
+
+  test('settles when the page is scrolled to the end, however little of the screen it takes', async ({
+    page,
+  }) => {
+    await page.goto(`${harness.origin}/page?tiny`);
+    await takenOver(page);
+    // Far below the fold: still waiting, scraps held.
+    expect(await states(page)).toEqual(['waiting']);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // The section is 30 px tall and entirely inside the bottom strip of the screen.
+    expect(await page.evaluate(() => window.scrollY + window.innerHeight)).toBe(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    );
+    await expect.poll(() => states(page)).toEqual(['done']);
+    const scraps = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-scrap]')].map((el) => getComputedStyle(el).opacity),
+    );
+    expect(scraps).toEqual(['0.55', '1']);
+    expect(await played(page)).toEqual(['settle:tiny']);
+  });
+});
+
+test.describe('when hydration is slower than the stylesheet timer (3 s)', () => {
+  test('a first visit: the scraps the timer showed stay put, are recorded as played, and never vanish', async ({
+    page,
+  }) => {
+    await record(page);
+    await delayScripts(page, 5000);
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+
+    const seen = await frames(page);
+    expectNoVanish(seen);
+    await expectFinal(page, 'top');
+    expect(await played(page)).toEqual(['settle:top']);
+    // Nothing settled afterwards: the timer's fade was the only animation the top section ever ran.
+    expect((await starts(page)).filter((name) => name.includes('settle'))).toEqual([]);
+
+    // The section far below the fold was not on screen, so it still waits and settles when reached.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => states(page)).toEqual(['done', 'done']);
+    expect(await played(page)).toEqual(['settle:top', 'settle:bottom']);
+  });
+
+  test('a reload in a tab where the section had played: shown, never vanishing, not faded in again', async ({
+    page,
+  }) => {
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+
+    await record(page);
+    await delayScripts(page, 6000);
+    await page.reload();
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+
+    expectNoVanish(await frames(page));
+    await expectFinal(page, 'top');
+    expect(await played(page)).toEqual(['settle:top']);
+    const names = await starts(page);
+    expect(names.filter((name) => name.includes('settle') || name.includes('reveal'))).toEqual([]);
+  });
+
+  test('just before the timer fires: whichever side of it hydration lands on, nothing shows, vanishes and returns', async ({
+    page,
+  }) => {
+    await record(page);
+    await delayScripts(page, 2200);
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    expectNoVanish(await frames(page));
+    await expectFinal(page, 'top');
+    expect(await played(page)).toEqual(['settle:top']);
+  });
+
+  test('well before the timer: the scraps are held until they settle, as on any first visit', async ({
+    page,
+  }) => {
+    await record(page);
+    await delayScripts(page, 1000);
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    for (const [state, opacity] of await frames(page)) {
+      if (state === 'pending' || state === 'waiting') expect(opacity).toBe(0);
+    }
+    expect((await starts(page)).filter((name) => name.includes('settle'))).toHaveLength(3);
   });
 });

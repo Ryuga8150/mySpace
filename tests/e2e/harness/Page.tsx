@@ -16,9 +16,12 @@ export const HARNESS_CSS = `
   .scrap-b { top: -10px; right: 20px; }
   .scrap-c { bottom: -10px; left: 40%; opacity: 0.85; }
   .spacer { height: 2400px; }
+  main.tiny-page { padding-bottom: 0; }
+  .tiny { position: relative; height: 30px; }
   html[data-tidy] [data-scrap] { display: none; }
 `;
 
+// Test fixture markup, not design-system components: one file holds the several little pieces on purpose.
 function Scrap({ index, className, turn }: { index: number; className: string; turn: number }) {
   const style = { '--scrap-index': index, transform: `rotate(${turn}deg)` } as CSSProperties;
   return <div data-scrap="" aria-hidden="true" className={`scrap ${className}`} style={style} />;
@@ -35,7 +38,27 @@ function Card({ children }: { children: ReactNode }) {
   );
 }
 
-export function HarnessPage() {
+export type HarnessVariant = 'normal' | 'tiny';
+
+/**
+ * `normal`: a section in view on load and one far below the fold. `tiny`: one 30 px section that is the last
+ * thing on a long page, so at the end of the scroll it sits entirely in the bottom strip of the screen.
+ */
+export function HarnessPage({ variant }: { variant: HarnessVariant }) {
+  if (variant === 'tiny') {
+    return (
+      <main className="tiny-page">
+        <h1>Settling harness (a tiny last section)</h1>
+        <div className="spacer" />
+        <SettleSection sectionKey="tiny">
+          <div className="tiny">
+            <Scrap index={0} className="scrap-a" turn={-6} />
+            <Scrap index={1} className="scrap-b" turn={4} />
+          </div>
+        </SettleSection>
+      </main>
+    );
+  }
   return (
     <main>
       <h1>Settling harness (fixture scraps)</h1>

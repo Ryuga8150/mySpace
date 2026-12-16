@@ -1,10 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type AnimationEvent,
+  type ReactNode,
+} from 'react';
 import { Settling } from '@/design-system/settling/index.ts';
 import { markPlayed, useShouldPlay, useTidy } from '../../_state/index.ts';
 import { useRenderedByServer, useHydrating } from '../hydration.ts';
 import { useReducedMotion } from '../reduced-motion.ts';
+import { scrapsShownOnScreen } from '../scraps-shown.ts';
 import { settleState, type SettlePhase } from '../settle-state.ts';
 import { whenVisible } from '../when-visible.ts';
 
@@ -23,12 +31,20 @@ import { whenVisible } from '../when-visible.ts';
  *  - under reduced motion (nothing animates; the scraps are simply in place).
  * That choice follows the preview sheet: an animation nobody could see has not "played".
  *
- * Scraps are never left hidden. Without scripts the styles never hold anything back. If scripts load but never
- * take over, a timer in the stylesheet reveals them. If `IntersectionObserver` is missing the section settles
- * at once (when-visible.ts). The first paint of a first load shows the scraps waiting (`pending`), not in place,
- * so there is no frame where a scrap is shown and then pulled back to settle.
- */
-export function SettleSection({
+ * What keeps scraps from staying hidden, and where it stops:
+ *  - Without scripts the styles never hold anything back.
+ *  - If scripts load but never take over, a timer in the stylesheet shows the scraps (SETTLE_FAILSAFE_MS).
+ *  - If `IntersectionObserver` is missing or throws, the section settles at once (when-visible.ts).
+ *  - A section settles as soon as any part of it is on the screen (when-visible.ts).
+ *  - It is NOT guarded against the page's scripts dying after they took over: a section still waiting then stays
+ *    held, because waiting has no timer (a timer would show far-below sections before they are reached).
+ *
+ * No jump on a first load. The server's first paint has the scraps waiting (`pending`), not in place, so a scrap
+ * above the fold is never shown and then pulled back to settle. If hydration is slower than the safety timer
+ * and the timer has already shown scraps on screen, the behaviour takes over without touching them: it leaves
+ * them as they are (`done`) and records the section as played (scraps-shown.ts, decided from the scraps' own
+ * animations at the moment of takeover).
+ */ export function SettleSection({
   sectionKey,
   children,
 }: Readonly<{ sectionKey: string; children?: ReactNode }>) {
@@ -40,7 +56,25 @@ export function SettleSection({
   const hydrating = useHydrating();
   const fromServer = useRenderedByServer();
   const [phase, setPhase] = useState<SettlePhase>('idle');
-  const wrapper = useRef<HTMLDivElement>(null);
+  const [shownEarly, setShownEarly] = useState(false);
+  const wrapper = useRef<HTMLDivElement | null>(null);
+  const checked = useRef(false);
+
+  // Runs once, in the commit that adopts the server's markup: the scraps' own animations are then still the
+  // stylesheet timer's, which React has not changed yet. (A ref callback, because by the time an effect or the
+  // next render looks, the markup has already moved on.)
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      wrapper.current = element;
+      if (element === null || !fromServer || checked.current) return;
+      checked.current = true;
+      if (scrapsShownOnScreen(element)) {
+        markPlayed(key);
+        setShownEarly(true);
+      }
+    },
+    [fromServer, key],
+  );
 
   // Tidy mode or reduced motion arriving while it plays ends it: the scraps vanish or stop, so it is over, and
   // it must not start again when they come back. (Adjusting state while rendering is React's own pattern for this.)
@@ -59,9 +93,16 @@ export function SettleSection({
     if (phase === 'playing' && !playingNow(event.currentTarget)) setPhase('finished');
   };
 
-  const state = settleState({ hydrating, fromServer, phase, shouldPlay, reducedMotion });
+  const state = settleState({
+    hydrating,
+    fromServer,
+    shownEarly,
+    phase,
+    shouldPlay,
+    reducedMotion,
+  });
   return (
-    <Settling ref={wrapper} state={state} onAnimationEnd={onAnimationEnd}>
+    <Settling ref={attach} state={state} onAnimationEnd={onAnimationEnd}>
       {children}
     </Settling>
   );

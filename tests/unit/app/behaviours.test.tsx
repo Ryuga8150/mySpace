@@ -3,11 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FadeOnNavigation } from '@/app/_behaviours/fade-on-navigation/index.ts';
 import { SettleSection } from '@/app/_behaviours/settle-section/index.ts';
 import { settleState, type SettleInputs } from '@/app/_behaviours/settle-state.ts';
-import {
-  ROOT_MARGIN,
-  whenVisible,
-  type ObserverConstructor,
-} from '@/app/_behaviours/when-visible.ts';
+import { whenVisible, type ObserverConstructor } from '@/app/_behaviours/when-visible.ts';
 import { PageFade } from '@/design-system/page-fade/index.ts';
 import { SETTLE_FAILSAFE_MS, Settling } from '@/design-system/settling/index.ts';
 
@@ -58,6 +54,7 @@ describe('which settle state a section shows', () => {
   const base: SettleInputs = {
     hydrating: false,
     fromServer: false,
+    shownEarly: false,
     phase: 'idle',
     shouldPlay: true,
     reducedMotion: false,
@@ -66,6 +63,13 @@ describe('which settle state a section shows', () => {
 
   it('matches the server markup while hydrating, whatever else is true', () => {
     expect(state({ hydrating: true, shouldPlay: false, reducedMotion: true })).toBe('pending');
+  });
+
+  it('leaves scraps the safety timer already showed on screen alone, whatever else is true', () => {
+    expect(state({ shownEarly: true, fromServer: true })).toBe('done');
+    expect(state({ shownEarly: true, fromServer: true, shouldPlay: false })).toBe('done');
+    // ...but the markup still has to match the server's while hydrating.
+    expect(state({ shownEarly: true, hydrating: true })).toBe('pending');
   });
 
   it('waits for the section to scroll into view when it should play', () => {
@@ -130,7 +134,8 @@ describe('when a section scrolls into view', () => {
     whenVisible(element, onVisible, Observer);
     const [watch] = created;
     expect(watch?.observed).toEqual([element]);
-    expect(watch?.options?.rootMargin).toBe(ROOT_MARGIN);
+    // Any part on the screen counts (no shrunken edge): a short section at the very end of a page still does.
+    expect(watch?.options).toBeUndefined();
 
     watch?.callback([{ isIntersecting: false }]);
     expect(onVisible).not.toHaveBeenCalled();
