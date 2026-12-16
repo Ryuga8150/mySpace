@@ -23,6 +23,15 @@ import styles from './scrap-layer.module.scss';
  * - Every scrap is hidden from screen readers. No scrap holds the only copy of a meaning (§8): each kind's
  *   meaning is also written by a record component (a status label, a place and date).
  *
+ * SIDE ROOM. Scraps overhang their record: a postmark or sticky note up to 10 px past the right edge, a circle
+ * mark 10 px past each side, a circled frame 8 px, tape 11 px above. And the record itself is shifted and
+ * turned, by up to `maxReach()` (placement/) per side: for a 360 by 240 item, 6.5 px at level 1, 12.9 px at
+ * level 2 and 21.9 px at level 3. An item at the very edge of the page can therefore stick out by about the
+ * sum, 16.5, 22.9 and 31.9 px. QA measured no horizontal scroll on the sample content at 360 px with 16 px or
+ * more of side padding, and at 768 and 1366 px with 24 px or more, so the page keeps at least that. A worst-case
+ * seed on a taller item can need more (328 wide by 500 tall at level 2: 28 px), so the page wrapper should also
+ * set `overflow-x: clip`, and then a scrap can never make the page scroll sideways.
+ *
  * THE SHARED CONTRACT with the motion styles (T3 and T4): each scrap's OUTER element carries `data-scrap` and
  * `--scrap-index` (0, 1, 2 ...), and its final position is its `transform` (rotation) with `top`, `left`,
  * `right` and `bottom`. Nothing here sets the separate `translate`, `rotate` or `opacity` properties on that

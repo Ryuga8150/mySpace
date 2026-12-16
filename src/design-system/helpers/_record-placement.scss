@@ -11,6 +11,12 @@
 //   --place-y-m / -d          pixels, downwards
 //   --place-pull-m / -d       pixels the item is pulled up into the one before it (mess level 3 only)
 //
+// SIDE ROOM: a shifted and turned item sticks out past its slot by up to `maxReach()` in placement/ (for a
+// 360 by 240 item: 6.5 px at level 1, 12.9 px at level 2, 21.9 px at level 3), and its scraps hang another 10
+// px or so beyond that (see scrap-layer/). QA measured no sideways scroll on the sample content with 16 px of
+// side padding below 768 px and 24 px from 768 px up; the page wrapper should also clip sideways
+// (`overflow-x: clip`) so that no placement can make the page scroll.
+//
 // Rotation, shift and overlap are removed in tidy mode (level 0, D-078). A level of 0 simply sets none of the
 // properties, so the item sits straight. The final position is the `transform` property; the settle motion
 // animates only the separate `translate`, `rotate` and `opacity` properties, so the two never collide
