@@ -31,6 +31,14 @@ export interface LevelRules {
   readonly overlap: boolean;
 }
 
+/**
+ * How far level 3 pulls an item up into the one before it, in pixels: always at least `PULL_UP_MIN` and at most
+ * `PULL_UP_MAX`. The one place these are written; `place()` draws from the range, `maxReach()` bounds with the
+ * top of it, and the tests read both, so changing one end cannot go unnoticed.
+ */
+export const PULL_UP_MIN = 4;
+export const PULL_UP_MAX = 12;
+
 export const LEVELS: Readonly<Record<MessLevel, LevelRules>> = {
   0: { scraps: 0, rotationMax: 0, offsetMax: 0, overlap: false },
   1: { scraps: 1, rotationMax: 1.2, offsetMax: 4, overlap: false },
@@ -133,7 +141,7 @@ export function place(seed: string, context: string, level: MessLevel): Placemen
     rotation: round(rotation * rules.rotationMax, 2),
     offsetX: round(shiftX * rules.offsetMax, 1),
     offsetY: round((shiftY * rules.offsetMax) / 2, 1),
-    pullUp: rules.overlap ? Math.round(4 + pull * 8) : 0,
+    pullUp: rules.overlap ? Math.round(PULL_UP_MIN + pull * (PULL_UP_MAX - PULL_UP_MIN)) : 0,
     scraps: drawn.slice(0, rules.scraps).map((scrap) => ({
       along: round(scrap.along, 3),
       across: round(scrap.across, 3),
@@ -225,7 +233,7 @@ export function maxReach(size: ItemSize, level: MessLevel): Reach {
   const turnedY = (peak(height, width) - height) / 2;
   const side = Math.max(0, turnedX + rules.offsetMax);
   const down = Math.max(0, turnedY + rules.offsetMax / 2);
-  return { up: down + (rules.overlap ? 12 : 0), down, left: side, right: side };
+  return { up: down + (rules.overlap ? PULL_UP_MAX : 0), down, left: side, right: side };
 }
 
 /**

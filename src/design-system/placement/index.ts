@@ -1,6 +1,8 @@
 export {
   LEVELS,
   MIN_GAP,
+  PULL_UP_MAX,
+  PULL_UP_MIN,
   REFERENCE_ITEM,
   maxReach,
   minGap,

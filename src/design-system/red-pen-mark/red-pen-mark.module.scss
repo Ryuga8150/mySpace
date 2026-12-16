@@ -10,10 +10,9 @@
 // - Red TEXT must never sit on the highlighter (4.4:1, D-071). A red STROKE that crosses it is fine (4.36:1
 //   is not a text pair, and the words stay ink).
 //
-// The ring is for SHORT phrases. It is an ellipse that reaches about 95% of the box's width and 89% of its
-// height, so its ends taper: around text wider than roughly 130 px, with the default inset of 10 px on each
-// side, it crosses the first and last letters. A longer phrase needs about 7.5% of its width as the inset on
-// each side (a 600 px phrase: 44 px), which makes a huge ring, so use the underline there.
+// The ring is for SHORT phrases. It is an ellipse, so its ends taper: with the default inset of 10 px on each
+// side it first touches the end letters of a phrase at about 150 px of text, and clearly crosses them from
+// about 280 px. For a longer phrase use the underline.
 .mark {
   display: block;
   width: 100%;

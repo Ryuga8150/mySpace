@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LEVELS,
   MIN_GAP,
+  PULL_UP_MAX,
+  PULL_UP_MIN,
   maxReach,
   minGap,
   REFERENCE_ITEM,
@@ -196,12 +198,12 @@ describe('place: levels 1 and 2 never overlap (design-system.md §6.1)', () => {
     expect(widest).toBeGreaterThan(MIN_GAP / 2 - 5);
   });
 
-  it('level 3 does overlap: it pulls up 4 to 12 px and reaches past half the gap', () => {
+  it('level 3 does overlap: it pulls up PULL_UP_MIN to PULL_UP_MAX px (4 to 12) and reaches past half the gap', () => {
     let beyond = 0;
     let pullOutOfRange = 0;
     for (const seed of SEEDS) {
       const placement = place(seed, 'beyond-work/trip', 3);
-      if (placement.pullUp < 4 || placement.pullUp > 12) pullOutOfRange += 1;
+      if (placement.pullUp < PULL_UP_MIN || placement.pullUp > PULL_UP_MAX) pullOutOfRange += 1;
       const r = reach(placement, REFERENCE_ITEM);
       if (Math.max(r.up, r.down, r.left, r.right) > MIN_GAP / 2) beyond += 1;
     }
@@ -336,7 +338,7 @@ describe('maxReach and minGap: the worst case from the level limits, not from a 
           rotation,
           offsetX: rules.offsetMax,
           offsetY: rules.offsetMax / 2,
-          pullUp: rules.overlap ? 12 : 0,
+          pullUp: rules.overlap ? PULL_UP_MAX : 0,
           scraps: [],
         });
         const flat = Math.min(rules.rotationMax, degrees(Math.atan2(size.height, size.width)));
