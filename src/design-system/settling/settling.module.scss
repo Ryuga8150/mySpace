@@ -11,14 +11,20 @@
 // Held, not hidden: a scrap waiting to settle sits in the FIRST frame of a paused animation. When the
 // animation is removed (or ends) the scrap is simply in its own final state, whatever opacity or position it
 // has, because the keyframes name only the starting pose and leave the end to the element. That is why there is
-// no "visible" class to forget to add: every way out of a waiting state ends with the scrap showing.
+// no "visible" class to forget to add: leaving a held state, by any route, ends with the scrap showing. (What
+// gets a scrap OUT of `waiting` is the behaviour; `waiting` itself has no timer. See SettleSection.)
 //
 // Only `translate`, `rotate` and `opacity` are used, never `transform` (the placement owns `transform`).
 
 .scope {
-  // Where a scrap starts from: a little above its place and turned a little (the preview sheet's settle).
-  --settle-from-y: calc(var(--s-3) * -1);
-  --settle-from-turn: 3deg;
+  // Where a scrap starts from, as in the preview sheet's `.scrap.pre`: 14px above its place and unturned.
+  // 14px is the sheet's drawing geometry, not a token (the spacing scale has no 14). The sheet's scrap goes
+  // from rotation 0 (its `--r0`, which nothing sets) to its own rotation. The scrap's own rotation is its
+  // `transform`, which settling must not touch, so the start is the separate `rotate` property turned by
+  // the opposite angle: the two cancel and the scrap starts unturned. Placement sets `--scrap-rotation` on the
+  // scrap (helpers/scrap-rotation); a scrap that doesn't just starts without the extra turn.
+  --settle-from-y: -14px;
+  --settle-from-turn: calc(var(--scrap-rotation, 0deg) * -1);
 }
 
 @mixin -start-pose {

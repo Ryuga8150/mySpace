@@ -9,9 +9,11 @@ import styles from './settling.module.scss';
  * The states:
  *  - `pending`   What the server renders. Scraps wait, invisible, so a scrap above the fold is never painted in
  *                its final place and then pulled back to settle (no visible jump). A built-in safety timer
- *                (SETTLE_FAILSAFE_MS) fades them in on its own if the page's scripts never take over.
+ *                (SETTLE_FAILSAFE_MS) fades them in on its own if the page's scripts have not taken over by
+ *                then. (If they do take over later, the behaviour leaves scraps the timer showed alone.)
  *  - `waiting`   Scripts are running and this section hasn't scrolled into view yet: scraps are held, with no
- *                timer, until the behaviour says play.
+ *                timer, until the behaviour says play. (No timer, so that a section far below the fold is not
+ *                shown before it is reached; the cost is that it relies on the scripts staying alive.)
  *  - `play`      Scraps settle: over `--slow`, each `--stagger` after the one before (by `--scrap-index`).
  *  - `revealed`  The section has already played in this tab and the page was just loaded from the server: the
  *                scraps fade in over `--fast` instead of popping in at hydration. Opacity only.
