@@ -157,7 +157,12 @@ test.describe('a first visit', () => {
     expect(await played(page)).toEqual(['settle:top']);
 
     // The section below the fold is still waiting, with its scraps held.
-    expect((await scrapStyles(page, 'bottom')).map((s) => s.opacity)).toEqual(['0', '0', '0']);
+    const held = await scrapStyles(page, 'bottom');
+    expect(held.map((s) => s.opacity)).toEqual(['0', '0', '0']);
+    // The starting pose is the sheet's: 14px up and unturned. The scraps' own turns are -6, 4 and 9 degrees
+    // (Page.tsx), so the separate `rotate` is the opposite angle and the two cancel.
+    expect(held.map((s) => s.translate)).toEqual(['0px -14px', '0px -14px', '0px -14px']);
+    expect(held.map((s) => s.rotate)).toEqual(['6deg', '-4deg', '-9deg']);
 
     // Scrolling it into view settles it, once.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

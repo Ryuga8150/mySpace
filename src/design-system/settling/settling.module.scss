@@ -18,19 +18,21 @@
 
 .scope {
   // Where a scrap starts from, as in the preview sheet's `.scrap.pre`: 14px above its place and unturned.
-  // 14px is the sheet's drawing geometry, not a token (the spacing scale has no 14). The sheet's scrap goes
-  // from rotation 0 (its `--r0`, which nothing sets) to its own rotation. The scrap's own rotation is its
-  // `transform`, which settling must not touch, so the start is the separate `rotate` property turned by
-  // the opposite angle: the two cancel and the scrap starts unturned. Placement sets `--scrap-rotation` on the
-  // scrap (helpers/scrap-rotation); a scrap that doesn't just starts without the extra turn.
+  // 14px is the sheet's drawing geometry, not a token (the spacing scale has no 14). A plain length, so it can
+  // be read here and inherited.
   --settle-from-y: -14px;
-  --settle-from-turn: calc(var(--scrap-rotation, 0deg) * -1);
 }
 
+// The sheet's scrap goes from rotation 0 (its `--r0`, which nothing sets) to its own rotation. A scrap's own
+// rotation is its `transform`, which settling must not touch, so the start is the separate `rotate` property
+// turned by the opposite angle: the two cancel and the scrap starts unturned. Placement sets `--scrap-rotation`
+// on the scrap itself (helpers/scrap-rotation), so the angle is read HERE, in the keyframes, where `var()`
+// resolves on the scrap. (Read on `.scope` instead, it would find no angle there and every scrap would get 0.)
+// A scrap that sets no `--scrap-rotation` just starts without the extra turn.
 @mixin -start-pose {
   opacity: 0;
   translate: 0 var(--settle-from-y);
-  rotate: var(--settle-from-turn);
+  rotate: calc(var(--scrap-rotation, 0deg) * -1);
 }
 
 // `hold` and `settle` are two names for one pose on purpose: switching `animation-name` is what makes the

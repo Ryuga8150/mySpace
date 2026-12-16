@@ -44,7 +44,8 @@ import { whenVisible } from '../when-visible.ts';
  * and the timer has already shown scraps on screen, the behaviour takes over without touching them: it leaves
  * them as they are (`done`) and records the section as played (scraps-shown.ts, decided from the scraps' own
  * animations at the moment of takeover).
- */ export function SettleSection({
+ */
+export function SettleSection({
   sectionKey,
   children,
 }: Readonly<{ sectionKey: string; children?: ReactNode }>) {

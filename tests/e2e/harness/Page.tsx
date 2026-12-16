@@ -23,7 +23,12 @@ export const HARNESS_CSS = `
 
 // Test fixture markup, not design-system components: one file holds the several little pieces on purpose.
 function Scrap({ index, className, turn }: { index: number; className: string; turn: number }) {
-  const style = { '--scrap-index': index, transform: `rotate(${turn}deg)` } as CSSProperties;
+  // As T3's scraps do: the angle is `--scrap-rotation` on the scrap, and its `transform` reads it.
+  const style = {
+    '--scrap-index': index,
+    '--scrap-rotation': `${turn}deg`,
+    transform: 'rotate(var(--scrap-rotation))',
+  } as CSSProperties;
   return <div data-scrap="" aria-hidden="true" className={`scrap ${className}`} style={style} />;
 }
 
