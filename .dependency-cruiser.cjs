@@ -11,6 +11,9 @@
  *                 face (contract/published/index.ts) and its client-safe addresses.ts.
  *   Nothing imports the App. Sections never import each other. No production code imports tests or fixtures.
  *
+ * App state (src/app/_state) is entered only through its index.ts: it makes every update to tidy mode and the
+ * played record itself, and Behaviours "never touch the record directly" (D-089, modules.md §5, §10).
+ *
  * Global stylesheets (tokens and base) are loaded only by tokens/index.ts and base/index.ts, each from its own
  * folder, so a plain stylesheet cannot get around the component-stylesheet rules.
  *
@@ -204,6 +207,14 @@ module.exports = {
       // The importer's folder is captured as $1; a component's .tsx may be imported only from a file in it.
       from: { path: FILE_IN_COMPONENT_FOLDER },
       to: { path: COMPONENT_FILE, pathNot: '^$1/[^/]+$' },
+    },
+    {
+      name: 'app-state-is-entered-only-through-its-public-face',
+      comment:
+        'App state (src/app/_state) makes every update to tidy mode and the played record itself (D-089, modules.md §5), so the rest of the App uses only what _state/index.ts exposes, never the store, the storage keys or the hooks behind it. Its own files and tests may reach inside.',
+      severity: 'error',
+      from: { pathNot: ['^src/app/_state/', TEST_CODE] },
+      to: { path: '^src/app/_state/', pathNot: '^src/app/_state/index\\.ts$' },
     },
     {
       name: 'only-sections-and-routes-import-sections',

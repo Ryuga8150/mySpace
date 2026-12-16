@@ -184,6 +184,28 @@ const files: Record<string, string> = {
   'src/app/projects/[id]/layout.tsx':
     "import '../../global.css';\nexport default function L() {\n  return null;\n}\n",
 
+  // --- App state: entered only through its public face (modules.md §5, §10) ------------------------
+  'src/app/_state/store.ts': 'export const store = { tidy: false };\n',
+  'src/app/_state/hooks.ts':
+    "import { store } from './store.ts';\nexport const useTidy = () => store.tidy;\n",
+  'src/app/_state/index.ts':
+    "import { store } from './store.ts';\nexport { useTidy } from './hooks.ts';\nexport const isTidy = () => store.tidy;\n",
+  // A test of the module itself, and of a behaviour, may reach inside to inject a fake storage.
+  'src/app/_state/store.test.ts': "import { store } from './store.ts';\nexport const t = store;\n",
+  'tests/unit/app/state-internals.test.ts':
+    "import { store } from '@/app/_state/store.ts';\nexport const t = store;\n",
+  'src/app/_behaviours/ok-asks-app-state.ts':
+    "import { useTidy, isTidy } from '../_state/index.ts';\nexport const y = [useTidy, isTidy];\n",
+  // VIOLATIONS: a behaviour reaching past the face into the store, and into the hooks.
+  'src/app/_behaviours/bad-touches-the-record.ts':
+    "import { store } from '../_state/store.ts';\nexport const y = store;\n",
+  'src/app/_behaviours/bad-uses-the-hooks-file.ts':
+    "import { useTidy } from '@/app/_state/hooks.ts';\nexport const y = useTidy;\n",
+  // A component folder is no way round it either.
+  'src/app/_frame/toggle/Toggle.tsx':
+    "import { store } from '../../_state/store.ts';\nexport const Toggle = store;\n",
+  'src/app/_frame/toggle/index.ts': "export { Toggle } from './Toggle.tsx';\n",
+
   // --- Top-level modules added later --------------------------------------------------------------
   'src/extras/ok.ts':
     "import { base } from '../contract/shared/base.ts';\nexport const ok = base;\n",
@@ -278,6 +300,15 @@ const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
   ['component-folders-are-entered-through-index', 'src/app/bad-imports-component-file.ts'],
   ['component-folders-are-entered-through-index', 'tests/outside.test.tsx'],
   ['only-sections-and-routes-import-sections', 'src/app/_shared/leak.ts'],
+  [
+    'app-state-is-entered-only-through-its-public-face',
+    'src/app/_behaviours/bad-touches-the-record.ts',
+  ],
+  [
+    'app-state-is-entered-only-through-its-public-face',
+    'src/app/_behaviours/bad-uses-the-hooks-file.ts',
+  ],
+  ['app-state-is-entered-only-through-its-public-face', 'src/app/_frame/toggle/Toggle.tsx'],
   ['global-stylesheets-only-from-the-global-indexes', 'src/app/_frame/plain/index.ts'],
   ['global-stylesheets-only-from-the-global-indexes', 'src/design-system/ruler/Ruler.tsx'],
   ['global-stylesheets-only-from-the-global-indexes', 'src/app/projects/[id]/layout.tsx'],
