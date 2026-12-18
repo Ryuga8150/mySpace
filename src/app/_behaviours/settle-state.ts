@@ -15,8 +15,10 @@ import type { SettleState } from '@/design-system/settling/index.ts';
  *    moment it starts, it is recorded as played, so "should it play?" turns false).
  *  - Finished: `done`.
  *  - Otherwise, if it shouldn't play (already played in this tab, tidy mode) or the visitor wants reduced motion:
- *    nothing to do: `done`. A section that played earlier in this tab was never held on a refresh (the pre-paint
- *    script released its scraps before the first paint), so nothing changes at this moment. Under tidy mode and
+ *    nothing to do: `done`. A section that played earlier in this tab, on a refresh, was released by the pre-paint
+ *    script before the first paint (when its key was valid and within the script's cap, which SettleSection checks
+ *    for the key), so nothing changes at this moment; if the script could not read the record (blocked storage,
+ *    a hand-edited value, more keys than its cap) the scraps were held and appear now. Under tidy mode and
  *    reduced motion the stylesheet shows no motion either way.
  *  - Otherwise it is waiting for the section to scroll into view.
  */

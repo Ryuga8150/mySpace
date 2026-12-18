@@ -57,6 +57,25 @@ describe('what the server sends (the first paint of a first load)', () => {
   });
 });
 
+describe('the section key', () => {
+  const render = (sectionKey: string) =>
+    renderToStaticMarkup(<SettleSection sectionKey={sectionKey}>x</SettleSection>);
+
+  it('accepts keys of the shape the pre-paint script acts on', () => {
+    for (const key of ['home', 'build-log', 'A_b-9', 'a'.repeat(40)]) {
+      expect(render(key)).toContain(`data-settle-key="settle:${key}"`);
+    }
+  });
+
+  it('throws at render, saying what is wrong and the allowed shape, for a key the script would ignore', () => {
+    for (const key of ['', 'a'.repeat(41), 'a b', 'a"b', 'a]b', 'a:b', 'a/b', 'é', 'a\n', '<b>']) {
+      expect(() => render(key)).toThrow(/SettleSection: sectionKey .* is not allowed/);
+    }
+    expect(() => render('a b')).toThrow(/1 to 40 characters/);
+    expect(() => render('a b')).toThrow(/never one per entry/);
+  });
+});
+
 describe('which settle state a section shows', () => {
   const base: SettleInputs = {
     hydrating: false,

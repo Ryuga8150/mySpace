@@ -377,8 +377,10 @@ test.describe('a played record that was edited by hand', () => {
       '</style><img id="injected2" src=x onerror="window.__pwned=1">',
       'settle:top"],[data-scrap',
       "settle:a'b",
-      'settle:' + 'a'.repeat(5000),
+      'settle:' + 'a'.repeat(41), // one longer than a key may be
     ];
+    // Under the record's length limit on purpose: only the key check can refuse these, not the size check.
+    expect(JSON.stringify(hostile).length).toBeLessThan(4096);
     await reloadWith(page, JSON.stringify(hostile));
     expect(await page.evaluate(() => document.querySelectorAll('img').length)).toBe(0);
     expect(await page.evaluate(() => '__pwned' in window)).toBe(false);
@@ -392,6 +394,27 @@ test.describe('a played record that was edited by hand', () => {
     ).toBe(0);
     // Held, then settled when it came into view: the same as a first visit.
     await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    for (const sample of (await samples(page)).filter(({ state }) => state === 'pending')) {
+      expect(sample.scraps.map(([opacity]) => opacity)).toEqual(['0', '0', '0']);
+    }
+  });
+
+  test('a record over the length limit is not read at all, even when it holds a valid key', async ({
+    page,
+  }) => {
+    const record = JSON.stringify(['settle:top', 'settle:' + 'a'.repeat(5000)]);
+    expect(record.length).toBeGreaterThan(4096);
+    await reloadWith(page, record);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    expect(
+      await page.evaluate(
+        () =>
+          [...document.head.querySelectorAll('style')].filter((style) =>
+            (style.textContent ?? '').includes('animation:none!important'),
+          ).length,
+      ),
+    ).toBe(0);
+    // The valid key in it was not used: the top section was held, as on a first visit.
     for (const sample of (await samples(page)).filter(({ state }) => state === 'pending')) {
       expect(sample.scraps.map(([opacity]) => opacity)).toEqual(['0', '0', '0']);
     }
@@ -415,12 +438,15 @@ test.describe('a played record that was edited by hand', () => {
     }
   });
 
-  test('duplicates and more than the limit of keys are used safely', async ({ page }) => {
+  test('duplicates and more than the limit of keys: the 32 most recent are used, once each', async ({
+    page,
+  }) => {
+    // Stored in play order, so the newest are last: `top` is the most recent (and repeated).
     const many = [
-      'settle:top',
-      'settle:top',
-      'settle:top',
       ...Array.from({ length: 100 }, (_, index) => `settle:extra${index}`),
+      'settle:top',
+      'settle:top',
+      'settle:top',
     ];
     await reloadWith(page, JSON.stringify(many));
     await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
@@ -432,6 +458,11 @@ test.describe('a played record that was edited by hand', () => {
     );
     expect(text.match(/\[data-settle-key=/g)).toHaveLength(32);
     expect(text.match(/settle:top/g)).toHaveLength(1);
+    // The newest of the others are in; the oldest are not.
+    expect(text).toContain('"settle:extra99"');
+    expect(text).toContain('"settle:extra69"');
+    expect(text).not.toContain('"settle:extra68"');
+    expect(text).not.toContain('"settle:extra0"');
     await expectAlwaysFinal(page, 'settle:top');
   });
 });

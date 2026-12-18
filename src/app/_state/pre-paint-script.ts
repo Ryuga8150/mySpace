@@ -39,10 +39,15 @@ import {
  *  - the raw text is ignored if it is longer than MAX_PRE_PAINT_RECORD_LENGTH characters;
  *  - it must parse to an array, and only entries that are strings of exactly the shape SettleSection writes
  *    (PLAYED_KEY_PATTERN) are used, so no quote, bracket or `</style>` can ever reach the CSS;
- *  - duplicates are dropped and at most MAX_PRE_PAINT_KEYS keys are used;
+ *  - duplicates are dropped and at most MAX_PRE_PAINT_KEYS keys are used, the MOST RECENT ones (the store appends
+ *    keys in play order, so the newest are at the end; the oldest are the ones left held if there are too many);
  *  - any failure (bad JSON, blocked storage) is swallowed: the section is then simply held back, as on a first
  *    visit, and appears after hydration (the behaviour treats it as played either way).
- * Sections are not nested: the rule would also free the scraps of a section inside a played one.
+ * Sections are not nested: the rule would also free the scraps of a section inside a played one. SettleSection
+ * refuses (at render, so at build) a section key whose record key PLAYED_KEY_PATTERN would not accept, so a section
+ * can never be silently left out of this.
+ *
+ * The played part runs in a function of its own, so its working variables never become globals on `window`.
  *
  * It is plain ES5-style code on purpose: it runs on every first paint of every page, in every browser, with no
  * build step between this text and the browser. Keep it tiny.
@@ -55,16 +60,17 @@ export const PRE_PAINT_SCRIPT = [
   '  }',
   '} catch (_) { /* storage unavailable: stay in scrapbook mode (the D-041 default) */ }',
   'try {',
-  `  var raw = window.sessionStorage.getItem(${JSON.stringify(PLAYED_KEY)});`,
-  `  if (raw && raw.length <= ${MAX_PRE_PAINT_RECORD_LENGTH}) {`,
+  '  (function () {', // its own scope: nothing here may become a global
+  `    var raw = window.sessionStorage.getItem(${JSON.stringify(PLAYED_KEY)});`,
+  `    if (!raw || raw.length > ${MAX_PRE_PAINT_RECORD_LENGTH}) return;`,
   '    var list = JSON.parse(raw), keys = [], css = "", i, key;',
-  '    if (Array.isArray(list)) {',
-  `      for (i = 0; i < list.length && keys.length < ${MAX_PRE_PAINT_KEYS}; i++) {`,
-  '        key = list[i];',
-  `        if (typeof key === "string" && ${PLAYED_KEY_PATTERN.toString()}.test(key) && keys.indexOf(key) < 0) {`,
-  '          keys.push(key);',
-  `          css += '[${SETTLE_KEY_ATTRIBUTE}="' + key + '"] [${SCRAP_ATTRIBUTE}]{animation:none!important}';`,
-  '        }',
+  '    if (!Array.isArray(list)) return;',
+  // From the newest entry back (the store appends in play order), so the cap keeps the most recent keys.
+  `    for (i = list.length - 1; i >= 0 && keys.length < ${MAX_PRE_PAINT_KEYS}; i--) {`,
+  '      key = list[i];',
+  `      if (typeof key === "string" && ${PLAYED_KEY_PATTERN.toString()}.test(key) && keys.indexOf(key) < 0) {`,
+  '        keys.push(key);',
+  `        css = '[${SETTLE_KEY_ATTRIBUTE}="' + key + '"] [${SCRAP_ATTRIBUTE}]{animation:none!important}' + css;`,
   '      }',
   '    }',
   '    if (css) {',
@@ -72,6 +78,6 @@ export const PRE_PAINT_SCRIPT = [
   '      style.textContent = css;',
   '      document.head.appendChild(style);',
   '    }',
-  '  }',
+  '  })();',
   '} catch (_) { /* unreadable record: sections are held back, as on a first visit */ }',
 ].join('\n');

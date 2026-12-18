@@ -184,10 +184,50 @@ describe('the pre-paint script and the played record (T4b)', () => {
     expect(styles).toEqual([rule('settle:home')]);
   });
 
-  it('uses at most 32 keys', () => {
+  it('uses at most 32 keys, the most recent ones, in their stored order', () => {
+    // The store appends in play order, so the newest keys are at the end.
     const keys = Array.from({ length: 100 }, (_, index) => `settle:s${index}`);
     const { styles } = runWithPlayed(JSON.stringify(keys));
-    expect(styles).toEqual([keys.slice(0, 32).map(rule).join('')]);
+    expect(styles).toEqual([keys.slice(-32).map(rule).join('')]);
+    expect(styles[0]).toContain('settle:s99"');
+    expect(styles[0]).toContain('settle:s68"');
+    expect(styles[0]).not.toContain('settle:s67"');
+    expect(styles[0]).not.toContain('settle:s0"');
+  });
+
+  it('counts a repeated key once, at its latest place, before applying the cap', () => {
+    const keys = [
+      'settle:old',
+      ...Array.from({ length: 31 }, (_, index) => `settle:s${index}`),
+      'settle:old', // played again later: it is among the 32 most recent
+    ];
+    const { styles } = runWithPlayed(JSON.stringify(keys));
+    expect(styles[0]?.match(/data-settle-key=/g)).toHaveLength(32);
+    expect(styles[0]).toContain('settle:old"');
+    // Invalid entries do not use up the cap either.
+    const noisy = [...keys, ...Array.from({ length: 50 }, () => 'not a key')];
+    expect(runWithPlayed(JSON.stringify(noisy)).styles[0]?.match(/data-settle-key=/g)).toHaveLength(
+      32,
+    );
+  });
+
+  it('leaves no variables behind on the global object', () => {
+    const document = {
+      documentElement: { setAttribute: () => undefined },
+      createElement: () => ({ textContent: '' }),
+      head: { appendChild: () => undefined },
+    };
+    const window = { sessionStorage: { getItem: () => JSON.stringify(['settle:home', 'bad']) } };
+    const context = vm.createContext({ document, window });
+    vm.runInContext(PRE_PAINT_SCRIPT, context);
+    expect(Object.keys(context).sort()).toEqual(['document', 'window']);
+    // ...also when the record is unreadable and the work stops half-way.
+    const broken = vm.createContext({
+      document,
+      window: { sessionStorage: { getItem: () => '{not json' } },
+    });
+    vm.runInContext(PRE_PAINT_SCRIPT, broken);
+    expect(Object.keys(broken).sort()).toEqual(['document', 'window']);
   });
 
   it('does not even parse a record longer than 4096 characters', () => {
@@ -202,8 +242,12 @@ describe('the pre-paint script and the played record (T4b)', () => {
     expect(runWithPlayed(padded).styles).toEqual([rule('settle:home')]);
   });
 
-  it('survives deeply nested JSON that is under the length limit', () => {
-    expect(() => runWithPlayed('['.repeat(4000) + ']'.repeat(4000))).not.toThrow();
+  it('treats a long run of brackets that is under the length limit as an unreadable record', () => {
+    // Not a depth test (V8 copes with this): it checks that a bracket-only record is just ignored.
+    const record = '['.repeat(2000) + ']'.repeat(2000);
+    const { calls, styles } = runWithPlayed(record);
+    expect(styles).toEqual([]);
+    expect(calls).toEqual([['data-js', '']]);
   });
 
   it('still sets data-js, and tidy mode, when there is no <head> to add the style to', () => {
