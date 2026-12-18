@@ -1,0 +1,14 @@
+// Tidy mode (D-078, design-system.md §9) is CSS only. T4's script sets `data-tidy="on"` on <html> and removes
+// it again; nothing in a component reads state or re-renders. So everything tidy mode changes (scraps and
+// textures hidden, record rotation removed, handwriting in the body font) is a rule written with this mixin
+// next to the style it changes:
+//
+//   .piece { display: block;
+//            @include helpers.tidy { display: none; } }
+//
+// `:global(...)` is needed because a CSS Module would otherwise try to rename the <html> selector's parts.
+@mixin tidy {
+  :global(html[data-tidy='on']) & {
+    @content;
+  }
+}

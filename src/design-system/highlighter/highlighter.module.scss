@@ -1,0 +1,19 @@
+@use 'helpers';
+
+// The lower 45% of the line behind the words, in the highlighter role (the preview sheet's `.hl-mark`). The
+// text stays ink, which is 11.6:1 on this yellow (design-system.md §3.3). `box-decoration-break: clone` keeps
+// the band on every line when the words wrap.
+.highlight {
+  font-weight: 700;
+  color: var(--ink);
+  background: linear-gradient(transparent 55%, var(--highlighter) 55%);
+  padding: 0 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+
+  // Tidy mode: the words stay bold; only the yellow goes.
+  @include helpers.tidy {
+    background: none;
+    padding: 0;
+  }
+}

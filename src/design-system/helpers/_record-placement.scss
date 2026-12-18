@@ -1,0 +1,41 @@
+@use 'breakpoint';
+@use 'tidy';
+
+// Puts a record item (a card, a photo, a ticket) where the placement calculation says (D-066, D-083,
+// design-system.md §6). The calculation runs once per layout, so the component sets two sets of custom
+// properties, one for the mobile journal (`-m`) and one for the desktop layout (`-d`), and the one 768 px
+// breakpoint picks between them in CSS (D-074). Nothing is measured or stored in the browser.
+//
+//   --place-rotation-m / -d   degrees
+//   --place-x-m / -d          pixels, to the right
+//   --place-y-m / -d          pixels, downwards
+//   --place-pull-m / -d       pixels the item is pulled up into the one before it (mess level 3 only)
+//
+// SIDE ROOM: a shifted and turned item sticks out past its slot by up to `maxReach()` in placement/ (for a
+// 360 by 240 item: 6.5 px at level 1, 12.9 px at level 2, 21.9 px at level 3), and its scraps hang another 10
+// px or so beyond that (see scrap-layer/). QA measured no sideways scroll on the sample content with 16 px of
+// side padding below 768 px and 24 px from 768 px up; the page wrapper should also clip sideways
+// (`overflow-x: clip`) so that no placement can make the page scroll.
+//
+// Rotation, shift and overlap are removed in tidy mode (level 0, D-078). A level of 0 simply sets none of the
+// properties, so the item sits straight. The final position is the `transform` property; the settle motion
+// animates only the separate `translate`, `rotate` and `opacity` properties, so the two never collide
+// (T3 and T4 shared contract).
+@mixin record-placement {
+  --place-rotation: var(--place-rotation-m, 0deg);
+  --place-x: var(--place-x-m, 0px);
+  --place-y: var(--place-y-m, 0px);
+  --place-pull: var(--place-pull-m, 0px);
+  transform: translate(var(--place-x), var(--place-y)) rotate(var(--place-rotation));
+  margin-top: calc(var(--place-pull) * -1);
+  @include breakpoint.breakpoint(desktop) {
+    --place-rotation: var(--place-rotation-d, 0deg);
+    --place-x: var(--place-x-d, 0px);
+    --place-y: var(--place-y-d, 0px);
+    --place-pull: var(--place-pull-d, 0px);
+  }
+  @include tidy.tidy {
+    transform: none;
+    margin-top: 0;
+  }
+}
