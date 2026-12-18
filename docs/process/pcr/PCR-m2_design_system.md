@@ -1,7 +1,7 @@
 # PCR-m2_design_system
 
 > **Status:** open · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
-> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-15
+> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-18
 >
 > **Change notes**
 > - 2026-12-15: Opened from `develop` at `4f987fd` on the owner's go-ahead ("Yes, start T1"). Task map, hot spots
@@ -17,6 +17,10 @@
 >   kept.
 > - 2026-12-15: Owner's go-ahead to run T3 and T4 in parallel ("Yes, start both"). Briefs and the shared T3/T4
 >   contract added.
+> - 2026-12-18: T3 and T4 hand-offs, QA reviews, fixes and re-reviews recorded. Both merged on the owner's approval
+>   ("Yes, merge both", 2026-12-16): T3 `9c65f04`, T4 `732a388`. The suite passes on the PCR branch. Owner's
+>   decisions: a refresh in an already-played tab shows the final state at once (follow-up task T4b); the photo's
+>   print border stays.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -40,13 +44,14 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/component_folders` (T1) | PCR-m2_design_system | — | moves the existing components into D-155 folders (`src/app/_frame`, `_shared`, `_sections`, `_data/HomePrefetch`, `_prose`), updates every import, `.dependency-cruiser.cjs`, the Sass import guard test | T1 brief | **merged** (`2be8a78`) |
 | `feature/tokens_and_base` (T2) | PCR-m2_design_system | T1 | `src/design-system/{tokens,helpers,fonts}/`, the global base styles, `layout.tsx` (fonts), the font install | T2 brief | **merged** (`d40b398`) |
 | `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **merged** (`2d64dfe`) |
-| `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **in progress** |
-| `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **in progress** |
+| `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **merged** (`9c65f04`) |
+| `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **merged** (`732a388`) |
+| `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | pending |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
 
-**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T5 and T6 in parallel → T7. Parallel work starts only with the
+**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T5, T6 and T4b in parallel → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
 
 ## Shared hot spots
@@ -299,6 +304,26 @@ edit under `docs/`.
 violations; the Home weight is reported (advisory); focused commits and a clean tree. Each worktree uses its own test
 ports, because the suites run at the same time.
 
+### T4b · Settled on refresh (brief, 2026-12-18)
+**Why:** the owner decided on 2026-12-16 that a refresh in a tab where a section has already played shows the final
+state at once, as design-system §10 says ("refreshing or revisiting a section in the same tab shows the final
+state"). T4 holds the scraps until hydration and then fades them in over 150 ms (`revealed`).
+
+**What done looks like:**
+- On a refresh in a tab where a section has played, its scraps are in their final place and fully visible in the
+  first paint, with no fade and no movement, and nothing changes when the scripts take over.
+- A first visit, a new tab, tidy mode, reduced motion, no scripts, storage that throws, and the slow-hydration cases
+  behave exactly as now. The pre-paint script still sets `data-js` first, outside any storage access, and reads
+  storage only inside `try`/`catch`; a malformed or hand-edited played record cannot break the page or inject CSS.
+- No hydration warning. The server markup stays the same for every visitor.
+- If `revealed` is no longer needed, remove it and its styles.
+- Browser tests: a refresh in a played tab shows the final state in the first frame (no frame below full opacity);
+  a played section below the fold is already in place when scrolled to; the existing settling, pre-paint and
+  page-fade tests still pass.
+
+**Owns:** the files in its row. It may not touch `layout.tsx` (T6 owns it in this wave), `_frame/` or `_navigation/`.
+If the change needs `layout.tsx`, stop and say so.
+
 ## Hand-off reports and reviews
 
 ### T1 · hand-off (2026-12-15)
@@ -414,6 +439,93 @@ ports, because the suites run at the same time.
   - design-system §10: the 60 ms stagger
   - modules.md §10 and §16: only route files import sections; only `tokens/` and `base/` load global stylesheets
 
+### T3 · Primitives, scraps and placement: hand-off and reviews (2026-12-16)
+- **Commits:** `85c0f78`, `538f309`, `3d2ff1f`, `33474e0`; fixes `af23d37`, `55d71ed`, `14600ae`, `526988e`, `21429bc`,
+  `b6764e0`, `f85875e`, `088753c`.
+- **Delivered:**
+  - **Record primitives:** `StatusLabel`, `Chip`, `RedPenAside`, `PlaceList` (with `role="list"`), and `Photo` now
+    framed as a print, with a handwritten caption (system sans in tidy mode).
+  - **Scrap pieces**, one folder each, all `aria-hidden` and removed in tidy mode: tape, staple, postmark stamp,
+    sticky note, red-pen mark (circle, underline, arrow, strike), circled frame, film edge, doodle, texture (paper
+    grain from one 356-byte inline SVG, and the grid). `Highlighter` wraps real words, so it is the one piece that
+    is not hidden from screen readers.
+  - **`ScrapLayer`:** draws a record's scraps from the desktop and mobile placements as custom properties; the
+    768 px breakpoint picks between them, and scraps past the mobile count are hidden below it.
+  - **`placement/`:** the pure `place(seed, context, level)` (FNV-1a and mulberry32, no clock or viewport),
+    `mobileLevel`, `placementStyle`, `reach`, `maxReach`, `minGap`, `LEVELS`, `MIN_GAP`, `REFERENCE_ITEM`,
+    `PULL_UP_MIN` and `PULL_UP_MAX`.
+  - **Helpers:** `tidy` and `record-placement`.
+- **Declared differences from the preview sheet:**
+  - Red-pen marks and doodles are CSS masks, not inline SVG: SVG path numbers look like phone numbers to the publish
+    check (D-010). The masks keep the sheet's view boxes, stretch to their box, and keep an even 2 px stroke.
+  - The red-pen circle is for short phrases: it starts touching the end letters at about 150 px of text.
+  - The postmark ring is 72 px with 12 px text (sheet: 62 px, 10 px), because the type scale stops at 12 px.
+  - The photo frame (print border) is not on the sheet. **The owner chose to keep it (2026-12-16).**
+- **QA:** the first review of `af23d37` recommended merge with fixes: the chip focus ring was blue on film and drawer
+  (fails D-071); the stretched mark strokes; the side room scraps need; the no-overlap limit for items larger than
+  360×240; tests that missed ten mutations; list semantics in WebKit. All were fixed. The re-review of `b6764e0`
+  recommends merge; its two nits were fixed in `f85875e` and `088753c`.
+- **Primary-session checks:** read the source for anything suspicious after the agents' cut-off (none); checked the
+  level-2 tape over the postmark against the sheet (the sheet draws it the same way); found the letterboxed circle,
+  fixed in `af23d37`.
+- **Visual review:** the scratch preview page at 390 and 1366 px, normal and tidy, sent to the owner.
+- **Full suite on `088753c`:** exit 0 in 193 s; 46 files, 1,384 unit tests; no dependency violations (291 modules);
+  publish 0/0; e2e 202 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Home 176.8 kB (advisory).
+- **Carried forward:**
+  - **T5:** at least 16 px of side padding below 768 px and 24 px from 768 px up, and `overflow-x: clip` on the page
+    wrapper, so scraps never cause sideways scrolling. A `Texture` needs a parent with `isolation: isolate`. Dark
+    surfaces carry `.on-dark`.
+  - **M3:** sections with items larger than 360×240 at level 2 leave `minGap(size, level)` between them. The
+    circle's 900 ms draw (FR-HOME-03) uses a registered custom property on a conic-gradient mask, as QA
+    prototyped; this needs a stated exception to "scraps animate only position, rotation and opacity".
+- **Doc proposals, for later:**
+  - design-system §6.1: the no-overlap guarantee covers items up to 360×240; `minGap()` for larger ones; the side
+    room scraps need.
+  - design-system §3.2 or §3.3: a red stroke may cross the highlighter (4.36:1, not a text pair); the postmark at
+    0.85 opacity (4.27:1 on paper) as a row, or a change of opacity.
+  - design-system §7: marks and doodles are CSS masks, and why; the photo's print border (owner, 2026-12-16).
+  - design-system §10: the circle's draw as the declared exception to the motion rule.
+
+### T4 · App state, behaviours and motion: hand-off and reviews (2026-12-16)
+- **Commits:** `28a7ffa`, `226af57`, `a46c127`, `b5ad219`; fixes `732a753`, `18b775f`, `704db12`, `f56b5e4`.
+- **Delivered:**
+  - **App state** (`src/app/_state/`, entered only through `index.ts`): `useTidy`, `isTidy`, `setTidy`,
+    `toggleTidy`, `shouldPlay`, `useShouldPlay`, `markPlayed`, `PRE_PAINT_SCRIPT`. Keys `myspace:tidy` and
+    `myspace:played` in `sessionStorage`; every storage call wrapped, with values kept in memory when storage is
+    missing or throws. A throwing listener cannot stop the others.
+  - **The pre-paint script** in `<head>`: `data-js` first, outside any storage access; the tidy read in its own
+    `try`/`catch`. `suppressHydrationWarning` on `<html>` only.
+  - **Behaviours:** `SettleSection` (settles a section once per tab when any part of it reaches the screen; not in
+    tidy mode or under reduced motion) and `FadeOnNavigation` (150 ms, page navigation only).
+  - **Design system:** `Settling` (states `pending`, `waiting`, `play`, `revealed`, `done`, with a 3 s stylesheet
+    safety timer) and `PageFade`. Only `translate`, `rotate` and `opacity` animate. The start pose matches the
+    sheet: 14 px up and unturned.
+  - **Rule:** `app-state-is-entered-only-through-its-public-face`, with three seeded violations.
+  - **Tests:** unit tests for App state, the behaviours and the script; browser tests for the pre-paint script, the
+    page fade and settling, served by a fixture harness under `tests/e2e/harness/`, since no page has scraps yet.
+- **QA:** the first review of `b5ad219` recommended merge with fixes: a short section at the end of a page never
+  settled; hydration slower than the 3 s timer made scraps appear, vanish and settle; the start pose differed from
+  the sheet; small nits. All were fixed. The primary session then found that the start turn always came out as zero
+  (the variable was read on the wrong element), fixed in `f56b5e4` with a test. The re-review of `f56b5e4`
+  recommends merge; it notes two brief flickers when hydration lands within a frame of the 3 s timer, not worth
+  fixing.
+- **Owner's decision (2026-12-16):** a refresh in a tab where a section has already played shows the final state at
+  once, as design-system §10 says, instead of T4's 150 ms fade. This is follow-up task T4b.
+- **Visual review:** settling frames (start, middle, end) at 390 and 1366 px, sent to the owner.
+- **Full suite on `f56b5e4`:** exit 0 in 199 s; 44 files, 1,293 unit tests; no dependency violations (272 modules);
+  publish 0/0; e2e 227 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Home 178.4 kB (advisory).
+- **Carried forward:**
+  - **T5:** the tidy toggle calls `toggleTidy()`, reads `useTidy()` for `aria-pressed`, and announces the state
+    itself; it never touches storage or `data-tidy`.
+  - **T6:** `FadeOnNavigation` wraps the page inside `<main>` and never moves focus; avoid `main > *` selectors.
+  - **T7 and M3:** wrap each page, or each part of a long page, in `<SettleSection sectionKey="…">`; add a browser
+    test on the real Home once it has scraps.
+- **Doc proposals, for later:**
+  - design-system §10: every load holds scraps until the scripts take over, with a 3 s safety timer; a section
+    whose scraps the timer already showed counts as played; the start pose.
+  - modules.md §10: the new App-state rule; "`_state` depends on nothing" is a convention, not enforced.
+  - tech/evaluation.md: the inline pre-paint script needs a hash or nonce if a Content Security Policy is added.
+
 ## Integration and verification
 - **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
   199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
@@ -422,3 +534,7 @@ ports, because the suites run at the same time.
   PCR branch: exit 0 in 201 s; 41 files, 1,247 unit tests, with the Sass guard now checking T2's real stylesheets; no
   dependency violations (238 modules); the workflow guard passes; publish 0/0; e2e 202 passed with 1 expected skip;
   weight 2 passed; Lighthouse passes. Working tree clean.
+- **After T3 and T4 (2026-12-18):** merge commits `9c65f04` and `732a388`. Clean `npm ci` and `npm run suite` on the
+  PCR branch: exit 0 in 198 s; 49 files, 1,430 unit tests; no dependency violations (325 modules); the workflow guard
+  passes; publish 0/0; e2e 227 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Home 178.6 kB
+  (advisory). Working tree clean before this record was updated.
