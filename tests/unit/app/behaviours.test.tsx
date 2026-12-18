@@ -101,6 +101,13 @@ describe('which settle state a section shows', () => {
     }
   });
 
+  it('no longer looks at where the section came from: `fromServer` changes nothing', () => {
+    // The input was removed with `revealed`; an old caller passing it must get the same answers.
+    const old = { ...base, shouldPlay: false, fromServer: true } as SettleInputs;
+    expect(settleState(old)).toBe('done');
+    expect(settleState({ ...old, reducedMotion: true })).toBe('done');
+  });
+
   it('still matches the server markup while hydrating, even for a section already played', () => {
     expect(state({ hydrating: true, shouldPlay: false })).toBe('pending');
   });
