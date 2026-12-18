@@ -15,8 +15,9 @@ import type { SettleState } from '@/design-system/settling/index.ts';
  *    moment it starts, it is recorded as played, so "should it play?" turns false).
  *  - Finished: `done`.
  *  - Otherwise, if it shouldn't play (already played in this tab, tidy mode) or the visitor wants reduced motion:
- *    nothing to do. On a page just loaded from the server the held scraps fade in (`revealed`); on a section
- *    the visitor navigated to, they are simply there (`done`).
+ *    nothing to do: `done`. A section that played earlier in this tab was never held on a refresh (the pre-paint
+ *    script released its scraps before the first paint), so nothing changes at this moment. Under tidy mode and
+ *    reduced motion the stylesheet shows no motion either way.
  *  - Otherwise it is waiting for the section to scroll into view.
  */
 export type SettlePhase = 'idle' | 'playing' | 'finished';
@@ -24,8 +25,6 @@ export type SettlePhase = 'idle' | 'playing' | 'finished';
 export interface SettleInputs {
   /** This is the hydration pass: the server's markup is being adopted. */
   readonly hydrating: boolean;
-  /** This section was part of the HTML the server sent (a first load or a refresh), not mounted by navigation. */
-  readonly fromServer: boolean;
   /** The safety timer had already shown this section's scraps on screen when the scripts took over. */
   readonly shownEarly: boolean;
   readonly phase: SettlePhase;
@@ -39,6 +38,6 @@ export function settleState(input: SettleInputs): SettleState {
   if (input.shownEarly) return 'done';
   if (input.phase === 'finished') return 'done';
   if (input.phase === 'playing') return 'play';
-  if (!input.shouldPlay || input.reducedMotion) return input.fromServer ? 'revealed' : 'done';
+  if (!input.shouldPlay || input.reducedMotion) return 'done';
   return 'waiting';
 }

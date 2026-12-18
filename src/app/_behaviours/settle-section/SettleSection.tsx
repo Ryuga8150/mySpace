@@ -40,7 +40,10 @@ import { whenVisible } from '../when-visible.ts';
  *    held, because waiting has no timer (a timer would show far-below sections before they are reached).
  *
  * No jump on a first load. The server's first paint has the scraps waiting (`pending`), not in place, so a scrap
- * above the fold is never shown and then pulled back to settle. If hydration is slower than the safety timer
+ * above the fold is never shown and then pulled back to settle. On a refresh in a tab where the section has
+ * already played, the pre-paint script (App state) releases its scraps before the first paint, found by the
+ * `data-settle-key` this renders, so they are in their final place from the first frame and the section just
+ * becomes `done` when the scripts take over: no fade, no movement. If hydration is slower than the safety timer
  * and the timer has already shown scraps on screen, the behaviour takes over without touching them: it leaves
  * them as they are (`done`) and records the section as played (scraps-shown.ts, decided from the scraps' own
  * animations at the moment of takeover).
@@ -96,14 +99,13 @@ export function SettleSection({
 
   const state = settleState({
     hydrating,
-    fromServer,
     shownEarly,
     phase,
     shouldPlay,
     reducedMotion,
   });
   return (
-    <Settling ref={attach} state={state} onAnimationEnd={onAnimationEnd}>
+    <Settling ref={attach} state={state} settleKey={key} onAnimationEnd={onAnimationEnd}>
       {children}
     </Settling>
   );
