@@ -1,7 +1,7 @@
 # PCR-m2_design_system
 
 > **Status:** open · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
-> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-18
+> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-19
 >
 > **Change notes**
 > - 2026-12-15: Opened from `develop` at `4f987fd` on the owner's go-ahead ("Yes, start T1"). Task map, hot spots
@@ -21,6 +21,8 @@
 >   ("Yes, merge both", 2026-12-16): T3 `9c65f04`, T4 `732a388`. The suite passes on the PCR branch. Owner's
 >   decisions: a refresh in an already-played tab shows the final state at once (follow-up task T4b); the photo's
 >   print border stays.
+> - 2026-12-19: T4b hand-off, QA review, fixes and re-review recorded. Merged on the owner's approval ("Yes, merge
+>   T4b"): `087c48e`. The suite passes on the PCR branch; worktrees removed, branch kept.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -46,7 +48,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `fix/sass_guard_hardening` (T1b) | PCR-m2_design_system | T1 | `tests/unit/guardrails/sass-imports.test.ts` only | T1b brief | **merged** (`2d64dfe`) |
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **merged** (`9c65f04`) |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **merged** (`732a388`) |
-| `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | pending |
+| `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | **merged** (`087c48e`) |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
@@ -526,6 +528,37 @@ If the change needs `layout.tsx`, stop and say so.
   - modules.md §10: the new App-state rule; "`_state` depends on nothing" is a convention, not enforced.
   - tech/evaluation.md: the inline pre-paint script needs a hash or nonce if a Content Security Policy is added.
 
+### T4b · Settled on refresh: hand-off and reviews (2026-12-19)
+- **Commits:** `a4ceb64`, `5b89dc3`, `75aff6d`; fixes `d08bc6b`.
+- **Delivered:**
+  - **The pre-paint script** also reads `myspace:played`, inside its own `try`/`catch` and its own function scope
+    (no globals). It keeps only keys matching `PLAYED_KEY_PATTERN` (`settle:` and 1 to 40 letters, digits, `_` or
+    `-`), the newest 32, from a record of at most 4,096 characters, and adds one `<style>` with
+    `[data-settle-key="<key>"] [data-scrap]{animation:none!important}` per key. `data-js` is still set first,
+    outside any storage access.
+  - **`Settling`** renders `data-settle-key`; the `revealed` state, its keyframes and the `fromServer` input of
+    `settleState` are removed. After hydration a played section is `done`.
+  - **`SettleSection`** throws during render for a key the script could not use, so a bad key fails the build.
+  - **Tests:** unit tests for valid, invalid, hostile, duplicate, over-cap and oversize records, storage that throws
+    and leaked globals; browser tests that sample every frame from the first parser mutation on a refresh in a played
+    tab, below the fold, with slow hydration, and with hand-edited records.
+- **QA:** the first review of `75aff6d` recommended merge with fixes: a bad section key failed silently; the cap kept
+  the oldest keys; the hostile-keys browser test never reached the key check; the script leaked seven globals. All
+  were fixed. The re-review of `d08bc6b` recommends merge, with wording nits only. QA found no way for a hand-edited
+  record to inject CSS, markup or script, throw past the `try`/`catch`, or stop `data-js` or tidy mode.
+- **Full suite on `d08bc6b`:** exit 0 in 199 s; 49 files, 1,450 unit tests; no dependency violations (325 modules);
+  publish 0/0; e2e 235 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Home 180.3 kB (advisory).
+- **Carried forward:**
+  - **T7 and M3:** one `sectionKey` per section or page part, never per entry; letters, digits, `_` and `-` only,
+    40 characters at most. Confirm there's no head warning once a real page uses `SettleSection`.
+  - The T4 entry's `revealed` state is superseded by T4b.
+- **Doc proposals, for later:**
+  - design-system §10 already says what T4b does; a short note on how (the pre-paint script reads the played record)
+    and the key rule.
+  - modules.md: the App state and Settling cards; `data-settle-key` as the contract between them.
+  - tech/evaluation.md: if a Content Security Policy is added, the inline script needs a hash, and the per-visitor
+    `<style>` needs `style-src-elem 'unsafe-inline'` or a switch to `adoptedStyleSheets`.
+
 ## Integration and verification
 - **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
   199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
@@ -538,3 +571,7 @@ If the change needs `layout.tsx`, stop and say so.
   PCR branch: exit 0 in 198 s; 49 files, 1,430 unit tests; no dependency violations (325 modules); the workflow guard
   passes; publish 0/0; e2e 227 passed with 1 expected skip; weight 2 passed; Lighthouse passes. Home 178.6 kB
   (advisory). Working tree clean before this record was updated.
+- **After T4b (2026-12-19):** merge commit `087c48e`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in 210 s;
+  49 files, 1,450 unit tests; no dependency violations; the workflow guard passes; publish 0/0; e2e 235 passed with 1
+  expected skip; weight 2 passed; Lighthouse passes. Home 180.3 kB (advisory). Working tree clean before this record
+  was updated.
