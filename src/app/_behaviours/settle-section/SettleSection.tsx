@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Settling } from '@/design-system/settling/index.ts';
-import { markPlayed, useShouldPlay, useTidy } from '../../_state/index.ts';
+import { markPlayed, PLAYED_KEY_PATTERN, useShouldPlay, useTidy } from '../../_state/index.ts';
 import { useRenderedByServer, useHydrating } from '../hydration.ts';
 import { useReducedMotion } from '../reduced-motion.ts';
 import { scrapsShownOnScreen } from '../scraps-shown.ts';
@@ -40,7 +40,17 @@ import { whenVisible } from '../when-visible.ts';
  *    held, because waiting has no timer (a timer would show far-below sections before they are reached).
  *
  * No jump on a first load. The server's first paint has the scraps waiting (`pending`), not in place, so a scrap
- * above the fold is never shown and then pulled back to settle. If hydration is slower than the safety timer
+ * above the fold is never shown and then pulled back to settle. On a refresh in a tab where the section has
+ * already played, the pre-paint script (App state) releases its scraps before the first paint, found by the
+ * `data-settle-key` this renders, so they are in their final place from the first frame and the section just
+ * becomes `done` when the scripts take over: no fade, no movement. That holds when the script could read the
+ * record: if storage is blocked or the record was edited by hand, the scraps stay held and appear at takeover.
+ *
+ * The section key. Keys follow the section, or the part of a long page, never an entry: one key per
+ * `SettleSection`, so a handful per page. The script only acts on keys of the shape `settle:` + 1 to 40 letters,
+ * digits, `_` or `-` (App state's `PLAYED_KEY_PATTERN`), and a key it would ignore would leave the section held
+ * on every refresh and popping in at hydration, silently. So a section key that does not fit throws at render:
+ * pages are prerendered, so a bad key fails the build, not the visitor. If hydration is slower than the safety timer
  * and the timer has already shown scraps on screen, the behaviour takes over without touching them: it leaves
  * them as they are (`done`) and records the section as played (scraps-shown.ts, decided from the scraps' own
  * animations at the moment of takeover).
@@ -51,6 +61,13 @@ export function SettleSection({
 }: Readonly<{ sectionKey: string; children?: ReactNode }>) {
   // One record per kind of animation. The red-pen circle (M3) will use its own prefix.
   const key = `settle:${sectionKey}`;
+  if (!PLAYED_KEY_PATTERN.test(key)) {
+    throw new Error(
+      `SettleSection: sectionKey ${JSON.stringify(sectionKey)} is not allowed. It must be 1 to 40 characters, ` +
+        'each a letter, a digit, "_" or "-" (for example "home" or "build-log"), so that the pre-paint script ' +
+        'can release the section on a refresh. Use one key per section or page part, never one per entry.',
+    );
+  }
   const shouldPlay = useShouldPlay(key);
   const tidy = useTidy();
   const reducedMotion = useReducedMotion();
@@ -96,14 +113,13 @@ export function SettleSection({
 
   const state = settleState({
     hydrating,
-    fromServer,
     shownEarly,
     phase,
     shouldPlay,
     reducedMotion,
   });
   return (
-    <Settling ref={attach} state={state} onAnimationEnd={onAnimationEnd}>
+    <Settling ref={attach} state={state} settleKey={key} onAnimationEnd={onAnimationEnd}>
       {children}
     </Settling>
   );

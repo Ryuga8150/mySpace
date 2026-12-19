@@ -49,14 +49,8 @@
   }
 }
 
-// The safety net and the already-played reveal fade opacity only. Two names for the same reason.
+// The safety net fades opacity only.
 @keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes reveal {
   from {
     opacity: 0;
   }
@@ -73,6 +67,9 @@
 
 :global(html[data-js]:not([data-tidy])) .scope {
   // Waiting for scripts. If they never come, the scraps fade in by themselves after `--settle-failsafe`.
+  // A section that has already played in this tab never shows this hold: the pre-paint script adds a rule
+  // (`animation: none !important` on that section's scraps, found by `data-settle-key`) before the first
+  // paint, so they are in their final state at once and hydration changes nothing (see pre-paint-script.ts).
   &[data-settle='pending'] {
     @include -scraps(fade-in var(--fast) var(--ease) var(--settle-failsafe) both);
   }
@@ -87,10 +84,5 @@
     @include -scraps(
       settle var(--slow) var(--ease) calc(var(--scrap-index, 0) * var(--stagger)) backwards
     );
-  }
-
-  // Already played in this tab, but the server markup was waiting: fade in rather than pop in.
-  &[data-settle='revealed'] {
-    @include -scraps(reveal var(--fast) var(--ease) backwards);
   }
 }

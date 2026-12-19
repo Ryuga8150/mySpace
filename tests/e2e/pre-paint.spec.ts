@@ -75,6 +75,43 @@ test.describe('the pre-paint script', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tidy', 'on');
   });
 
+  test('a reload in a tab with a played record adds its style before the first paint, and hydration raises no error', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await hydrated(page);
+    await page.evaluate(() =>
+      sessionStorage.setItem('myspace:played', JSON.stringify(['settle:home', 'settle:x"]{}'])),
+    );
+    await page.addInitScript(() => {
+      const w = window as unknown as { __styleBeforePaint: boolean };
+      w.__styleBeforePaint = false;
+      new MutationObserver(() => {
+        if (document.head?.querySelector('style') !== null) w.__styleBeforePaint = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    await hydrated(page);
+    // The fixture fails the test on any console error, which includes a hydration mismatch in <head>.
+    const rules = await page.evaluate(() =>
+      [...document.querySelectorAll('style')]
+        .map((style) => style.textContent ?? '')
+        .filter((text) => text.includes('animation:none!important')),
+    );
+    expect(rules).toEqual([
+      '[data-settle-key="settle:home"] [data-scrap]{animation:none!important}',
+    ]);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __styleBeforePaint: boolean }).__styleBeforePaint,
+      ),
+    ).toBe(true);
+    await expect(page.locator('h1')).toBeVisible();
+    // Still there after the visitor moves to another page: the page's scripts keep running.
+    await page.locator('nav[aria-label="Main"] a').nth(1).click();
+    await expect(page).not.toHaveURL(/\/$/);
+  });
+
   test('a throwing sessionStorage still leaves data-js set, shows the scrapbook and raises no error', async ({
     page,
   }) => {

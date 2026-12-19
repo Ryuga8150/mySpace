@@ -5,7 +5,7 @@ import { SettleSection } from '@/app/_behaviours/settle-section/index.ts';
 import { settleState, type SettleInputs } from '@/app/_behaviours/settle-state.ts';
 import { whenVisible, type ObserverConstructor } from '@/app/_behaviours/when-visible.ts';
 import { PageFade } from '@/design-system/page-fade/index.ts';
-import { SETTLE_FAILSAFE_MS, Settling } from '@/design-system/settling/index.ts';
+import { SETTLE_FAILSAFE_MS, SETTLE_STATES, Settling } from '@/design-system/settling/index.ts';
 
 describe('what the server sends (the first paint of a first load)', () => {
   it('renders a settle section as `pending`, with its content and its scraps in the markup', () => {
@@ -16,6 +16,8 @@ describe('what the server sends (the first paint of a first load)', () => {
       </SettleSection>,
     );
     expect(html).toContain('data-settle="pending"');
+    // The wrapper carries its own record key, for the pre-paint script to find (the same for every visitor).
+    expect(html).toContain('data-settle-key="settle:home"');
     expect(html).toContain('Real record text');
     expect(html).toContain('data-scrap');
     // The safety timer's length comes from the one constant.
@@ -42,18 +44,41 @@ describe('what the server sends (the first paint of a first load)', () => {
   });
 
   it('Settling renders every state as a value of data-settle', () => {
-    for (const state of ['pending', 'waiting', 'play', 'revealed', 'done'] as const) {
+    for (const state of ['pending', 'waiting', 'play', 'done'] as const) {
       expect(renderToStaticMarkup(<Settling state={state}>x</Settling>)).toContain(
         `data-settle="${state}"`,
       );
     }
+    // There is no `revealed` any more: a refresh in a played tab is never held, so there is nothing to reveal.
+    expect(SETTLE_STATES).toEqual(['pending', 'waiting', 'play', 'done']);
+    expect(renderToStaticMarkup(<Settling state="done">x</Settling>)).not.toContain(
+      'data-settle-key',
+    );
+  });
+});
+
+describe('the section key', () => {
+  const render = (sectionKey: string) =>
+    renderToStaticMarkup(<SettleSection sectionKey={sectionKey}>x</SettleSection>);
+
+  it('accepts keys of the shape the pre-paint script acts on', () => {
+    for (const key of ['home', 'build-log', 'A_b-9', 'a'.repeat(40)]) {
+      expect(render(key)).toContain(`data-settle-key="settle:${key}"`);
+    }
+  });
+
+  it('throws at render, saying what is wrong and the allowed shape, for a key the script would ignore', () => {
+    for (const key of ['', 'a'.repeat(41), 'a b', 'a"b', 'a]b', 'a:b', 'a/b', 'é', 'a\n', '<b>']) {
+      expect(() => render(key)).toThrow(/SettleSection: sectionKey .* is not allowed/);
+    }
+    expect(() => render('a b')).toThrow(/1 to 40 characters/);
+    expect(() => render('a b')).toThrow(/never one per entry/);
   });
 });
 
 describe('which settle state a section shows', () => {
   const base: SettleInputs = {
     hydrating: false,
-    fromServer: false,
     shownEarly: false,
     phase: 'idle',
     shouldPlay: true,
@@ -66,15 +91,14 @@ describe('which settle state a section shows', () => {
   });
 
   it('leaves scraps the safety timer already showed on screen alone, whatever else is true', () => {
-    expect(state({ shownEarly: true, fromServer: true })).toBe('done');
-    expect(state({ shownEarly: true, fromServer: true, shouldPlay: false })).toBe('done');
+    expect(state({ shownEarly: true })).toBe('done');
+    expect(state({ shownEarly: true, shouldPlay: false })).toBe('done');
     // ...but the markup still has to match the server's while hydrating.
     expect(state({ shownEarly: true, hydrating: true })).toBe('pending');
   });
 
   it('waits for the section to scroll into view when it should play', () => {
     expect(state({})).toBe('waiting');
-    expect(state({ fromServer: true })).toBe('waiting');
   });
 
   it('plays while playing, even though it is now recorded as played', () => {
@@ -89,13 +113,26 @@ describe('which settle state a section shows', () => {
     expect(state({ shouldPlay: false })).toBe('done');
   });
 
-  it('fades the scraps in, rather than popping them in, only on a page loaded from the server', () => {
-    expect(state({ shouldPlay: false, fromServer: true })).toBe('revealed');
+  it('is `done`, never a fade, for a section already played in this tab, however the page was loaded', () => {
+    // (T4b) The pre-paint script released its scraps before the first paint, so nothing changes at hydration.
+    for (const reducedMotion of [false, true]) {
+      expect(state({ shouldPlay: false, reducedMotion })).toBe('done');
+    }
+  });
+
+  it('no longer looks at where the section came from: `fromServer` changes nothing', () => {
+    // The input was removed with `revealed`; an old caller passing it must get the same answers.
+    const old = { ...base, shouldPlay: false, fromServer: true } as SettleInputs;
+    expect(settleState(old)).toBe('done');
+    expect(settleState({ ...old, reducedMotion: true })).toBe('done');
+  });
+
+  it('still matches the server markup while hydrating, even for a section already played', () => {
+    expect(state({ hydrating: true, shouldPlay: false })).toBe('pending');
   });
 
   it('plays nothing under reduced motion', () => {
     expect(state({ reducedMotion: true })).toBe('done');
-    expect(state({ reducedMotion: true, fromServer: true })).toBe('revealed');
   });
 });
 

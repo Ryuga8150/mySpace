@@ -5,11 +5,16 @@
  * Exposes:       Tidy mode: `useTidy()`, `isTidy()`, `setTidy(on)`, `toggleTidy()`.
  *                The played record: `shouldPlay(key)` / `useShouldPlay(key)` ("should this animation play?")
  *                and `markPlayed(key)` ("it has played"). `PRE_PAINT_SCRIPT`, the text of the script the root
- *                layout puts in `<head>`.
+ *                layout puts in `<head>`: it sets `data-js`, restores tidy mode (`data-tidy`) and, for sections
+ *                already played in this tab, adds one `<style>` that releases their scraps before the first
+ *                paint (it reads the played record strictly: only keys of the shape `PLAYED_KEY_PATTERN`, at most
+ *                32, the most recent). `PLAYED_KEY_PATTERN`, the one shape a played key may have, so a
+ *                behaviour can refuse a key the script would ignore.
  * May depend on: Nothing of ours (browser storage and React only).
  * Announcements: None sent, none heard.
  * Owns:          The `sessionStorage` keys `myspace:tidy` and `myspace:played`, and `data-tidy` on `<html>`
- *                (it follows the state; `data-js` is the pre-paint script's). Nothing else reaches past this
+ *                (it follows the state; `data-js` is the pre-paint script's, which also reads both keys and adds
+ *                the played-sections `<style>`; the script only reads, App state does every write). Nothing else reaches past this
  *                file (the dependency check enforces it, modules.md §10).
  *
  * Who uses it:
@@ -25,6 +30,7 @@ import { appState } from './browser-state.ts';
 
 export { useShouldPlay, useTidy } from './hooks.ts';
 export { PRE_PAINT_SCRIPT } from './pre-paint-script.ts';
+export { PLAYED_KEY_PATTERN } from './storage-keys.ts';
 
 /** Is tidy mode on? (For code that isn't a React component. Components use `useTidy()`.) */
 export const isTidy = (): boolean => appState.isTidy();

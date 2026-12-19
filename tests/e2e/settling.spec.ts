@@ -38,16 +38,43 @@ async function record(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as {
       __starts: string[];
+      __startsBy: Array<[string, string]>;
       __frames: Array<[string, number, string, string]>;
+      __samples: Array<{ key: string; state: string; scraps: Array<[string, string, string]> }>;
     };
     w.__starts = [];
+    w.__startsBy = [];
     w.__frames = [];
+    w.__samples = [];
     document.addEventListener(
       'animationstart',
-      (event) => w.__starts.push((event as AnimationEvent).animationName),
+      (event) => {
+        w.__starts.push((event as AnimationEvent).animationName);
+        const target = event.target as Element;
+        w.__startsBy.push([
+          (event as AnimationEvent).animationName,
+          target.closest('[data-settle-key]')?.getAttribute('data-settle-key') ?? '',
+        ]);
+      },
       true,
     );
+    // Every scrap of every section: its opacity, translate and rotate, as early as the page can be looked at.
+    // Sampled when the parser adds nodes (before anything can have painted them) and once per frame.
+    const sample = () => {
+      for (const section of document.querySelectorAll('[data-settle]')) {
+        w.__samples.push({
+          key: section.getAttribute('data-settle-key') ?? '',
+          state: section.getAttribute('data-settle') ?? '',
+          scraps: [...section.querySelectorAll('[data-scrap]')].map((el) => {
+            const style = getComputedStyle(el);
+            return [style.opacity, style.translate, style.rotate];
+          }),
+        });
+      }
+    };
+    new MutationObserver(sample).observe(document, { childList: true, subtree: true });
     const tick = () => {
+      sample();
       const scrap = document.querySelector('[data-scrap]');
       const section = document.querySelector('[data-settle]');
       if (scrap !== null && section !== null) {
@@ -110,6 +137,38 @@ const frames = (page: Page) =>
   );
 const starts = (page: Page) =>
   page.evaluate(() => (window as unknown as { __starts: string[] }).__starts);
+const startsBy = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __startsBy: Array<[string, string]> }).__startsBy);
+const samples = (page: Page) =>
+  page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __samples: Array<{ key: string; state: string; scraps: Array<[string, string, string]> }>;
+        }
+      ).__samples,
+  );
+
+/**
+ * Every sample ever taken of a section's scraps (from the first moment the page could be looked at) shows each
+ * one on its own opacity with no offset and no turn: nothing faint, nothing moved, in any frame.
+ */
+async function expectAlwaysFinal(page: Page, key: string): Promise<void> {
+  const seen = (await samples(page)).filter((sample) => sample.key === key);
+  expect(seen.length).toBeGreaterThan(5);
+  for (const sample of seen) {
+    expect(sample.scraps.length).toBeGreaterThan(0);
+    expect(sample.scraps.map(([opacity]) => opacity)).toEqual(
+      OWN_OPACITY.slice(0, sample.scraps.length),
+    );
+    for (const [, translate, rotate] of sample.scraps) {
+      expect(translate).toBe('none');
+      expect(rotate).toBe('none');
+    }
+  }
+  // The very first sample is in the set: nothing was missed by starting late.
+  expect(seen[0]?.scraps.length).toBeGreaterThan(0);
+}
 
 /** Every scrap sits on its own opacity and its own `transform`, with no leftover translate or rotate. */
 async function expectFinal(page: Page, section: 'top' | 'bottom'): Promise<void> {
@@ -177,7 +236,9 @@ test.describe('a first visit', () => {
 });
 
 test.describe('a reload in the same tab', () => {
-  test('shows the final state without settling again', async ({ page }) => {
+  test('shows the final state in the very first frame: no fade, no movement, nothing changes at hydration', async ({
+    page,
+  }) => {
     await open(page);
     await takenOver(page);
     await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
@@ -186,32 +247,96 @@ test.describe('a reload in the same tab', () => {
     await record(page);
     await page.reload();
     await takenOver(page);
-    await expect.poll(() => states(page)).toEqual(['revealed', 'waiting']);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
 
-    // Final state (once the short fade-in of the held-back first paint has ended), and the record is not touched.
-    await expect
-      .poll(async () => (await scrapStyles(page, 'top')).map((s) => s.opacity))
-      .toEqual(OWN_OPACITY);
-    await expectFinal(page, 'top');
-    expect(await played(page)).toEqual(['settle:top']);
-
-    // No settle animation ran on the section that had played, and nothing ever moved: only a fade of opacity.
-    await page.waitForTimeout(400);
-    const names = await starts(page);
-    expect(names.filter((name) => name.includes('settle'))).toEqual([]);
-    expect(names.filter((name) => name.includes('hold') || name.includes('fade-in'))).not.toEqual(
-      [],
-    ); // the held-back first paint was there; the section below is still waiting
-    const seen = await frames(page);
-    for (const [, , translate, rotate] of seen) {
+    // From the first moment the page could be looked at, through hydration and after it: every scrap of the
+    // section that had played is on its own opacity, unmoved, in every sample. No frame below full opacity.
+    await expectAlwaysFinal(page, 'settle:top');
+    for (const [, opacity, translate, rotate] of await frames(page)) {
+      expect(opacity).toBe(0.55);
       expect(translate).toBe('none');
       expect(rotate).toBe('none');
     }
+    // The first sample was taken while the server's markup was still `pending` (before the scripts ran).
+    const first = (await samples(page)).find((sample) => sample.key === 'settle:top');
+    expect(first?.state).toBe('pending');
+    await expectFinal(page, 'top');
+    expect(await played(page)).toEqual(['settle:top']);
 
-    // The section that never played still plays when it is reached.
+    // Not one animation ran in the section that had played: no fade, no settle, no safety timer.
+    await page.waitForTimeout(400);
+    expect((await startsBy(page)).filter(([, key]) => key === 'settle:top')).toEqual([]);
+    expect((await starts(page)).filter((name) => name.includes('settle'))).toEqual([]);
+
+    // The section that never played is still held, and still plays when it is reached.
+    const held = await scrapStyles(page, 'bottom');
+    expect(held.map((s) => s.opacity)).toEqual(['0', '0', '0']);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect.poll(() => states(page)).toEqual(['revealed', 'done']);
+    await expect.poll(() => states(page)).toEqual(['done', 'done']);
     expect(await played(page)).toEqual(['settle:top', 'settle:bottom']);
+  });
+
+  test('a played section below the fold is already in place when it is scrolled to, and plays nothing', async ({
+    page,
+  }) => {
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => states(page)).toEqual(['done', 'done']);
+    expect(await played(page)).toEqual(['settle:top', 'settle:bottom']);
+
+    await record(page);
+    await page.reload();
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'done']);
+    // Both sections were in place from the first moment, including the one far below the screen.
+    await expectAlwaysFinal(page, 'settle:top');
+    await expectAlwaysFinal(page, 'settle:bottom');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+    await expectFinal(page, 'bottom');
+    expect(await startsBy(page)).toEqual([]);
+    expect(await played(page)).toEqual(['settle:top', 'settle:bottom']);
+  });
+
+  test('a record naming only the section below the fold releases that one and holds the other', async ({
+    page,
+  }) => {
+    await open(page);
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    await page.evaluate(() =>
+      sessionStorage.setItem('myspace:played', JSON.stringify(['settle:bottom'])),
+    );
+    await record(page);
+    await page.reload();
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'done']);
+    await expectAlwaysFinal(page, 'settle:bottom');
+    // The top section was held until it settled, as on any first visit.
+    expect((await startsBy(page)).filter(([name]) => name.includes('settle'))).toHaveLength(3);
+    expect(await played(page)).toEqual(['settle:bottom', 'settle:top']);
+  });
+
+  test('the script adds one style element, naming only the sections that played', async ({
+    page,
+  }) => {
+    await open(page);
+    await takenOver(page);
+    await page.evaluate(() =>
+      sessionStorage.setItem('myspace:played', JSON.stringify(['settle:top'])),
+    );
+    await page.reload();
+    await takenOver(page);
+    const rules = await page.evaluate(() =>
+      [...document.head.querySelectorAll('style')]
+        .map((style) => style.textContent ?? '')
+        .filter((text) => text.startsWith('[data-settle-key=')),
+    );
+    expect(rules).toEqual([
+      '[data-settle-key="settle:top"] [data-scrap]{animation:none!important}',
+    ]);
   });
 
   test('a new tab starts fresh and settles again', async ({ browser }) => {
@@ -228,6 +353,117 @@ test.describe('a reload in the same tab', () => {
     } finally {
       for (const context of contexts) await context.close();
     }
+  });
+});
+
+test.describe('a played record that was edited by hand', () => {
+  /** Puts `record` in the tab's storage as it is, then reloads with the scripts watching. */
+  async function reloadWith(page: Page, text: string, watch = true): Promise<void> {
+    await open(page);
+    // Let the first visit finish writing its own record, so it cannot overwrite the edit below.
+    await takenOver(page);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    await page.evaluate((value) => sessionStorage.setItem('myspace:played', value), text);
+    if (watch) await record(page);
+    await page.reload();
+    await takenOver(page);
+  }
+
+  test('hostile keys never reach the CSS or the markup, and the page behaves as a first visit', async ({
+    page,
+  }) => {
+    const hostile = [
+      'settle:x"] [data-scrap]{opacity:1}</style><img id="injected" src="x">',
+      '</style><img id="injected2" src=x onerror="window.__pwned=1">',
+      'settle:top"],[data-scrap',
+      "settle:a'b",
+      'settle:' + 'a'.repeat(41), // one longer than a key may be
+    ];
+    // Under the record's length limit on purpose: only the key check can refuse these, not the size check.
+    expect(JSON.stringify(hostile).length).toBeLessThan(4096);
+    await reloadWith(page, JSON.stringify(hostile));
+    expect(await page.evaluate(() => document.querySelectorAll('img').length)).toBe(0);
+    expect(await page.evaluate(() => '__pwned' in window)).toBe(false);
+    expect(
+      await page.evaluate(
+        () =>
+          [...document.head.querySelectorAll('style')].filter((style) =>
+            (style.textContent ?? '').includes('animation:none!important'),
+          ).length,
+      ),
+    ).toBe(0);
+    // Held, then settled when it came into view: the same as a first visit.
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    for (const sample of (await samples(page)).filter(({ state }) => state === 'pending')) {
+      expect(sample.scraps.map(([opacity]) => opacity)).toEqual(['0', '0', '0']);
+    }
+  });
+
+  test('a record over the length limit is not read at all, even when it holds a valid key', async ({
+    page,
+  }) => {
+    const record = JSON.stringify(['settle:top', 'settle:' + 'a'.repeat(5000)]);
+    expect(record.length).toBeGreaterThan(4096);
+    await reloadWith(page, record);
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    expect(
+      await page.evaluate(
+        () =>
+          [...document.head.querySelectorAll('style')].filter((style) =>
+            (style.textContent ?? '').includes('animation:none!important'),
+          ).length,
+      ),
+    ).toBe(0);
+    // The valid key in it was not used: the top section was held, as on a first visit.
+    for (const sample of (await samples(page)).filter(({ state }) => state === 'pending')) {
+      expect(sample.scraps.map(([opacity]) => opacity)).toEqual(['0', '0', '0']);
+    }
+  });
+
+  test('malformed JSON, a wrong type and a huge value are ignored: nothing breaks, nothing is released', async ({
+    page,
+  }) => {
+    for (const bad of ['{not json', '{"settle:top":true}', '"settle:top"', 'x'.repeat(100_000)]) {
+      await reloadWith(page, bad, false);
+      await expect(page.locator('html')).toHaveAttribute('data-js', '');
+      await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.head.querySelectorAll('style')].filter((style) =>
+              (style.textContent ?? '').includes('animation:none!important'),
+            ).length,
+        ),
+      ).toBe(0);
+    }
+  });
+
+  test('duplicates and more than the limit of keys: the 32 most recent are used, once each', async ({
+    page,
+  }) => {
+    // Stored in play order, so the newest are last: `top` is the most recent (and repeated).
+    const many = [
+      ...Array.from({ length: 100 }, (_, index) => `settle:extra${index}`),
+      'settle:top',
+      'settle:top',
+      'settle:top',
+    ];
+    await reloadWith(page, JSON.stringify(many));
+    await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
+    const text = await page.evaluate(() =>
+      [...document.head.querySelectorAll('style')]
+        .map((style) => style.textContent ?? '')
+        .filter((css) => css.includes('animation:none!important'))
+        .join(''),
+    );
+    expect(text.match(/\[data-settle-key=/g)).toHaveLength(32);
+    expect(text.match(/settle:top/g)).toHaveLength(1);
+    // The newest of the others are in; the oldest are not.
+    expect(text).toContain('"settle:extra99"');
+    expect(text).toContain('"settle:extra69"');
+    expect(text).not.toContain('"settle:extra68"');
+    expect(text).not.toContain('"settle:extra0"');
+    await expectAlwaysFinal(page, 'settle:top');
   });
 });
 
@@ -274,7 +510,7 @@ test.describe('the other ways it must not break', () => {
       await record(page);
       await open(page);
       await takenOver(page);
-      await expect.poll(() => states(page)).toEqual(['revealed', 'revealed']);
+      await expect.poll(() => states(page)).toEqual(['done', 'done']);
       await expectFinal(page, 'top');
       await expectFinal(page, 'bottom');
       expect(await starts(page)).toEqual([]);
@@ -449,7 +685,7 @@ test.describe('when hydration is slower than the stylesheet timer (3 s)', () => 
     expect(await played(page)).toEqual(['settle:top', 'settle:bottom']);
   });
 
-  test('a reload in a tab where the section had played: shown, never vanishing, not faded in again', async ({
+  test('a reload in a tab where the section had played: in place from the first frame, no fade at 3 s, never vanishing', async ({
     page,
   }) => {
     await open(page);
@@ -462,11 +698,13 @@ test.describe('when hydration is slower than the stylesheet timer (3 s)', () => 
     await takenOver(page);
     await expect.poll(() => states(page)).toEqual(['done', 'waiting']);
 
+    // Shown from the first frame, so nothing fades in at 3 s, nothing vanishes, and nothing moves at takeover.
+    await expectAlwaysFinal(page, 'settle:top');
     expectNoVanish(await frames(page));
+    for (const [, opacity] of await frames(page)) expect(opacity).toBe(0.55);
     await expectFinal(page, 'top');
     expect(await played(page)).toEqual(['settle:top']);
-    const names = await starts(page);
-    expect(names.filter((name) => name.includes('settle') || name.includes('reveal'))).toEqual([]);
+    expect((await startsBy(page)).filter(([, key]) => key === 'settle:top')).toEqual([]);
   });
 
   test('just before the timer fires: whichever side of it hydration lands on, nothing shows, vanishes and returns', async ({
