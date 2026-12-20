@@ -26,6 +26,10 @@
 > - 2026-12-20: Owner's go-ahead to run T5 and T6 in parallel ("Yes, start both"). Briefs and shared rules added. T5
 >   also owns `src/app/_sections/not-found-view/` in this wave; T6 may edit `not-found.tsx` (metadata),
 >   `sitemap.ts` and `_navigation/metadata.ts` for the M1 backlog items.
+> - 2026-12-20: T5 and T6 QA reviews: both "merge with fixes". Owner's decisions (2026-12-20): start T5b for the
+>   three outside failures T5's QA confirmed ("Yes, start T5b"), including the phone-check change; *page viewed* is
+>   also sent on a page's first load; the 404 keeps only Next's own `noindex` (no `nofollow`) and Home's canonical
+>   address is the bare origin, matching the sitemap; the heading focused after a page move shows no focus ring.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -54,9 +58,10 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | **merged** (`087c48e`) |
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **in progress** |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **in progress** |
+| `fix/frame_blockers` (T5b) | PCR-m2_design_system | T4 | `src/pipeline/verify.ts` (and `phone.ts` if needed), `src/app/_state/app-state.ts`, `tests/e2e/prefetch.spec.ts`, their tests | T5b brief | **in progress** |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
 
-**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel → T7. Parallel work starts only with the
+**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel, with T5b → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
 
 ## Shared hot spots
@@ -426,6 +431,32 @@ focused; scroll restores on Back; the canonical and robots fixes; no hydration w
 
 **Not in scope:** `_frame/` (T5), `_state/`, `_behaviours/`, section views, the 404 view's styling, expansion motion
 (M3), analytics (D-147), new dependencies, `docs/`. A dependency-rule change is proposed, not made.
+
+### T5b · Frame blockers (brief, 2026-12-20)
+**Why:** T5's QA confirmed three failures caused by code outside T5's files. None is a frame bug. Each fix is its
+own commit with its own tests. Fixes 2 and 3 are needed once the frame is merged; fix 1 also prevents the same
+failure from T6 or T7.
+
+**Branch:** `fix/frame_blockers` from this PCR. **Worktree:** `../mySpace-worktrees/frame_blockers`. Ports 4223/4224.
+
+1. **The phone check reads Next's data-file row numbers as a phone number** (`src/pipeline/verify.ts`, and
+   `phone.ts` only if needed). In the non-HTML files the verify step scans (`__next*.txt`), a flight-row boundary
+   (a newline, literal or escaped, followed by `<hex id>:`) becomes a hard break, so `13:300\n14:true` is no longer
+   one digit run.
+   - No reviewed exception and no file skipped: every published file is still scanned.
+   - Tests: the trailer `13:300\n14:true` passes; a real phone-like number inside a flight row, in a single
+     row, still fails; the same in an `.html` file still fails; the existing phone tests all pass unchanged.
+2. **Tidy mode is written twice** (`src/app/_state/app-state.ts`): `data-tidy` is written only when its value
+   changes. `AttributeTarget` gains what it needs to read the current value. The comment on `syncAttribute` is
+   corrected. Unit test: subscribing when the attribute already matches writes nothing. `pre-paint.spec.ts` stays
+   as it is.
+3. **One extra layout request in the prefetch test** (`tests/e2e/prefetch.spec.ts` only): allow exactly one
+   `GET /<one of the four sections>/__next._index.txt` after Home's `load`, without fixing which section. Every
+   other expectation stays (nothing on view or hover, no project or trip pages, each route once). No change to
+   `next.config.ts`.
+
+**Acceptance:** `npm run suite` green on this branch, and on a scratch merge of this branch with `feature/frame`.
+No edit to `_frame/`, `_navigation/`, `layout.tsx` or `docs/`.
 
 ## Hand-off reports and reviews
 
