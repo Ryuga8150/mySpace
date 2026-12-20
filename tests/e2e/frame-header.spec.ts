@@ -39,15 +39,20 @@ test.describe('the tabs', () => {
           return { background: computed.backgroundColor, color: computed.color, opacities };
         }),
       );
-    const own = (token: string) =>
-      page.evaluate((id) => {
+    /** The computed background of a throwaway element painted with `value`. */
+    const painted = (value: string) =>
+      page.evaluate((css) => {
         const probe = document.createElement('div');
-        probe.style.backgroundColor = `var(--tab-${id})`;
+        probe.style.backgroundColor = css;
         document.body.append(probe);
         const colour = getComputedStyle(probe).backgroundColor;
         probe.remove();
         return colour;
-      }, token);
+      }, value);
+    const own = (id: string) => painted(`var(--tab-${id})`);
+    /** The tab colour faded to `percent` over paper: how D-084 builds an inactive tab's background (60%). */
+    const faded = (id: string, percent: number) =>
+      painted(`color-mix(in srgb, var(--tab-${id}) ${percent}%, var(--paper))`);
 
     await page.goto('/timeline');
     const ink = await colourOf(page, 'var(--ink)');
@@ -69,11 +74,16 @@ test.describe('the tabs', () => {
       const current =
         id === 'timeline' ? onTimeline[index] : id === 'workbench' ? onWorkbench[index] : undefined;
       const inactive = id === 'timeline' ? onWorkbench[index] : onTimeline[index];
-      // The same tab, current and not current: the current one is the full colour, the other a faded mix of it.
-      expect(inactive?.background, `${id} inactive`).not.toBe(await own(id));
-      expect(inactive?.background, `${id} inactive is not transparent`).not.toBe(
-        'rgba(0, 0, 0, 0)',
+      // The same tab, current and not current: the current one is the full colour, the other EXACTLY the
+      // 60% mix over paper (D-084). Both sides are computed by the browser the same way, so a different
+      // percentage, or no fade at all, cannot pass.
+      expect(inactive?.background, `${id} inactive is the 60% mix over paper`).toBe(
+        await faded(id, 60),
       );
+      expect(inactive?.background, `${id} inactive is not the full colour`).not.toBe(
+        await faded(id, 100),
+      );
+      expect(inactive?.background, `${id} inactive is not paper`).not.toBe(await faded(id, 0));
       if (current !== undefined) {
         expect(current.background, `${id} current is the full colour`).toBe(await own(id));
         expect(inactive?.background, `${id} inactive differs from current`).not.toBe(

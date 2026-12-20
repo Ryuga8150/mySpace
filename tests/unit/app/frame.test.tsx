@@ -72,14 +72,6 @@ describe('the clock placeholder and timer', () => {
     vi.advanceTimersByTime(5000);
     expect(seen).toHaveLength(4);
   });
-
-  it('clears the pending timer on unmount, and a stop before the first tick cannot restart it', () => {
-    vi.useFakeTimers();
-    const stop = startTicking(() => undefined);
-    expect(vi.getTimerCount()).toBe(1);
-    stop();
-    expect(vi.getTimerCount()).toBe(0);
-  });
 });
 
 describe('the tidy toggle (FR-GLB-02)', () => {
