@@ -1,6 +1,6 @@
 # Decision log
 
-> **Status:** Live · **Last updated:** 2026-12-15
+> **Status:** Live · **Last updated:** 2026-12-20
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. D-001–D-012 carried over from the design chat (`_handoff/`). D-013–D-022 come from the planning conversation.
@@ -18,6 +18,7 @@
 > - 2026-12-14: Added D-153 (owner-confirmed): the repository is public until private content is ready. D-150 marked partly superseded by D-153.
 > - 2026-12-14: Added D-154 (owner-confirmed): staging and every Vercel step are deferred to M5. D-105 and D-143 marked partly superseded by D-154.
 > - 2026-12-15: M2 plan (Revision 3) approved. Added D-155–D-157 (owner-confirmed). D-153 marked partly superseded by D-157.
+> - 2026-12-20: M3 plan (Revision 3) approved. Added D-158–D-163 (owner-confirmed). D-111 marked partly superseded by D-158 (its sequence); D-090 marked partly superseded by D-159 (one presenter per type).
 
 ## How this log works
 - Every decision gets the next number (D-023, D-024, …). Numbers are never reused.
@@ -621,7 +622,7 @@ Approved by the owner on 2026-12-12. Full detail is in [architecture/modules.md]
 - **Decision:** **App modules, each with one owner for its state and behaviour:** <br>• **Frame:** tabs, the tidy toggle *control*, résumé link, footer and clock, the 404 view, the console note <br>• **Navigation:** browser history, the address and fragment, **which anchored entry is open**, page metadata and canonical, focus moves and page announcements, **saving and restoring scroll position for each history step**, and sending the announcements <br>• **App state:** tidy-mode state, and the record of which animations have played in this tab. Nothing else. It exposes a public interface (*should this animation play?* · *mark it as played* · *tidy on or off*) and performs every update itself. <br>• **Data access:** the only loader of published data files, which isolates D-068 <br>• **Behaviours:** decide **when** animations trigger: settling, the red-pen circle, the page fade, the entry-expansion motion. They react to Navigation's page and entry changes, and use **App state's public interface** to ask whether an animation should play and to ask for it to be marked as played. Behaviours never touch the record directly; App state makes every update. <br>• **Sections:** Home, Workbench, Timeline, Beyond Work, What's Next, plus the project and trip pages. Each decides what appears where, in which context, and at which mess level. <br>• **Presenters:** entry, block and derived-view presenters (D-090) <br>• **Analytics:** optional, listens only (D-092) <br>**The design system owns animation styles and timings.** No module manages another module's state. The no-script fallback and sitemap are pipeline outputs (D-059).
 
 ### D-090 · Registry, presenters and sections
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 7
+- **Status:** Confirmed, partly superseded by D-159 (one presenter per entry type and representation; the registry maps context and type) · **Date:** 2026-12-12 · **Step:** 7
 - **Decision:** **Registry and presenters: responsibilities.** <br>• The **registry** only maps an entry type to its entry presenter. It owns no rendering and no business logic. <br>• **Presenters** turn contract data into values for design-system components. They hold no state and load nothing. <br>• **Sections** decide where an entry appears, in which context (variant) and at which mess level. <br>• **Entries go through the registry**, because the Timeline and teaser mix types. **Blocks and derived views appear in fixed places**, so sections use their presenters directly (table below). <br>• There's no generic "block renderer": it's replaced by block presenters.
 - **Alternatives considered:** Each section handling its own types; a separate presenter per type per context.
 
@@ -722,7 +723,7 @@ Approved by the owner on 2026-12-12. Full detail is in [process/workflow.md](pro
 - **Decision:** **v1 milestones M0–M5** (roadmap.md §1), delivered as PCRs or direct changes. Each milestone ends with a `develop` → `main` baseline merge and a roadmap review.
 
 ### D-111 · Section build order in M3
-- **Status:** Confirmed · **Date:** 2026-12-12 · **Step:** 8
+- **Status:** Confirmed, partly superseded by D-158 (the one-at-a-time sequence; risk first is kept) · **Date:** 2026-12-12 · **Step:** 8
 - **Decision:** **Section build order in M3:** <br>1. Workbench and project pages <br>2. Timeline <br>3. Home <br>4. Beyond Work <br>5. What's Next
 - **Alternatives considered:** Home first.
 
@@ -1001,3 +1002,44 @@ Recorded when the M2 plan (Revision 3) was approved. The owner confirmed all thr
 - **Alternatives considered:** Keep D-153's timing (private at the latest before M4).
 - **Details:** [STATUS.md](STATUS.md) (version control)
 
+### D-158 · M3 runs in three waves
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** **Partly supersedes D-111** (its one-section-at-a-time sequence). <br>• M3's section PCRs run in **three waves**: **wave 1** Workbench and project pages + Beyond Work and trip pages; **wave 2** Timeline + What's Next; **wave 3** Home. The two PCRs of a wave run side by side. <br>• **A wave starts only once both PCRs of the previous wave are merged into `develop`.** Waves never overlap, so anything a later wave extends is extended in sequence. <br>• Within a wave, no file is owned by both PCRs (D-162), and no PCR depends on an unmerged component of another. <br>• D-111's risk-first intent is kept: Workbench and Timeline lead their waves.
+- **Why:** Sections that share no files can be built at the same time. The pairing puts each shared component (the receipt, the entry expansion) in one PCR at a time: Beyond Work is the first user of the receipt, so Timeline and Home extend it in later waves, as D-156 requires.
+- **Alternatives considered:** D-111's sequence, one PCR at a time; waves pairing Workbench with What's Next and Timeline with Beyond Work (both would have built the receipt at once, M3 plan Revision 1).
+- **Details:** [process/roadmap.md](process/roadmap.md) §2
+
+### D-159 · One presenter per entry type and representation
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** **Partly supersedes D-090** ("one presenter per entry type, with context variants"; the registry mapping only the type). <br>• **Each representation of an entry type has its own presenter**, taking exactly the published shape the contract defines for it (for example, the project card, project page, project Timeline row). Block and derived-view presenters are one each. <br>• **Folders (D-155):** `src/app/_presenters/`, flat, one folder per presenter: `<type>-<variant>-presenter` (`project-card-presenter`), `<type>-presenter` when the variant name equals the type (`ticket-presenter`), `<name>-presenter` for a block or derived view (`toolbox-presenter`). The component name is the folder name in Pascal case; type and variant words follow modules.md §6.1 (D-093). Presenters have no stylesheets. <br>• **Shared mapping** for one type's presenters is a plain `src/app/_presenters/<type>-values.ts` module that imports no component, added once two presenters need it (D-091). <br>• **The registry** (`src/app/_registry/registry.ts`) maps **(context, type)** to a presenter, as typed maps checked for every type of each context; an unknown type fails the build. <br>• **Dependency rules:** sections may import presenter folders, the registry, Behaviours and Navigation's public face; presenters may import the design system, the contract's published face, `_shared/`, `<type>-values.ts` and other presenter folders, and never sections, Behaviours, Navigation, App state, data access or the registry; only sections import the registry; Behaviours may import Navigation's and App state's public faces, never presenters or sections; plus a no-circular rule in `src/app/`. <br>• Unchanged from D-090: presenters hold no state and load nothing; the registry holds no logic; sections choose the context and mess level; mixed lists go through the registry; blocks and derived views use their presenters directly. D-155 and D-156 are unchanged.
+- **Why:** The contract already gives every representation its own published shape. One presenter each keeps typing exact and dependency rules precise, and gives parallel tasks and PCRs files of their own. Duplication is controlled by the values modules and D-091.
+- **Alternatives considered:** One presenter per type with a `variant` prop (D-090 as written); one file per type mapping variant names to separate component folders.
+- **Details:** [architecture/modules.md](architecture/modules.md) §5, §6, §16
+
+### D-160 · Sample fixtures: ownership and the generated published sample
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** <br>• **One groundwork task (G1)** before M3's first wave sets up the shared fixture structure, per-type test builders and the baseline wave-1 cases. It isn't repeated: after it, **each PCR adds the content fixtures for its own types** and owns its component and presenter tests. <br>• **`fixtures/published/sample-site.json` is a generated, reviewed snapshot.** It's rewritten from `fixtures/content/valid/` by `npm run fixtures:published` and is never edited or merged by hand; a test keeps it equal to the resolver's output. When two PCRs of a wave both change it, the one that merges second takes an owner-approved sync merge of `develop`, reruns the command and runs the suite. <br>• All fixtures stay synthetic, under the SAMPLE DATA banner.
+- **Why:** Every content fixture change also changes the published sample. Generating it removes the one file that would otherwise make parallel PCRs wait for each other or merge JSON by hand.
+- **Alternatives considered:** G1 owning every fixture change (a permanent bottleneck); keeping the sample hand-written.
+- **Details:** [process/workflow.md](process/workflow.md) §13.2
+
+### D-161 · Entry expansion: modes and defaults
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** <br>• **Without JavaScript, every build-log entry and case study is fully visible.** Collapsing exists only when scripts run, and is decided before first paint, with no flash or layout shift. <br>• **Project page (addressed):** the newest build-log entry is expanded by default and the rest collapsed. One entry is open at a time, because Navigation owns which anchored entry is open. Opening an entry sets the fragment to it and sends *entry opened*; closing clears the fragment; neither adds a history step (FR-GLB-11). The default applies until the visitor first opens or closes an entry on that page view; from then on the fragment alone decides. A direct fragment opens that entry instead of the default. <br>• **Workbench featured excerpt (local):** the newest three build-log entries, collapsed by default, each opening on its own. Expansion is local only: no fragment change and no *entry opened*. Each excerpt links to its full project-page address. <br>• **Timeline case studies (addressed):** all collapsed by default, following FR-TL-02 and FR-GLB-11. <br>• **Who does what:** design-system components render the default state and the toggle with plain values and hold no state; Behaviours' entry-expansion component keeps the state after hydration, through Navigation's public face in addressed mode and on its own in local mode. The expansion motion plays only when the visitor toggles.
+- **Why:** It keeps the no-script promise of D-136 in full, keeps Navigation the only owner of anchored-entry state, and keeps a build-log entry's address on its project page (content-model §4.1).
+- **Alternatives considered:** Several entries open at once on the project page (M3 plan Revision 2; it conflicts with Navigation owning which anchored entry is open); collapsed content hidden without scripts.
+- **Details:** [design/design-system.md](design/design-system.md) §10; [architecture/modules.md](architecture/modules.md) §5
+
+### D-162 · Ownership ledger for parallel PCRs
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** **Refines D-119 and D-133 for PCRs that run side by side.** <br>• The plan keeps an **ownership ledger**: each shared component and shared test file has **one creating PCR** and an ordered list of **assigned extending PCRs**. A PCR extends a shared component or file only if the ledger assigns it; extensions happen in later waves, so they're always sequential, and the other PCR of the same wave never edits it. <br>• **Read-only to every PCR unless the ledger says otherwise:** `_shared/`, `.dependency-cruiser.cjs`, `package.json`, the existing design-system primitives and frame, the page-wide page tests, and another PCR's `<type>-values.ts` during the same wave. <br>• A need outside the ledger comes to the owner as a D-133 proposal before anyone edits. Promotion to `_shared/` (D-091) happens between waves, on a direct branch with its own approval. <br>• Each PCR's own components, presenters and section views belong to that PCR alone. The ledger itself lives in the milestone plan and the PCR records.
+- **Why:** It keeps "no file owned by two PCRs at once" while letting a component grow variant by variant in the PCR that first uses each variant (D-156).
+- **Alternatives considered:** Freezing every shared component once created; building shared components in groundwork tasks ahead of their use.
+- **Details:** [process/workflow.md](process/workflow.md) §13.2
+
+### D-163 · The torn map stays in tidy mode
+- **Status:** Confirmed · **Date:** 2026-12-20 · **Step:** M3
+- **Decision:** The torn map on Beyond Work (FR-BW-03) is a **record illustration, not a scrap**. Tidy mode keeps it, straightened. It stays hidden from screen readers; its places list, shown as text, carries the meaning (NFR-A11Y-02).
+- **Why:** The map illustrates content (where the owner has been) rather than decorating it, and tidy mode removes only decoration.
+- **Alternatives considered:** Treating it as a scrap, removed in tidy mode.
+- **Details:** [design/design-system.md](design/design-system.md) §7

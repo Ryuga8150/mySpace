@@ -21,13 +21,15 @@
 > - 2026-12-14: M1 done: baseline merged into `main` (`79fb0bd`) and pushed with `develop`; all GitHub runs green. Next: M2 planning. Roadmap reviewed (M1 end).
 > - 2026-12-15: M2 plan (Revision 3) approved; D-155–D-157 confirmed (component folders, M2/M3 component boundary, visibility at v1 with the commit boundary). Phase A on `docs/m2_setup`. Next actions rewritten.
 > - 2026-12-20: M2 done: `PCR-m2_design_system` (T1–T7, with T1b, T4b and T5b) merged into `develop` (`28c219e`) and pushed; baseline merged into `main` (`ce06c00`) and pushed; all GitHub runs green. Roadmap reviewed (M2 end). Next: M3 planning. Next actions rewritten.
+> - 2026-12-20: M3 plan (Revision 3) approved; D-158–D-163 confirmed (waves, presenters per representation, fixtures, entry expansion, ownership ledger, torn map in tidy mode). Phase A on `docs/m3_setup`. `develop` on `origin` corrected to `9fbaee6`. Next actions rewritten.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** **M2 done** on 2026-12-20 (baseline `ce06c00` on `main`; record:
-  [process/pcr/PCR-m2_design_system.md](process/pcr/PCR-m2_design_system.md)). **Next: M3 planning**, starting with
-  Workbench and the project pages (D-111). M3 starts on the owner's go-ahead for its plan.
+- **Phase:** **M3 planned** on 2026-12-20. M2 is done (baseline `ce06c00` on `main`; record:
+  [process/pcr/PCR-m2_design_system.md](process/pcr/PCR-m2_design_system.md)). The M3 plan (Revision 3) is approved
+  and D-158–D-163 are confirmed. **Now: Phase A** (`docs/m3_setup`). Then the G1 groundwork branch, then wave 1:
+  Workbench and Beyond Work side by side (D-158). Each step starts on its own go-ahead.
 - **What exists:** everything from M1, plus the M2 design system (tokens, self-hosted fonts, base styles, the
   primitives, scrap pieces and seeded placement, settling and the page fade, tidy mode), app state, the styled frame
   (index-card tabs, tidy toggle, résumé link, footer with the IST clock and postmark, styled 404, console note),
@@ -37,7 +39,7 @@ Updated by the primary session at the end of its working sessions (D-130). Keep 
 - **Version control:** GitHub Free, repository **public**; visibility is decided at the v1 release stage (D-157).
   Only content approved for publication is committed; never private contact details, secrets, confidential
   employer information or unpublished private material (D-157). On `origin`: `main` (`ce06c00`, the M2 baseline),
-  `develop` (`28c219e`), `docs/m1_setup` and `PCR-m1_foundations`. The M2 task branches and `PCR-m2_design_system`
+  `develop` (`9fbaee6`), `docs/m1_setup` and `PCR-m1_foundations`. The M2 task branches and `PCR-m2_design_system`
   are kept locally (D-117). Every change goes through a branch and an owner-approved merge. See
   [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
@@ -46,7 +48,7 @@ Updated by the primary session at the end of its working sessions (D-130). Keep 
 - **Architecture:** pre-rendered static pages with navigation in the browser (D-136), content worked out at publish, real 404s. See [architecture/overview.md](architecture/overview.md).
 - **Design system:** two token layers, AA-checked colours, mess levels, motion rules; 1 MB is an optimisation target (D-082). See [design/design-system.md](design/design-system.md).
 - **Modules:** five parts with one-way dependencies, enforced by the dependency check. See [architecture/modules.md](architecture/modules.md).
-- **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
+- **Roadmap:** M0 planning → M1 foundations → M2 design system and frame → M3 sections (three waves, D-158) → M4 real content → M5 v1 launch. See [process/roadmap.md](process/roadmap.md).
 - **Technology:** TypeScript + Next.js static export, SCSS Modules, Markdown + Zod, Vercel Hobby (conditions apply), GitHub Free + Actions (one staging token, D-150, D-153; Vercel set up at M5, D-154), npm, Node 26. Photos are external HTTPS URLs, never downloaded or processed (D-152). No analytics in v1; Next.js telemetry off. See [tech/evaluation.md](tech/evaluation.md).
 - **Collaboration:** roles as hats, tiered context, fixed briefs and hand-offs, independent review, one editor for canonical docs (the primary session), owner decides every conflict. See [process/collaboration.md](process/collaboration.md).
 - **Still pending from Step 0:** the owner checks the move from `_handoff/` and approves deleting it.
@@ -77,23 +79,27 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. **Owner:** approve merging `docs/m2_close` (this STATUS, the roadmap review and the closed PCR record) into
-   `develop`, then its push.
-2. **M3 planning:** the M3 plan (one PCR per section, D-111), starting with Workbench and the project pages, for the
-   owner's review. Each PCR, task merge and push needs its own approval.
-3. **Proposals waiting for the owner** (none blocks M3, all listed in the M2 PCR record):
+1. **Owner:** approve merging `docs/m3_setup` (D-158–D-163 and the docs that follow them) into `develop`, then its
+   push.
+2. **G1 · M3 groundwork** (direct branch `feature/m3_groundwork`, on the owner's go-ahead): the presenter, registry
+   and Behaviours dependency rules; `npm run fixtures:published` and per-type test builders; splitting the shared page
+   tests; the baseline wave-1 fixtures. No visual change (D-159, D-160).
+3. **Wave 1** (D-158), once G1 is merged: `PCR-m3_workbench` (W1–W5) and `PCR-m3_beyond_work` (B1–B6) side by side,
+   with the ownership ledger (D-162). Each PCR, task merge, sync merge and push needs its own approval.
+4. **Proposals waiting for the owner** (none blocks M3, all listed in the M2 PCR record; each runs as a direct branch
+   between waves):
    - the M2 doc proposals (modules.md §5, §7, §8, §10, §16; design-system §3.1, §10; content-model §7; tech/evaluation.md;
      the storage inventory), including where the section header lives (`_frame/` or `_shared/`);
    - three gaps the phone check already had before M2 (a number split by `<br>`, inside an HTML comment, or across two
      inline data chunks);
    - the temp folders the pipeline unit tests leave behind;
    - the seven M1 documentation follow-ups.
-4. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch), if not done yet.
-5. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing the
+5. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch), if not done yet.
+6. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing the
    `PCR-m1_foundations` and `PCR-m2_design_system` worktrees (the branches are kept, D-117).
-6. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
+7. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
    M1 verification list on staging, before the release gate. Re-check how Vercel serves the 404.
-7. **At the v1 release stage (D-157):** the owner decides repository visibility.
+8. **At the v1 release stage (D-157):** the owner decides repository visibility.
 
 ## Waiting on the owner (real content)
 - [x] Corrections to prototype v1, or "lock it" as the reference design. *Locked as-is, 2026-12-10 (D-012).*
