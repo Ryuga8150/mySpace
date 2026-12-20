@@ -14,6 +14,9 @@ import {
  * and announcements. The details of each behaviour have their own specs (settling, page-fade, navigation-*,
  * frame-*); this file only checks that the real pages are wired to them.
  *
+ * Only what holds for every page is here. What one section shows has its own spec file (the 404 view's is
+ * not-found-shell.spec.ts), so a section's change edits only its own specs (D-160, D-162).
+ *
  * The pages have no scraps yet (M3 adds them), so what a scrap would do is proved on the fixture harness
  * (settling.spec.ts) and here only the page-wide rules are checked: nothing marked as a scrap is left visible in
  * tidy mode, and nothing animates under reduced motion.
@@ -138,18 +141,6 @@ test.describe('tidy mode, on every page', () => {
       await tidy.close();
     });
   }
-});
-
-test.describe('the 404 view', () => {
-  test.use({ expectedConsoleErrors: [/the server responded with a status of 404/] });
-
-  test('has the styled header and no settling wrapper (it has no scraps)', async ({ page }) => {
-    await page.goto('/this-page-does-not-exist');
-    await expect(page.locator('h1')).toHaveCount(1);
-    const family = await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily);
-    expect(family).toMatch(/Instrument Serif|serif/i);
-    await expect(page.locator('main [data-settle-key]')).toHaveCount(0);
-  });
 });
 
 test.describe('reduced motion, on every page', () => {
