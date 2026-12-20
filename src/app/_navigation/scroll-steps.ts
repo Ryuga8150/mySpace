@@ -125,6 +125,34 @@ export function currentStep(): string {
   return id;
 }
 
+/** How long after a click on a `#link` its own `popstate` is expected (it arrives in the same turn or the next). */
+const FRAGMENT_POPSTATE_MS = 150;
+let fragmentClickUntil = 0;
+
+/** Is this click on a link to a fragment of the current page (`href="#..."`)? */
+function isFragmentLink(event: MouseEvent): boolean {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  return link?.getAttribute('href')?.startsWith('#') ?? false;
+}
+
+/**
+ * Is this click on a link that opens `path` afresh, in this tab? Such a click replaces a Back that is still
+ * loading toward that same page: the visitor asked for the page again, so it must not come back with the old
+ * position. Other clicks leave the Back alone: a link to another page (the page that lands is checked against
+ * the note's path anyway), a `#` link on the page (the skip link resolves to the pending page's own path), a
+ * link that opens elsewhere (`target`, another site), and anything that is not a link.
+ */
+function followsLinkTo(event: MouseEvent, path: string): boolean {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (link === null) return false;
+  const href = link.getAttribute('href') ?? '';
+  const target = link.getAttribute('target');
+  if (href.startsWith('#') || (target !== null && target !== '' && target !== '_self'))
+    return false;
+  const url = new URL(href, window.location.href);
+  return url.origin === window.location.origin && url.pathname.replace(/(.)\/$/, '$1') === path;
+}
+
 /** The path a page is at, in the form `usePathname()` gives (no trailing slash). */
 const here = () => window.location.pathname.replace(/(.)\/$/, '$1');
 
@@ -234,13 +262,16 @@ export function startScrollTracking(renderedPath: () => string): () => void {
   // A click is the moment just before most page navigations: save the exact position then, in case the scroll
   // event for the last few pixels has not been delivered yet. (Capture, so it runs before the router's own.)
   const onClick = (event: MouseEvent) => {
-    // A click on a link while a Back is still loading abandons that Back: Next drops it for the link's own
-    // navigation, so its note must not be used by whichever page lands next.
-    if (event.target instanceof Element && event.target.closest('a[href]') !== null)
-      traversal = null;
+    if (traversal !== null) {
+      if (followsLinkTo(event, traversal.path)) traversal = null;
+      else if (isFragmentLink(event)) fragmentClickUntil = performance.now() + FRAGMENT_POPSTATE_MS;
+    }
     saveNow();
   };
   const onPopState = () => {
+    // A `#link` clicked while a Back is loading makes the browser fire `popstate` for the new fragment step too.
+    // That is not a Back, and must not replace the note of the one still loading.
+    if (traversal !== null && performance.now() < fragmentClickUntil) return;
     saveNow(); // where the page we are leaving was left
     const step = peekStep();
     traversal = { step, path: here() };

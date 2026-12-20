@@ -142,29 +142,75 @@ test.describe('scroll position', () => {
     await expect.poll(() => scrollY(page)).toBe(380);
   });
 
-  test('a Back that is still loading, then abandoned for a link, does not leak its position onto the new page', async ({
-    page,
-  }) => {
+  /**
+   * Workbench scrolled to 400, then the Timeline, then a reload (so the router has nothing cached), then a Back
+   * whose Workbench payload is held back for 2.5 s: the Back is still in flight when this returns.
+   */
+  async function backInFlight(page: Page) {
     await open(page, '/workbench');
     await scrollTo(page, 400);
     await go(page, '/timeline');
     await page.waitForTimeout(400); // the Workbench position is saved
-    await page.reload(); // an empty router cache: going Back must fetch the Workbench's payload
+    await page.reload();
     await hydrated(page);
-    // Hold that payload back, so the Back is still in flight when the visitor clicks something else.
     await page.route(/\/workbench\.txt/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
     await page.goBack();
-    await clickWithoutScrolling(page, 'nav[aria-label="Main"] a[href="/beyond-work"]');
-    await expect(page).toHaveURL((url) => url.pathname === '/beyond-work');
-    await expect(page.locator('#main_content h1').first()).toHaveText(
-      headingOf(byPath('/beyond-work')),
-    );
+  }
+
+  async function expectLandsOnTopOf(page: Page, path: string) {
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await expect(page.locator('#main_content h1').first()).toHaveText(headingOf(byPath(path)));
     await page.waitForTimeout(3000); // long enough for the abandoned Back's data to arrive
     expect(await scrollY(page)).toBe(0);
-    expect(new URL(page.url()).pathname).toBe('/beyond-work');
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+
+  test('a Back still loading, abandoned for a link to another page, does not leak its position', async ({
+    page,
+  }) => {
+    await backInFlight(page);
+    await clickWithoutScrolling(page, 'nav[aria-label="Main"] a[href="/beyond-work"]');
+    await expectLandsOnTopOf(page, '/beyond-work');
+  });
+
+  test('a Back still loading, abandoned by the router (no click), does not leak its position either', async ({
+    page,
+  }) => {
+    // Only the page's path check can catch this: there is no click to clear the note.
+    await backInFlight(page);
+    await page.evaluate(() =>
+      (
+        window as unknown as { next: { router: { push: (href: string) => void } } }
+      ).next.router.push('/beyond-work'),
+    );
+    await expectLandsOnTopOf(page, '/beyond-work');
+  });
+
+  test('a Back still loading, asked for again by a link to the same page, starts that page at the top', async ({
+    page,
+  }) => {
+    // Only the click clears this: the page that lands is the one the note names, so the path check passes it.
+    await backInFlight(page);
+    await clickWithoutScrolling(page, 'nav[aria-label="Main"] a[href="/workbench"]');
+    await page.waitForTimeout(3200);
+    await expect(page.locator('#main_content h1').first()).toHaveText(
+      headingOf(byPath('/workbench')),
+    );
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  test('a link that does not open a page (the skip link) leaves a Back still loading alone', async ({
+    page,
+  }) => {
+    await backInFlight(page);
+    await clickWithoutScrolling(page, 'a[href="#main_content"]');
+    await expect(page.locator('#main_content h1').first()).toHaveText(
+      headingOf(byPath('/workbench')),
+    );
+    await expect.poll(() => scrollY(page), { timeout: 8000 }).toBe(400);
   });
 
   test('stops restoring the moment the visitor scrolls themselves', async ({ page }) => {
