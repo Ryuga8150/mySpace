@@ -1,4 +1,6 @@
 import type { WorkbenchPage } from '@/contract/published/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { BuildLog } from '../../_shared/build-log/index.ts';
 import { ProjectFacts } from '../../_shared/project-facts/index.ts';
 import { SiteLink } from '../../_shared/site-link/index.ts';
@@ -8,9 +10,8 @@ import { STATUS_LABELS } from '../../_shared/format.ts';
 export function WorkbenchView({ page }: Readonly<{ page: WorkbenchPage }>) {
   const { featured } = page;
   return (
-    <>
-      <h1>{page.headline}</h1>
-      <p>{page.intro}</p>
+    <SettleSection sectionKey="workbench">
+      <SectionHeader headline={page.headline} intro={page.intro} />
 
       {page.shelves.map((shelf) => (
         <section key={shelf.status} aria-labelledby={`shelf_${shelf.status}`}>
@@ -37,6 +38,6 @@ export function WorkbenchView({ page }: Readonly<{ page: WorkbenchPage }>) {
           <BuildLog entries={featured.buildLog} level={5} anchored={false} />
         </article>
       </section>
-    </>
+    </SettleSection>
   );
 }

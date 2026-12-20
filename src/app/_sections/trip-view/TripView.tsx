@@ -1,5 +1,7 @@
 import type { TripPage } from '@/contract/published/index.ts';
 import { Photo } from '@/design-system/photo/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { RichText } from '../../_prose/rich-text/index.ts';
 import { Collections } from '../../_shared/collections/index.ts';
 import { TripFacts } from '../../_shared/trip-facts/index.ts';
@@ -8,8 +10,8 @@ import { PHOTO_RATIOS } from '../../_shared/format.ts';
 /** A trip's page: places, dates, the short story, field notes and photos with alt text (FR-BW-01). */
 export function TripView({ page }: Readonly<{ page: TripPage }>) {
   return (
-    <>
-      <h1>{page.trip.title}</h1>
+    <SettleSection sectionKey="trip">
+      <SectionHeader headline={page.trip.title} />
       <TripFacts trip={page.trip} />
 
       <section aria-labelledby="s_story">
@@ -43,6 +45,6 @@ export function TripView({ page }: Readonly<{ page: TripPage }>) {
       </section>
 
       <Collections skills={page.skills} links={page.links} related={page.related} />
-    </>
+    </SettleSection>
   );
 }

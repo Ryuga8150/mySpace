@@ -1,13 +1,14 @@
 import type { BeyondWorkPage } from '@/contract/published/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { TripFacts } from '../../_shared/trip-facts/index.ts';
 import { SiteLink } from '../../_shared/site-link/index.ts';
 
 /** Beyond Work: trip cards, the map's places as a text list, the pad thai ledger and the badminton score sheet (FR-BW-01 to FR-BW-03). */
 export function BeyondWorkView({ page }: Readonly<{ page: BeyondWorkPage }>) {
   return (
-    <>
-      <h1>{page.headline}</h1>
-      <p>{page.intro}</p>
+    <SettleSection sectionKey="beyond-work">
+      <SectionHeader headline={page.headline} intro={page.intro} />
 
       <section aria-labelledby="s_trips">
         <h2 id="s_trips">Trips</h2>
@@ -68,6 +69,6 @@ export function BeyondWorkView({ page }: Readonly<{ page: BeyondWorkPage }>) {
           ))}
         </dl>
       </section>
-    </>
+    </SettleSection>
   );
 }
