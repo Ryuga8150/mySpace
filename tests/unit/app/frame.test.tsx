@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DATA_FILE_ENV, loadSiteDocument } from '@/app/_data/load.ts';
 import { Banners } from '@/app/_frame/banners/index.ts';
 import { Clock } from '@/app/_frame/clock/index.ts';
@@ -7,6 +7,7 @@ import { consoleNoteText } from '@/app/_frame/console-note/index.ts';
 import { ContactLinks } from '@/app/_frame/contact-links/index.ts';
 import { CLOCK_PLACEHOLDER, formatIst } from '@/app/_frame/format-ist.ts';
 import { Frame } from '@/app/_frame/frame/index.ts';
+import { startTicking } from '@/app/_frame/start-ticking.ts';
 import { ResumeLink } from '@/app/_frame/resume-link/index.ts';
 import { SectionHeader } from '@/app/_frame/section-header/index.ts';
 import { TidyToggle } from '@/app/_frame/tidy-toggle/index.ts';
@@ -44,6 +45,40 @@ describe('the clock text (FR-GLB-06)', () => {
     expect(CLOCK_PLACEHOLDER).toHaveLength(formatIst(new Date(0)).length);
     // Not a live region and not a timer: it is never announced as it changes.
     expect(html(<Clock />)).not.toMatch(/aria-live|role=/);
+  });
+});
+
+describe('the clock placeholder and timer', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('hides the placeholder from assistive technology, in the markup the server sends', () => {
+    const markup = html(<Clock />);
+    expect(markup).toContain(`aria-hidden="true"`);
+    expect(markup).toContain(`>${CLOCK_PLACEHOLDER}<`);
+  });
+
+  it('ticks now and at each whole second, and stops for good when stopped', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-20T05:30:00.400Z'));
+    const seen: string[] = [];
+    const stop = startTicking((now) => seen.push(formatIst(now)));
+    expect(seen).toEqual(['11:00:00 IST']);
+    vi.advanceTimersByTime(600);
+    expect(seen).toEqual(['11:00:00 IST', '11:00:01 IST']);
+    vi.advanceTimersByTime(2000);
+    expect(seen).toHaveLength(4);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(5000);
+    expect(seen).toHaveLength(4);
+  });
+
+  it('clears the pending timer on unmount, and a stop before the first tick cannot restart it', () => {
+    vi.useFakeTimers();
+    const stop = startTicking(() => undefined);
+    expect(vi.getTimerCount()).toBe(1);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

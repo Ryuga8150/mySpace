@@ -58,6 +58,8 @@ test.describe('the clock', () => {
   }) => {
     await page.goto('/');
     await hydrated(page);
+    // The placeholder is hidden from assistive technology; the real time is not.
+    await expect(clock(page)).not.toHaveAttribute('aria-hidden', /.*/);
     const live = await clock(page).evaluate((element) => {
       const chain: string[] = [];
       for (let node: Element | null = element; node; node = node.parentElement) {

@@ -25,35 +25,66 @@ const tidyOn = (page: Page) =>
   page.evaluate(() => document.documentElement.getAttribute('data-tidy') === 'on');
 
 test.describe('the tabs', () => {
-  test('take their colour from --tab-<id> by id, and only inactive ones fade (D-084)', async ({
+  test('take their colour from --tab-<id> by id, and only inactive ones fade their background (D-084)', async ({
     page,
   }) => {
+    /** Every tab's computed look, with the opacity of the tab and of everything above it. */
+    const look = () =>
+      tabs(page).evaluateAll((links) =>
+        links.map((link) => {
+          const computed = getComputedStyle(link);
+          const opacities: string[] = [];
+          for (let node: Element | null = link; node; node = node.parentElement)
+            opacities.push(getComputedStyle(node).opacity);
+          return { background: computed.backgroundColor, color: computed.color, opacities };
+        }),
+      );
+    const own = (token: string) =>
+      page.evaluate((id) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = `var(--tab-${id})`;
+        document.body.append(probe);
+        const colour = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return colour;
+      }, token);
+
     await page.goto('/timeline');
-    const links = tabs(page);
     const ink = await colourOf(page, 'var(--ink)');
+    const onTimeline = await look();
+    await page.goto('/workbench');
+    const onWorkbench = await look();
+
     for (const [index, id] of TAB_IDS.entries()) {
-      const tab = links.nth(index);
-      const style = await tab.evaluate((element) => {
-        const computed = getComputedStyle(element);
-        return { background: computed.backgroundColor, color: computed.color };
-      });
-      // The label is full ink on every tab, current or not: only the background fades.
-      expect(style.color, id).toBe(ink);
-      if (id === 'timeline') {
-        await expect(tab).toHaveAttribute('aria-current', 'page');
-        const own = await page.evaluate((token) => {
-          const probe = document.createElement('div');
-          probe.style.backgroundColor = `var(--tab-${token})`;
-          document.body.append(probe);
-          const colour = getComputedStyle(probe).backgroundColor;
-          probe.remove();
-          return colour;
-        }, id);
-        expect(style.background, 'the current tab is the full colour').toBe(own);
-      } else {
-        await expect(tab).not.toHaveAttribute('aria-current', 'page');
+      for (const [where, looks] of [
+        ['/timeline', onTimeline],
+        ['/workbench', onWorkbench],
+      ] as const) {
+        const tab = looks[index];
+        // Never faded as a whole (the prototype's D-084 failure): the tab, its label and every ancestor are fully opaque.
+        expect(tab?.opacities, `${id} on ${where}`).toEqual(tab?.opacities.map(() => '1'));
+        // The label is full ink on every tab, current or not: only the background fades.
+        expect(tab?.color, `${id} on ${where}`).toBe(ink);
+      }
+      const current =
+        id === 'timeline' ? onTimeline[index] : id === 'workbench' ? onWorkbench[index] : undefined;
+      const inactive = id === 'timeline' ? onWorkbench[index] : onTimeline[index];
+      // The same tab, current and not current: the current one is the full colour, the other a faded mix of it.
+      expect(inactive?.background, `${id} inactive`).not.toBe(await own(id));
+      expect(inactive?.background, `${id} inactive is not transparent`).not.toBe(
+        'rgba(0, 0, 0, 0)',
+      );
+      if (current !== undefined) {
+        expect(current.background, `${id} current is the full colour`).toBe(await own(id));
+        expect(inactive?.background, `${id} inactive differs from current`).not.toBe(
+          current.background,
+        );
       }
     }
+    // The current tab of each page is marked.
+    await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toHaveText(
+      'Workbench',
+    );
   });
 
   test('mark the current tab by more than colour: bold and underlined', async ({ page }) => {
