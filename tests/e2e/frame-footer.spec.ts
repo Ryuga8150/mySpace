@@ -15,18 +15,19 @@ const PAUSED = new Date(FIXED.getTime() + 60_000);
 const clock = (page: Page) => page.locator('[data-clock]');
 
 test.describe('the clock', () => {
-  test('shows Asia/Kolkata time as HH:MM:SS IST on every page, from a fixed clock', async ({
-    page,
-  }) => {
-    await page.clock.install({ time: FIXED });
-    for (const entry of pages) {
+  // One test per page, so a slow machine times out one page, not all nine (T5's QA saw the single loop time out once).
+  for (const entry of pages) {
+    test(`${entry.path}: shows Asia/Kolkata time as HH:MM:SS IST, from a fixed clock`, async ({
+      page,
+    }) => {
+      await page.clock.install({ time: FIXED });
       await page.goto(entry.path);
       await hydrated(page);
-      await expect(clock(page), entry.path).toHaveText(/^\d\d:\d\d:\d\d IST$/);
+      await expect(clock(page)).toHaveText(/^\d\d:\d\d:\d\d IST$/);
       await page.clock.pauseAt(PAUSED);
-      await expect(clock(page), entry.path).toHaveText('11:01:00 IST');
-    }
-  });
+      await expect(clock(page)).toHaveText('11:01:00 IST');
+    });
+  }
 
   test('ticks once a second, on the second', async ({ page }) => {
     await page.clock.install({ time: FIXED });

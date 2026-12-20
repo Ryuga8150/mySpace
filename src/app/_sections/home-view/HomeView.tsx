@@ -1,5 +1,7 @@
 import type { HomePage, SiteInfo } from '@/contract/published/index.ts';
 import { Photo } from '@/design-system/photo/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { ContactLinks } from '../../_frame/contact-links/index.ts';
 import { SiteLink } from '../../_shared/site-link/index.ts';
 import { PHOTO_RATIOS, formatDate } from '../../_shared/format.ts';
@@ -17,9 +19,8 @@ export function HomeView({ page, site }: Readonly<{ page: HomePage; site: SiteIn
     .filter((part) => part !== undefined)
     .join(' · ');
   return (
-    <>
-      <h1>{page.headline}</h1>
-      <p>{page.intro}</p>
+    <SettleSection sectionKey="home">
+      <SectionHeader headline={page.headline} intro={page.intro} />
 
       <section aria-label="Introduction">
         <p>{hero.identityLine}</p>
@@ -82,6 +83,6 @@ export function HomeView({ page, site }: Readonly<{ page: HomePage; site: SiteIn
         <h2 id="home_contact">Contact</h2>
         <ContactLinks contact={site.contact} />
       </section>
-    </>
+    </SettleSection>
   );
 }

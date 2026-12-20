@@ -51,9 +51,29 @@ describe('every page shows its slice (T6 criterion 2)', () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
+  it.each(rendered.filter((entry) => entry.name !== 'not-found'))(
+    '$name: the styled section header, inside one settling section with its own valid key',
+    ({ name, element }) => {
+      const markup = html(element);
+      // The header is the styled one (its own classes), and it holds the page's one h1.
+      expect(markup).toMatch(/<div class="[^"]*"><h1 class="[^"]*">/);
+      const keys = [...markup.matchAll(/data-settle-key="([^"]*)"/g)].map((match) => match[1]);
+      const expected = name.startsWith('project')
+        ? 'project'
+        : name.startsWith('trip')
+          ? 'trip'
+          : name;
+      expect(keys).toEqual([`settle:${expected}`]);
+      // It wraps the whole page: the header is its first child.
+      expect(markup).toMatch(
+        /^(?:<link[^>]*>)*<div class="[^"]*" data-settle="pending" data-settle-key=/,
+      );
+    },
+  );
+
   it('Home: headline, hero, three exhibits, teaser and Now, with the hero photo as the only priority image', () => {
     const markup = html(rendered[0]?.element as ReactElement);
-    expect(markup).toContain(`<h1>${pages.home.headline}</h1>`);
+    expect(markup).toMatch(new RegExp(`<h1[^>]*>${pages.home.headline}</h1>`));
     expect(markup).toContain(pages.home.hero.identityLine);
     for (const key of ['work', 'project', 'academic'] as const) {
       expect(markup).toContain(pages.home.exhibits[key].headline);

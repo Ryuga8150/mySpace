@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   announceEntryOpened,
   announcePageViewed,
@@ -9,7 +9,13 @@ import {
 import { canonicalAddress, normalisePath } from '@/app/_navigation/canonical-address.ts';
 import { entryToFragment, fragmentToEntry, getOpenEntry } from '@/app/_navigation/entries.ts';
 import { pageMetadata } from '@/app/_navigation/metadata.ts';
-import { MAX_STEPS, STEP_ID_PATTERN, parsePositions } from '@/app/_navigation/scroll-steps.ts';
+import {
+  MAX_STEPS,
+  STEP_ID_PATTERN,
+  parsePositions,
+  startScrollTracking,
+  takeTraversal,
+} from '@/app/_navigation/scroll-steps.ts';
 import { DATA_FILE_ENV, loadSiteDocument } from '@/app/_data/load.ts';
 
 const doc = loadSiteDocument({ [DATA_FILE_ENV]: 'fixtures/published/sample-site.json' });
@@ -180,5 +186,114 @@ describe('the saved scroll positions', () => {
     expect(kept.size).toBe(MAX_STEPS);
     expect(kept.has('step-0000')).toBe(false);
     expect(kept.has(`step-${String(MAX_STEPS + 9).padStart(4, '0')}`)).toBe(true);
+  });
+});
+
+describe('the popstate a #link click fires while a Back is loading', () => {
+  // A small stand-in for the browser: just enough of `window`, `document` and `history` for the tracker.
+  class FakeLink {
+    readonly href: string;
+    constructor(href: string) {
+      this.href = href;
+    }
+    closest(): FakeLink {
+      return this;
+    }
+    getAttribute(name: string): string | null {
+      return name === 'href' ? this.href : null;
+    }
+  }
+  const clickOn = (href: string) => {
+    const event = new Event('click');
+    Object.defineProperty(event, 'target', { value: new FakeLink(href) });
+    document.dispatchEvent(event);
+  };
+  const popstate = () => window.dispatchEvent(new Event('popstate'));
+
+  let stop: (() => void) | undefined;
+  let now = 1000;
+  let location = '/timeline';
+  let step = 'back-step-1';
+
+  beforeEach(() => {
+    now = 1000;
+    location = '/timeline';
+    step = 'back-step-1';
+    const win = new EventTarget();
+    Object.assign(win, {
+      history: {
+        scrollRestoration: 'auto',
+        get state() {
+          return { myspaceStep: step };
+        },
+        replaceState: () => {},
+      },
+      scrollY: 0,
+      scrollTo: () => {},
+      requestAnimationFrame: () => 0,
+      crypto: { getRandomValues: (bytes: Uint8Array) => bytes },
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+    });
+    Object.defineProperty(win, 'location', {
+      get: () => ({
+        pathname: location,
+        href: `http://127.0.0.1${location}`,
+        origin: 'http://127.0.0.1',
+      }),
+    });
+    const doc = new EventTarget();
+    Object.assign(doc, { visibilityState: 'visible' });
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('Element', FakeLink);
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    // The page on screen is /workbench; a Back toward /timeline is noted by its popstate.
+    stop = startScrollTracking(() => '/workbench');
+    popstate();
+  });
+
+  afterEach(() => {
+    stop?.();
+    takeTraversal();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('is ignored: the Back still loading keeps its note', () => {
+    clickOn('#main_content');
+    now += 5;
+    location = '/workbench';
+    step = 'fragment-step';
+    popstate();
+    expect(takeTraversal()).toEqual({ step: 'back-step-1', path: '/timeline' });
+  });
+
+  it('is ignored once only: a Back right after it is noted as a Back', () => {
+    clickOn('#main_content');
+    now += 5;
+    popstate(); // the click's own, ignored
+    now += 5; // still inside the first 50 ms
+    location = '/beyond-work';
+    step = 'back-step-2';
+    popstate(); // a real Back
+    expect(takeTraversal()).toEqual({ step: 'back-step-2', path: '/beyond-work' });
+  });
+
+  it('is not expected after about 50 ms', () => {
+    clickOn('#main_content');
+    now += 60;
+    location = '/beyond-work';
+    step = 'back-step-3';
+    popstate();
+    expect(takeTraversal()).toEqual({ step: 'back-step-3', path: '/beyond-work' });
+  });
+
+  it('is expected only for a link whose href starts with #', () => {
+    clickOn('/workbench#part');
+    now += 5;
+    location = '/beyond-work';
+    step = 'back-step-4';
+    popstate();
+    expect(takeTraversal()).toEqual({ step: 'back-step-4', path: '/beyond-work' });
   });
 });

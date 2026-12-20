@@ -1,4 +1,6 @@
 import type { WhatsNextPage } from '@/contract/published/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { Collections } from '../../_shared/collections/index.ts';
 import { SiteLink } from '../../_shared/site-link/index.ts';
 import {
@@ -12,9 +14,8 @@ import {
 /** What's Next: tickets in order of number, each at its own anchor (FR-WN-01, FR-WN-02). */
 export function WhatsNextView({ page }: Readonly<{ page: WhatsNextPage }>) {
   return (
-    <>
-      <h1>{page.headline}</h1>
-      <p>{page.intro}</p>
+    <SettleSection sectionKey="whats-next">
+      <SectionHeader headline={page.headline} intro={page.intro} />
       {page.tickets.map((ticket) => (
         <article key={ticket.id} id={ticket.anchor}>
           <h2>
@@ -40,6 +41,6 @@ export function WhatsNextView({ page }: Readonly<{ page: WhatsNextPage }>) {
           />
         </article>
       ))}
-    </>
+    </SettleSection>
   );
 }

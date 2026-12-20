@@ -1,5 +1,7 @@
 import type { ProjectPage } from '@/contract/published/index.ts';
 import { Photo } from '@/design-system/photo/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { RichText } from '../../_prose/rich-text/index.ts';
 import { BuildLog } from '../../_shared/build-log/index.ts';
 import { Collections } from '../../_shared/collections/index.ts';
@@ -9,8 +11,8 @@ import { PHOTO_RATIOS } from '../../_shared/format.ts';
 /** A project's page: facts, why it was built, lessons, photos and the build log with an anchor per entry (FR-WB-03). */
 export function ProjectView({ page }: Readonly<{ page: ProjectPage }>) {
   return (
-    <>
-      <h1>{page.project.title}</h1>
+    <SettleSection sectionKey="project">
+      <SectionHeader headline={page.project.title} />
       <ProjectFacts project={page.project} />
 
       <section aria-labelledby="s_why">
@@ -50,6 +52,6 @@ export function ProjectView({ page }: Readonly<{ page: ProjectPage }>) {
           <Collections related={page.related} />
         </section>
       )}
-    </>
+    </SettleSection>
   );
 }

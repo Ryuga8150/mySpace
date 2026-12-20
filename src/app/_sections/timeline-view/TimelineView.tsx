@@ -1,5 +1,7 @@
 import type { CaseStudy, TimelinePage, TimelineRow } from '@/contract/published/index.ts';
 import { Photo } from '@/design-system/photo/index.ts';
+import { SettleSection } from '../../_behaviours/settle-section/index.ts';
+import { SectionHeader } from '../../_frame/section-header/index.ts';
 import { RichText } from '../../_prose/rich-text/index.ts';
 import { Collections } from '../../_shared/collections/index.ts';
 import { SiteLink } from '../../_shared/site-link/index.ts';
@@ -160,9 +162,8 @@ function Row({ row }: Readonly<{ row: TimelineRow }>) {
 /** Timeline: one list of rows in display order, then the toolbox receipt (FR-TL-01 to FR-TL-05). */
 export function TimelineView({ page }: Readonly<{ page: TimelinePage }>) {
   return (
-    <>
-      <h1>{page.headline}</h1>
-      <p>{page.intro}</p>
+    <SettleSection sectionKey="timeline">
+      <SectionHeader headline={page.headline} intro={page.intro} />
       {page.rows.map((row) => (
         <Row key={row.id} row={row} />
       ))}
@@ -177,6 +178,6 @@ export function TimelineView({ page }: Readonly<{ page: TimelinePage }>) {
           ))}
         </dl>
       </section>
-    </>
+    </SettleSection>
   );
 }
