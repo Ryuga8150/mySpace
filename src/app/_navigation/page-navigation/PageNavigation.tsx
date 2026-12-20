@@ -33,7 +33,7 @@ const hidden: CSSProperties = {
  * Page navigation (D-062, FR-GLB-11): the Navigation module's one mounted piece. It renders nothing visible,
  * only an empty polite live region (so the server's markup is the same for everyone), and when the page's path
  * changes it scrolls, moves focus to the new page's `<h1>`, sends *page viewed* and announces the title.
- * On the first load it only gives focus to a fragment's target and restores a reload's scroll position. It sits after the frame in the root layout, outside `<main>`, so the page
+ * On the first load it sends *page viewed* once, gives focus to a fragment's target and restores a reload's scroll position. It sits after the frame in the root layout, outside `<main>`, so the page
  * fade (Behaviours) never touches it and it is never remounted between tabs.
  *
  * The behaviour itself is in plain modules beside this folder (page-changes.ts, scroll-steps.ts, focus.ts);
@@ -73,7 +73,7 @@ export function PageNavigation({ origin }: Readonly<{ origin: string }>) {
   useEffect(() => {
     // A passive effect runs after hydration has committed, so the changes `pageLoaded` makes to the markup (a
     // fragment target's tabindex) never land on elements React has not adopted yet.
-    pageLoaded();
+    pageLoaded(window.location.pathname, origin);
     const stopScroll = startScrollTracking(() => shown.current ?? '');
     const stopAnnouncer = silenceNextAnnouncer();
     // A plain `#link` on this page (the skip link, a link to an entry): focus what it names. Back and Forward
@@ -90,7 +90,7 @@ export function PageNavigation({ origin }: Readonly<{ origin: string }>) {
       stopAnnouncer();
       window.removeEventListener('hashchange', onHashChange);
     };
-  }, []);
+  }, [origin]);
 
   return (
     <div role="status" aria-live="polite" aria-atomic="true" style={hidden}>

@@ -9,8 +9,8 @@ import { restoreOnFirstLoad, settleScrollOnArrival } from './scroll-steps.ts';
  *   2. focus: to the page's `<h1>`, or to the entry the fragment names;
  *   3. the *page viewed* announcement, with the page's canonical address;
  *   4. a polite message for screen readers with the page's title.
- * The first load of a page does none of these but the fragment's focus and a reload's saved position: the
- * browser already announces a page it loads, and a first load is not a navigation.
+ * The first load of a page sends *page viewed* (once, after hydration) and does nothing else of these but the
+ * fragment's focus and a reload's saved position: the browser already announces and focuses a page it loads.
  */
 
 /** How long to wait for the router to write the new title before announcing what is there. */
@@ -56,12 +56,21 @@ function whenTitleIsNew(then: (title: string) => void): void {
   };
 }
 
+let loadViewSent = false;
+
 /**
- * The page the visitor first loaded. A fragment that names something gets focus (and the entry state already
- * follows the address); a reload gets its saved scroll position back. Nothing is announced.
+ * The page the visitor first loaded, at `path`. *Page viewed* is sent once for it, with its canonical address
+ * (the guard is for the document, so Strict Mode's second effect run, or a second call, sends nothing more, and
+ * the first navigation afterwards sends its own). A fragment that names something gets focus (and the entry
+ * state already follows the address); a reload gets its saved scroll position back. No focus move to the
+ * heading and no live-region message: the browser does both for a page it loads.
  */
-export function pageLoaded(): void {
+export function pageLoaded(path: string, origin: string): void {
   announcedTitle = document.title;
+  if (!loadViewSent) {
+    loadViewSent = true;
+    announcePageViewed(canonicalAddress(origin, normalisePath(path)));
+  }
   const target = fragmentTarget();
   if (target !== null) focusElement(target, { scroll: false });
   restoreOnFirstLoad();

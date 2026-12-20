@@ -36,6 +36,9 @@ async function load(page: Page, path = PATH): Promise<void> {
   await page.waitForFunction(() => document.querySelector('#open-entry') !== null);
 }
 
+/** What the page load itself announces: *page viewed* for the harness page, once. */
+const LOAD_VIEW = { pageViewed: { address: 'https://harness.test/entries' } };
+
 const events = (page: Page) =>
   page.evaluate(() => (window as unknown as { __events: unknown[] }).__events);
 const openEntryText = (page: Page) => page.locator('#open-entry').innerText();
@@ -118,6 +121,7 @@ test.describe('the announcements', () => {
     await page.locator('#close').click();
     await page.locator('#close').click(); // already closed: nothing
     expect(await events(page)).toEqual([
+      LOAD_VIEW,
       { entryOpened: { entryId: 'entry-a', page: 'https://harness.test/entries' } },
       { entryOpened: { entryId: 'entry-b', page: 'https://harness.test/entries' } },
     ]);
@@ -129,14 +133,15 @@ test.describe('the announcements', () => {
     await load(page, '/entries#entry-a');
     await page.locator('#link-b').click();
     await page.goBack();
-    expect(await events(page)).toEqual([]);
+    expect(await events(page)).toEqual([LOAD_VIEW]);
   });
 
-  test('page viewed: the canonical address of each page, Home as the bare origin, nothing on the first load', async ({
+  test('page viewed: once for the page loaded (not twice in strict mode), then one per page, Home as the bare origin', async ({
     page,
   }) => {
     await load(page);
-    expect(await events(page)).toEqual([]);
+    await page.waitForTimeout(300);
+    expect(await events(page)).toEqual([LOAD_VIEW]);
     await page.evaluate(() => {
       const w = window as unknown as { __arrive: (path: string, title?: string) => void };
       w.__arrive('/workbench', 'Workbench · Site');
@@ -144,6 +149,7 @@ test.describe('the announcements', () => {
       w.__arrive('/', 'Home · Site');
     });
     expect(await events(page)).toEqual([
+      LOAD_VIEW,
       { pageViewed: { address: 'https://harness.test/workbench' } },
       { pageViewed: { address: 'https://harness.test/projects/plura' } },
       { pageViewed: { address: 'https://harness.test' } },
@@ -163,7 +169,8 @@ test.describe('the announcements', () => {
     await page.locator('#open-a').click();
     await expect(page.locator('#open-entry')).toHaveText('entry-a');
     const heard = await events(page);
-    expect(heard).toHaveLength(2); // the first listener of the harness, and the good one: both heard it
+    // The harness's own recorder and the good one both heard it (the load's page viewed came before they started).
+    expect(heard).toHaveLength(3);
     expect(heard).toContainEqual({
       second: { entryId: 'entry-a', page: 'https://harness.test/entries' },
     });
@@ -194,7 +201,7 @@ test.describe('a fragment on the first load', () => {
     await expect(page.locator('#open-entry')).toHaveText('entry-b');
     await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('entry-b');
     await expect(page.locator('#entry-b')).toBeInViewport();
-    expect(await events(page)).toEqual([]);
+    expect(await events(page)).toEqual([LOAD_VIEW]); // the load's page viewed, and no entry opened
   });
 
   test('one that names nothing opens the page and opens nothing else', async ({ page }) => {

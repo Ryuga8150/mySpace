@@ -44,7 +44,7 @@ w.__arrive = (path, title) => {
 /** Like the app's PageNavigation: the first-load step runs in a passive effect, after hydration has committed. */
 function HydrationDone() {
   useEffect(() => {
-    pageLoaded();
+    pageLoaded(location.pathname, 'https://harness.test');
     document.documentElement.setAttribute('data-harness-hydrated', '');
   }, []);
   return null;

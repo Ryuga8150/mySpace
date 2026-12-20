@@ -8,7 +8,7 @@
  * visitor, and sending with no listener does nothing.
  */
 
-/** *Page viewed*: every page navigation (a tab, a project or trip page, Back or Forward). */
+/** *Page viewed*: the page loaded, and every page navigation after it (a tab, a project or trip page, Back or Forward). */
 export interface PageViewed {
   /** The page's canonical address (`https://origin/workbench`), never with a fragment. */
   readonly address: string;
@@ -35,7 +35,7 @@ export function listenToAnnouncements(listener: AnnouncementListener): () => voi
   return () => void listeners.delete(listener);
 }
 
-/** Navigation sends this on every page navigation, never on the first load. */
+/** Navigation sends this once for the page a visitor loads and once for every page navigation after it. */
 export function announcePageViewed(address: string): void {
   for (const listener of [...listeners]) {
     try {
