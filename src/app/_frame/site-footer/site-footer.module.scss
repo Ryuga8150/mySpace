@@ -1,0 +1,62 @@
+@use 'helpers';
+
+// The footer (the preview sheet's `.footer`): a line of the edge colour above, then the owner and the contact
+// chips, the clock and the postmark, wrapping on a phone. Same side padding as the header and the page.
+.footer {
+  border-top: 1px solid var(--edge);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  max-width: var(--max-content);
+  margin-inline: auto;
+  padding: var(--s-5) var(--s-4) var(--s-6);
+
+  @include helpers.breakpoint(desktop) {
+    padding-inline: var(--s-5);
+  }
+}
+
+.who {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.owner {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+// The clock and its label, one under the other.
+.time {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+
+  // Both need the scripts: without them there is no clock to show.
+  :global(html:not([data-js])) & {
+    display: none;
+  }
+}
+
+.where {
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+// A postmark stamped a little askew, at the end of the footer. Decoration only (the stamp hides itself in tidy
+// mode, and a postmark that is gone leaves the footer's layout alone).
+.postmark {
+  --scrap-rotation: -10deg;
+
+  @include helpers.scrap-rotation;
+}

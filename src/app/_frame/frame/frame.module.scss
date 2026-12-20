@@ -1,0 +1,56 @@
+@use 'helpers';
+
+// The page wrapper. `overflow-x: clip` keeps a shifted or turned scrap from ever causing sideways scrolling
+// (helpers/record-placement notes the room scraps need); `isolation: isolate` gives the paper texture a
+// stacking context to sit behind the content in. The wrapper is as tall as the window at least, so a short
+// page still puts the footer at the bottom.
+.page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--paper);
+}
+
+// The page area gets the graph-paper grid behind it (the prototype's `.pgx`); it is its own stacking context for
+// the grid texture. In tidy mode the texture goes and the plain paper shows.
+.stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1 0 auto;
+}
+
+// The page itself: held to --max-content, with at least 16 px of side padding below 768 px and 24 px from
+// 768 px up (the room scraps need, see helpers/record-placement).
+.main {
+  max-width: var(--max-content);
+  margin-inline: auto;
+  padding: var(--s-6) var(--s-4) var(--s-7);
+
+  @include helpers.breakpoint(desktop) {
+    padding: var(--s-7) var(--s-5) var(--s-8);
+  }
+}
+
+// The skip link: out of sight until it is focused, then a clear button at the top-left. Its ring is the global one.
+.skip {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: 10;
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  transform: translateY(-300%);
+
+  &:focus {
+    transform: none;
+  }
+}

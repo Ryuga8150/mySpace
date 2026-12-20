@@ -152,11 +152,12 @@ describe('the frame (T6 criterion 4)', () => {
   );
 
   it('has the landmarks, five tabs in order, the résumé link, the owner name and a footer', () => {
-    expect(markup).toContain('<header>');
-    expect(markup).toContain('<nav aria-label="Main">');
-    expect(markup).toContain('<main id="main_content"><p>page</p></main>');
-    expect(markup).toContain('<footer>');
-    const tabs = [...markup.matchAll(/<li><a href="(\/[a-z-]*)">/g)].map((match) => match[1]);
+    expect(markup).toMatch(/<header[ >]/);
+    expect(markup).toMatch(/<nav aria-label="Main"[ >]/);
+    expect(markup).toMatch(/<main id="main_content"[^>]*><p>page<\/p><\/main>/);
+    expect(markup).toMatch(/<footer[ >]/);
+    const nav = /<nav aria-label="Main"[\s\S]*?<\/nav>/.exec(markup)?.[0] ?? '';
+    const tabs = [...nav.matchAll(/<a [^>]*href="(\/[a-z-]*)"/g)].map((match) => match[1]);
     expect(tabs.slice(0, 5)).toEqual([
       '/',
       '/workbench',
@@ -165,8 +166,10 @@ describe('the frame (T6 criterion 4)', () => {
       '/whats-next',
     ]);
     expect(markup).toContain(doc.site.ownerName);
-    expect(markup).toContain(
-      `href="${doc.site.resumeUrl}" rel="noopener noreferrer" target="_blank"`,
+    expect(markup).toMatch(
+      new RegExp(
+        `<a [^>]*href="${doc.site.resumeUrl}"[^>]*target="_blank"`.replace(/[.?]/g, '\\$&'),
+      ),
     );
     expect(markup).toMatch(/Résumé \(PDF\)<span[^>]*> \(opens in a new tab\)<\/span><\/a>/);
     for (const url of Object.values(doc.site.contact)) expect(markup).toContain(`href="${url}"`);

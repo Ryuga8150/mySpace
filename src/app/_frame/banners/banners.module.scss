@@ -1,0 +1,23 @@
+// The build banners: a strip across the top of the page. SAMPLE DATA is ink on the highlighter colour (11.6:1);
+// PREVIEW is paper on ink (13.5:1). Both are meant to be seen, so they stay in tidy mode.
+.banners {
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sample,
+.preview {
+  padding: var(--s-2) var(--s-4);
+}
+
+.sample {
+  color: var(--ink);
+  background: var(--highlighter);
+}
+
+.preview {
+  color: var(--paper);
+  background: var(--ink);
+}

@@ -1,0 +1,38 @@
+@use 'helpers';
+
+// A link dressed as a button, in the same family as the tidy toggle. Tidy mode makes it prominent: filled with
+// ink and a step larger (paper on ink is 13.5:1).
+.resume {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+
+  &:hover {
+    color: var(--red-pen);
+    border-color: var(--red-pen);
+  }
+
+  @include helpers.tidy {
+    min-height: 48px;
+    padding-inline: var(--s-5);
+    font-size: var(--t-16);
+    font-weight: 700;
+    color: var(--paper);
+    background: var(--ink);
+
+    &:hover {
+      color: var(--paper);
+      background: var(--red-pen);
+      border-color: var(--red-pen);
+    }
+  }
+}
