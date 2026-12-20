@@ -1,0 +1,87 @@
+import { announcePageViewed } from './announcements.ts';
+import { canonicalAddress, normalisePath } from './canonical-address.ts';
+import { focusArrival, fragmentTarget, focusElement, mainHeading } from './focus.ts';
+import { restoreOnFirstLoad, settleScrollOnArrival } from './scroll-steps.ts';
+
+/**
+ * What Navigation does when a page appears (D-062, FR-GLB-11), in the order a visitor feels it:
+ *   1. scroll: Back and Forward return to the saved position; a new page starts at the top (or at its fragment);
+ *   2. focus: to the page's `<h1>`, or to the entry the fragment names;
+ *   3. the *page viewed* announcement, with the page's canonical address;
+ *   4. a polite message for screen readers with the page's title.
+ * The first load of a page does none of these but the fragment's focus and a reload's saved position: the
+ * browser already announces a page it loads, and a first load is not a navigation.
+ */
+
+/** How long to wait for the router to write the new title before announcing what is there. */
+const TITLE_WAIT_MS = 500;
+
+let announcedTitle = '';
+let cancelTitleWait: (() => void) | undefined;
+
+function titleNow(): string {
+  if (document.title !== '') return document.title;
+  return mainHeading()?.textContent?.trim() ?? '';
+}
+
+/** True once the document has a title that is not the one last announced (it is briefly empty while Next swaps it). */
+const titleIsNew = () => document.title !== '' && document.title !== announcedTitle;
+
+/**
+ * Calls `then` with the page's title once the document has the new page's title. Next writes the title to the
+ * head in the same commit as the page nearly always, but its head renders at a lower priority, so a title that
+ * is empty or still the last page's is waited for, briefly (then the heading's text is used). A later call
+ * cancels an earlier wait.
+ */
+function whenTitleIsNew(then: (title: string) => void): void {
+  cancelTitleWait?.();
+  const done = () => {
+    cancelTitleWait?.();
+    announcedTitle = titleNow();
+    then(announcedTitle);
+  };
+  if (titleIsNew()) {
+    done();
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (titleIsNew()) done();
+  });
+  observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+  const timer = setTimeout(done, TITLE_WAIT_MS);
+  cancelTitleWait = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    cancelTitleWait = undefined;
+  };
+}
+
+/**
+ * The page the visitor first loaded. A fragment that names something gets focus (and the entry state already
+ * follows the address); a reload gets its saved scroll position back. Nothing is announced.
+ */
+export function pageLoaded(): void {
+  announcedTitle = document.title;
+  const target = fragmentTarget();
+  if (target !== null) focusElement(target, { scroll: false });
+  restoreOnFirstLoad();
+}
+
+/** Scroll for a page that has just appeared. Call from a layout effect, before the first paint of the page. */
+export function pageArrivedScroll(): void {
+  settleScrollOnArrival();
+}
+
+/**
+ * Focus, the announcement and the live-region message for a page that has just appeared. `say` receives the
+ * page's title, for the polite live region.
+ */
+export function pageArrivedAnnounce(
+  path: string,
+  origin: string,
+  say: (message: string) => void,
+): void {
+  focusArrival();
+  announcePageViewed(canonicalAddress(origin, normalisePath(path)));
+  whenTitleIsNew(say);
+}
