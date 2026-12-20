@@ -320,6 +320,54 @@ describe('verify: seeded violations', () => {
     ).toEqual(['SAFE-PHONE-LIKE']);
   });
 
+  it("SAFE-PHONE-LIKE: Next's flight-row numbers are not a number, a real number in a row still is", () => {
+    // The trailer of the root layout segment: row 13 is `300`, row 14 follows after a row break.
+    const trailer = 'a:["$undefined"]\n13:300\n14:true\n13:C\n12:"$undefined"\n';
+    expect(errorCodes(verify({ '__next._index.txt': trailer }))).toEqual([]);
+    expect(errorCodes(verify({ '__next._index.txt': trailer.replaceAll('\n', '\\n') }))).toEqual(
+      [],
+    );
+    expect(
+      errorCodes(
+        verify({ 'a.html': `<p>ok</p><script>x="${trailer.replaceAll('\n', '\\n')}"</script>` }),
+      ),
+    ).toEqual([]);
+
+    // A real phone-like number inside one row, or in the rows around it, is still found.
+    const real = '+91 98765 43210';
+    const rows: Record<string, string> = {
+      'one row': `8:["$","p",null,{"children":"${real}"}]\n13:300\n14:true\n`,
+      'one row, escaped breaks': `8:["$","p",null,{"children":"${real}"}]\\n13:300\\n14:true\\n`,
+      'the last row': `13:300\n14:"${real}"\n`,
+      'the first row': `8:"${real}"\n13:300\n`,
+      'a number in a row after a boundary': `13:300\n14:true\n15:"call ${real}"\n`,
+    };
+    for (const [name, text] of Object.entries(rows)) {
+      expect(errorCodes(verify({ '__next._index.txt': text })), name).toEqual(['SAFE-PHONE-LIKE']);
+    }
+    expect(
+      errorCodes(verify({ '__next._index.txt': `8:"${real}"\n9:"98765-43210"\n` })),
+      'two rows, a number in each',
+    ).toEqual(['SAFE-PHONE-LIKE', 'SAFE-PHONE-LIKE']);
+    // A long run of digits is still one number when a row break sits between its groups and no row ID follows.
+    expect(errorCodes(verify({ 'x.txt': '98765\n43210\n' }))).toEqual(['SAFE-PHONE-LIKE']);
+    // The same number in a page, as text, in a script, with newlines around it, and next to a row break.
+    expect(errorCodes(verify({ 'a.html': `<p>${real}</p>` }))).toEqual(['SAFE-PHONE-LIKE']);
+    expect(errorCodes(verify({ 'a.html': `<p>98765\n43210: call</p>` }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(errorCodes(verify({ 'a.html': `<p>98765\\n43210: call</p>` }))).toEqual([
+      'SAFE-PHONE-LIKE',
+    ]);
+    expect(
+      errorCodes(
+        verify({
+          'a.html': `<script>self.__next_f.push([1,"8:\\"${real}\\"\\n13:300\\n14:true\\n"])</script>`,
+        }),
+      ),
+    ).toEqual(['SAFE-PHONE-LIKE']);
+  });
+
   it('release mode: the banner marker, sampleData and fixture IDs', () => {
     const release = { releaseMode: true };
     expect(errorCodes(verify({ 'a.html': '<div data-banner="sample-data">' }, release))).toContain(

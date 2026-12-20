@@ -149,11 +149,30 @@ function isAllowedAsset(path: string): boolean {
   );
 }
 
-/** Text with the parts that are not for visitors to read removed: styles and comments. */
+/**
+ * A flight-row boundary in Next's data: a newline (written `\n` inside a script string, or a real one in a
+ * `.txt` file) straight before the next row's hexadecimal ID and its colon. Rows end `...\n13:300\n14:true\n`,
+ * so without a break the row number `300`, the break and the next row number `14` read as one run of digits.
+ * Next sends no raw newline inside a row's string, so a real number never has a boundary in the middle of it.
+ */
+const FLIGHT_ROW_BREAK = /(\\n|\n)(?=[0-9a-f]+:)/g;
+const ESCAPED_FLIGHT_ROW_BREAK = /(\\n)(?=[0-9a-f]+:)/g;
+
+/**
+ * Text with the parts that are not for visitors to read removed: styles and comments. In Next's `.txt` data
+ * files a flight-row boundary becomes a hard break (`|`, which is not a separator); inside a page the same
+ * is done for the escaped form only, in the "as written" reading. The page's visible text is read separately
+ * and never gets this treatment, so a number a visitor can read is never split by it. Every file is still
+ * scanned.
+ */
 function forPhoneScan(text: string, extension: string): string {
-  return extension === '.html' || extension === '.htm'
-    ? text.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
-    : text;
+  if (extension === '.html' || extension === '.htm') {
+    return text
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(ESCAPED_FLIGHT_ROW_BREAK, '$1|');
+  }
+  return extension === '.txt' ? text.replace(FLIGHT_ROW_BREAK, '$1|') : text;
 }
 
 /** Tags that sit inside a line of text: digits on both sides of one are still one number. */
