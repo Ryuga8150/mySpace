@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrent } from '@/app/_frame/Tabs.tsx';
+import { isCurrent } from '@/app/_frame/tabs/index.ts';
 import { TABS } from '@/app/_frame/tab-labels.ts';
 
 const current = (pathname: string) =>

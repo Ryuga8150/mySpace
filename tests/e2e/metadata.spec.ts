@@ -33,11 +33,11 @@ const metaOf = (page: Page) =>
   }));
 
 /**
- * The canonical address of a path, in the form a browser normalises it to (`https://example.com` and
- * `https://example.com/` are the same address; the page writes the first form, the sitemap the second).
+ * The one canonical form of a page's address, written exactly so in `<link rel="canonical">`, `og:url` and the
+ * sitemap: the origin plus the path, with no trailing slash, and Home as the bare origin (T6, navigation).
  */
-const canonicalOf = (path: string) => new URL(absoluteUrl(site.build.origin, path)).href;
-const normalised = (values: (string | null)[]) => values.map((value) => new URL(value ?? '').href);
+const canonicalOf = (path: string) =>
+  path === '/' ? site.build.origin : absoluteUrl(site.build.origin, path);
 
 for (const entry of pages) {
   test(`${entry.path}: its own title, description and canonical address on a direct visit`, async ({
@@ -47,8 +47,8 @@ for (const entry of pages) {
     const meta = await metaOf(page);
     expect(meta.title).toBe(fullTitle(entry.meta.title));
     expect(meta.description).toEqual([entry.meta.description]);
-    expect(normalised(meta.canonical)).toEqual([canonicalOf(entry.path)]);
-    expect(normalised(meta.ogUrl)).toEqual([canonicalOf(entry.path)]);
+    expect(meta.canonical).toEqual([canonicalOf(entry.path)]);
+    expect(meta.ogUrl).toEqual([canonicalOf(entry.path)]);
     expect(meta.ogTitle).toEqual([fullTitle(entry.meta.title)]);
     // Indexable: nothing tells search engines to stay away.
     expect(meta.robots.filter((value) => /noindex/i.test(value ?? ''))).toEqual([]);
@@ -71,8 +71,8 @@ test.describe('after in-app navigation', () => {
       await expect(page).toHaveTitle(fullTitle(entry.meta.title));
       const meta = await metaOf(page);
       expect(meta.description, entry.path).toEqual([entry.meta.description]);
-      expect(normalised(meta.canonical), entry.path).toEqual([canonicalOf(entry.path)]);
-      expect(normalised(meta.ogUrl), entry.path).toEqual([canonicalOf(entry.path)]);
+      expect(meta.canonical, entry.path).toEqual([canonicalOf(entry.path)]);
+      expect(meta.ogUrl, entry.path).toEqual([canonicalOf(entry.path)]);
       expect(meta.h1, entry.path).toBe(1);
     }
   });
@@ -84,13 +84,13 @@ test.describe('after in-app navigation', () => {
     await hydrated(page);
     await page.locator(`main a[href="${project.meta.path}"]`).first().click();
     await expect(page).toHaveTitle(fullTitle(project.meta.title));
-    expect(normalised((await metaOf(page)).canonical)).toEqual([canonicalOf(project.meta.path)]);
+    expect((await metaOf(page)).canonical).toEqual([canonicalOf(project.meta.path)]);
 
     await tabs(page).and(page.locator('[href="/beyond-work"]')).click();
     await page.locator(`main a[href="${trip.meta.path}"]`).first().click();
     await expect(page).toHaveTitle(fullTitle(trip.meta.title));
     const meta = await metaOf(page);
-    expect(normalised(meta.canonical)).toEqual([canonicalOf(trip.meta.path)]);
+    expect(meta.canonical).toEqual([canonicalOf(trip.meta.path)]);
     expect(meta.description).toEqual([trip.meta.description]);
   });
 
@@ -100,7 +100,7 @@ test.describe('after in-app navigation', () => {
     const row = anchoredTimelineRows[0]!;
     await page.goto(`/timeline#${row.anchor}`);
     let meta = await metaOf(page);
-    expect(normalised(meta.canonical)).toEqual([canonicalOf('/timeline')]);
+    expect(meta.canonical).toEqual([canonicalOf('/timeline')]);
     expect(meta.title).toBe(fullTitle(site.pages.timeline.meta.title));
 
     await page.goto('/');
@@ -110,7 +110,7 @@ test.describe('after in-app navigation', () => {
     await link.click();
     await expect(page).toHaveURL((url) => url.pathname === '/timeline' && url.hash === id);
     meta = await metaOf(page);
-    expect(normalised(meta.canonical)).toEqual([canonicalOf('/timeline')]);
+    expect(meta.canonical).toEqual([canonicalOf('/timeline')]);
     expect(meta.title).toBe(fullTitle(site.pages.timeline.meta.title));
   });
 
@@ -123,7 +123,7 @@ test.describe('after in-app navigation', () => {
     await expect(page).toHaveTitle(fullTitle(site.pages.timeline.meta.title));
     await page.goBack();
     await expect(page).toHaveTitle(fullTitle(site.pages.workbench.meta.title));
-    expect(normalised((await metaOf(page)).canonical)).toEqual([canonicalOf('/workbench')]);
+    expect((await metaOf(page)).canonical).toEqual([canonicalOf('/workbench')]);
     await page.goBack();
     await expect(page).toHaveTitle(fullTitle(site.pages.home.meta.title));
     await page.goForward();
@@ -143,6 +143,8 @@ test.describe('the 404 view', () => {
     expect(meta.title).toBe(fullTitle(site.notFound.headline));
     expect(meta.description).toEqual([site.notFound.searchDescription]);
     expect(meta.canonical).toEqual([]);
-    expect(meta.robots.some((value) => /noindex/i.test(value ?? ''))).toBe(true);
+    // Exactly one robots tag, and it says noindex (Next adds it to every not-found page; nothing adds a second).
+    expect(meta.robots).toHaveLength(1);
+    expect(meta.robots[0]).toMatch(/noindex/i);
   });
 });

@@ -1,0 +1,16 @@
+// The focus outline (D-071): 2 px, offset from the element, in the role that keeps 3:1 against the surface
+// next to it. `light` is for light surfaces (--focus); `dark` is for --surface-film and --surface-drawer
+// (--focus-on-dark). Emits the whole `:focus-visible` rule for the element it is included in.
+@mixin focus-ring($surface: light) {
+  @if $surface != light and $surface != dark {
+    @error "focus-ring() takes light or dark, not #{$surface}.";
+  }
+  &:focus-visible {
+    outline-offset: 2px;
+    @if $surface == dark {
+      outline: 2px solid var(--focus-on-dark);
+    } @else {
+      outline: 2px solid var(--focus);
+    }
+  }
+}

@@ -1,0 +1,34 @@
+@use 'helpers';
+
+// The page-navigation fade (D-079): opacity only, so it cannot move anything. `data-fade` is absent on the
+// first load and does not change on a fragment-only change (the page is the same), so nothing runs there.
+// Under reduced motion it never runs.
+
+@keyframes fade-a {
+  from {
+    opacity: 0;
+  }
+}
+
+// The same fade under another name, so the browser starts it again when `data-fade` changes from `a` to `b`.
+@keyframes fade-b {
+  from {
+    opacity: 0;
+  }
+}
+
+.page {
+  &[data-fade='a'] {
+    animation: fade-a var(--fast) var(--ease);
+  }
+
+  &[data-fade='b'] {
+    animation: fade-b var(--fast) var(--ease);
+  }
+
+  @include helpers.reduced-motion {
+    &[data-fade] {
+      animation: none;
+    }
+  }
+}

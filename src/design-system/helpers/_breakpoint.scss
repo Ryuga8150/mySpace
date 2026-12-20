@@ -1,0 +1,23 @@
+// The one breakpoint (D-074): 768 px of viewport width. It is a width, not a device: a tablet, a narrow
+// desktop window or a rotated phone gets the layout for its current width. A media query cannot read a
+// custom property, so this number lives here and nowhere else.
+$-desktop-from: 768px;
+
+/// Styles for one of the two layouts.
+///   `desktop` : from 768 px up (the desktop layout)
+///   `mobile`  : below 768 px (the mobile journal)
+/// Write the mobile styles as the default and add `breakpoint(desktop)` for the wider layout.
+@mixin breakpoint($layout) {
+  @if $layout == desktop {
+    @media (min-width: $-desktop-from) {
+      @content;
+    }
+  } @else if $layout == mobile {
+    // `not all and (min-width: …)` is exactly "below 768 px", even at a fractional viewport width.
+    @media not all and (min-width: $-desktop-from) {
+      @content;
+    }
+  } @else {
+    @error "breakpoint() takes desktop or mobile, not #{$layout}.";
+  }
+}

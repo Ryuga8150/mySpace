@@ -1,0 +1,7 @@
+// Rotates a scrap by the angle the placement calculation gives it (D-066, D-083). Placement sets
+// --scrap-rotation on the element; nothing is stored and nothing is random. Where no angle is set (tidy mode
+// leaves it unset), the scrap sits straight. Position, rotation and opacity are the only things a scrap
+// animates, so there is no layout shift (NFR-PERF-01).
+@mixin scrap-rotation {
+  transform: rotate(var(--scrap-rotation, 0deg));
+}

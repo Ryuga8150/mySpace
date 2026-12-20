@@ -1,0 +1,12 @@
+@use 'helpers';
+
+// The highlighter yellow at 55% strength over whatever is under it (the preview sheet's `.s-sticky`).
+.note {
+  width: 110px;
+  height: 70px;
+  background: color-mix(in srgb, var(--highlighter) 55%, transparent);
+
+  @include helpers.tidy {
+    display: none;
+  }
+}

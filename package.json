@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "guard:modules": "depcruise --config .dependency-cruiser.cjs src",
+    "guard:modules": "depcruise --config .dependency-cruiser.cjs src tests",
     "guard:workflows": "node scripts/ci/check-workflow-credentials.mjs",
     "guard": "npm run guard:modules && npm run guard:workflows",
     "e2e": "playwright test --project=chromium",
@@ -28,6 +28,8 @@
     "suite": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run guard && npm run publish && npm run e2e && npm run perf"
   },
   "dependencies": {
+    "@fontsource/caveat": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

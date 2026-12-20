@@ -1,0 +1,88 @@
+@use 'helpers';
+
+// Settling (D-079, design-system.md §10). Read Settling.tsx first for the states.
+//
+// Everything below is inside `html[data-js]:not([data-tidy])`:
+//   - without scripts there is no `data-js`, so scraps are plain and fully visible (nothing is ever held back
+//     by a page that can't release it);
+//   - in tidy mode the scraps are hidden by the scrap layer and nothing needs to move (D-078).
+// Under reduced motion each state cancels its own animation, so everything is in its final state (D-079).
+//
+// Held, not hidden: a scrap waiting to settle sits in the FIRST frame of a paused animation. When the
+// animation is removed (or ends) the scrap is simply in its own final state, whatever opacity or position it
+// has, because the keyframes name only the starting pose and leave the end to the element. That is why there is
+// no "visible" class to forget to add: leaving a held state, by any route, ends with the scrap showing. (What
+// gets a scrap OUT of `waiting` is the behaviour; `waiting` itself has no timer. See SettleSection.)
+//
+// Only `translate`, `rotate` and `opacity` are used, never `transform` (the placement owns `transform`).
+
+.scope {
+  // Where a scrap starts from, as in the preview sheet's `.scrap.pre`: 14px above its place and unturned.
+  // 14px is the sheet's drawing geometry, not a token (the spacing scale has no 14). A plain length, so it can
+  // be read here and inherited.
+  --settle-from-y: -14px;
+}
+
+// The sheet's scrap goes from rotation 0 (its `--r0`, which nothing sets) to its own rotation. A scrap's own
+// rotation is its `transform`, which settling must not touch, so the start is the separate `rotate` property
+// turned by the opposite angle: the two cancel and the scrap starts unturned. Placement sets `--scrap-rotation`
+// on the scrap itself (helpers/scrap-rotation), so the angle is read HERE, in the keyframes, where `var()`
+// resolves on the scrap. (Read on `.scope` instead, it would find no angle there and every scrap would get 0.)
+// A scrap that sets no `--scrap-rotation` just starts without the extra turn.
+@mixin -start-pose {
+  opacity: 0;
+  translate: 0 var(--settle-from-y);
+  rotate: calc(var(--scrap-rotation, 0deg) * -1);
+}
+
+// `hold` and `settle` are two names for one pose on purpose: switching `animation-name` is what makes the
+// browser start a new animation from zero, so going from waiting to play always starts cleanly.
+@keyframes hold {
+  from {
+    @include -start-pose;
+  }
+}
+
+@keyframes settle {
+  from {
+    @include -start-pose;
+  }
+}
+
+// The safety net fades opacity only.
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@mixin -scraps($animation) {
+  [data-scrap] {
+    animation: $animation;
+    @include helpers.reduced-motion {
+      animation: none;
+    }
+  }
+}
+
+:global(html[data-js]:not([data-tidy])) .scope {
+  // Waiting for scripts. If they never come, the scraps fade in by themselves after `--settle-failsafe`.
+  // A section that has already played in this tab never shows this hold: the pre-paint script adds a rule
+  // (`animation: none !important` on that section's scraps, found by `data-settle-key`) before the first
+  // paint, so they are in their final state at once and hydration changes nothing (see pre-paint-script.ts).
+  &[data-settle='pending'] {
+    @include -scraps(fade-in var(--fast) var(--ease) var(--settle-failsafe) both);
+  }
+
+  // Scripts are running; not in view yet. Held at the start of a paused animation, with no timer.
+  &[data-settle='waiting'] {
+    @include -scraps(hold var(--slow) var(--ease) paused both);
+  }
+
+  // Settle over `--slow`, one `--stagger` after the one before (`--scrap-index` is the scrap's order).
+  &[data-settle='play'] {
+    @include -scraps(
+      settle var(--slow) var(--ease) calc(var(--scrap-index, 0) * var(--stagger)) backwards
+    );
+  }
+}

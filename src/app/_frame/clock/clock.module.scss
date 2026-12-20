@@ -1,0 +1,11 @@
+// The clock's slot: mono, tabular digits, a width for exactly 12 characters (`HH:MM:SS IST`), so the
+// placeholder and every real time take the same space and the footer never shifts.
+.clock {
+  display: inline-block;
+  min-width: 12ch;
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--ink);
+}

@@ -1,0 +1,32 @@
+// The status label: mono, uppercase, outlined in its own text colour (the preview sheet's `.status`).
+.status {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: var(--s-1) var(--s-2);
+}
+
+// Each status borrows one colour role, which also draws its border. Text and border share it, so the
+// contrast rows for these roles in design-system.md §3.3 cover both.
+.final-cut {
+  color: var(--status-shipped);
+}
+
+.rough-cut {
+  color: var(--red-pen);
+}
+
+.in-progress {
+  color: var(--postmark);
+}
+
+.favourite {
+  color: var(--ink);
+}

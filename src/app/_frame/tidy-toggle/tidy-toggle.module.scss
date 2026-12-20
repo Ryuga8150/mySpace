@@ -1,0 +1,55 @@
+@use 'helpers';
+
+// A button in the preview sheet's `.linkbtn` style: mono label, ink border (the control boundary), square
+// corners. Pressed (tidy on) fills it with ink, so the state is more than a colour: the word on/off changes too.
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 40px;
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--red-pen);
+    border-color: var(--red-pen);
+  }
+
+  @include helpers.tidy {
+    color: var(--paper);
+    background: var(--ink);
+
+    &:hover {
+      color: var(--paper);
+      background: var(--red-pen);
+      border-color: var(--red-pen);
+    }
+  }
+
+  // The toggle needs the scripts to do anything: without them it is not shown.
+  :global(html:not([data-js])) & {
+    display: none;
+  }
+}
+
+// The word for the state. CSS shows one of them from `data-tidy` on <html> (set before the first paint).
+.on {
+  display: none;
+
+  @include helpers.tidy {
+    display: inline;
+  }
+}
+
+.off {
+  @include helpers.tidy {
+    display: none;
+  }
+}

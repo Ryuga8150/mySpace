@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DATA_FILE_ENV, loadSiteDocument } from '@/app/_data/load.ts';
 import { resetDataCache } from '@/app/_data/index.ts';
-import { Banners } from '@/app/_frame/Banners.tsx';
+import { Banners } from '@/app/_frame/banners/index.ts';
 import { pageMetadata, rootMetadata } from '@/app/_navigation/metadata.ts';
 import sitemap from '@/app/sitemap.ts';
 import { generateMetadata as notFoundMetadata } from '@/app/not-found.tsx';
@@ -74,9 +74,11 @@ describe('sitemap and 404 (T6 criteria 2, 3)', () => {
   it('lists the canonical pages only: absolute, no fragments, no 404', () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toHaveLength(5 + doc.projects.length + doc.trips.length);
-    expect(urls[0]).toBe(`${doc.build.origin}/`);
+    // One canonical form, the page's own: Home is the bare origin, the rest have no trailing slash.
+    expect(urls[0]).toBe(doc.build.origin);
     for (const url of urls) {
-      expect(url.startsWith(`${doc.build.origin}/`)).toBe(true);
+      expect(url.startsWith(doc.build.origin)).toBe(true);
+      expect(url.endsWith('/')).toBe(false);
       expect(url).not.toContain('#');
       expect(url).not.toMatch(/404|not-found/);
     }
@@ -85,9 +87,11 @@ describe('sitemap and 404 (T6 criteria 2, 3)', () => {
     for (const trip of doc.trips) expect(urls).toContain(`${doc.build.origin}${trip.meta.path}`);
   });
 
-  it('marks the 404 not-for-indexing', () => {
+  it('leaves the 404 not-for-indexing to Next, with no robots tag of its own', () => {
     const metadata = notFoundMetadata();
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    // Next writes the one robots tag itself (`noindex`) on every not-found page. Setting a value here would add a
+    // second tag, and `null` removes the one a preview build's root layout would otherwise add.
+    expect(metadata.robots).toBeNull();
     expect(metadata.description).toBe(doc.notFound.searchDescription);
   });
 });
