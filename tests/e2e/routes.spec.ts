@@ -98,7 +98,11 @@ test.describe('the sitemap', () => {
     expect(response.status()).toBe(200);
     const xml = await response.text();
     const listed = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    const expected = pages.map((entry) => new URL(entry.path, site.build.origin).href);
+    // Each page in its one canonical form, the form its own <link rel="canonical"> has (metadata.spec.ts):
+    // Home is the bare origin, the rest have no trailing slash.
+    const expected = pages.map((entry) =>
+      entry.path === '/' ? site.build.origin : `${site.build.origin}${entry.path}`,
+    );
     expect([...listed].sort()).toEqual([...expected].sort());
     expect(listed.some((url) => url?.includes('#') || url?.includes('404'))).toBe(false);
   });

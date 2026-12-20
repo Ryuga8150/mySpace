@@ -82,6 +82,32 @@ export async function startHarness(): Promise<Harness> {
     }
   });
 
+  // The Navigation harness: the real Navigation modules on a plain page (entries-page.tsx), no stylesheets needed.
+  server.middlewares.use(async (request, response, next) => {
+    if (request.url?.split('?')[0] !== '/entries') return next();
+    try {
+      const render = await server.ssrLoadModule('/tests/e2e/harness/render.tsx');
+      const html = `<!DOCTYPE html>
+<html lang="en" suppressHydrationWarning>
+<head>
+<meta charset="utf-8"><title>Navigation harness</title>
+${new URL(request.url ?? '', 'http://x').searchParams.has('nocanonical') ? '' : '<link rel="canonical" href="https://harness.test/entries">'}
+<style>${render['ENTRIES_CSS'] as string}</style>
+</head>
+<body>
+<div id="root">${(render['renderEntriesBody'] as () => string)()}</div>
+<script type="module" src="/tests/e2e/harness/entries-client.tsx"></script>
+</body>
+</html>`;
+      response.setHeader('content-type', 'text/html; charset=utf-8');
+      response.end(html);
+    } catch (error) {
+      server.ssrFixStacktrace(error as Error);
+      response.statusCode = 500;
+      response.end(String(error));
+    }
+  });
+
   await server.listen();
   const address = server.httpServer?.address() as AddressInfo | null;
   if (address === null || address === undefined)

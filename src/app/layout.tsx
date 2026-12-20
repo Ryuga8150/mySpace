@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getFrame } from './_data/index.ts';
 import { FadeOnNavigation } from './_behaviours/fade-on-navigation/index.ts';
 import { Frame } from './_frame/frame/index.ts';
+import { PageNavigation } from './_navigation/page-navigation/index.ts';
 import { rootMetadata } from './_navigation/metadata.ts';
 import { PRE_PAINT_SCRIPT } from './_state/index.ts';
 import '@/design-system/base/index.ts';
@@ -27,6 +28,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Frame frame={getFrame()}>
           <FadeOnNavigation>{children}</FadeOnNavigation>
         </Frame>
+        {/* After the frame, so its effects run after the router's own: focus, scroll and the title announcement. */}
+        <PageNavigation origin={getFrame().build.origin} />
       </body>
     </html>
   );
