@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react';
 import type { SiteDocument } from '@/contract/published/index.ts';
-import { SiteLink } from '../../_shared/site-link/index.ts';
-import { ExternalLink } from '../../_shared/external-link/index.ts';
-import { VisuallyHidden } from '../../_shared/visually-hidden/index.ts';
+import { Texture } from '@/design-system/texture/index.ts';
 import { Banners } from '../banners/index.ts';
-import { ContactLinks } from '../contact-links/index.ts';
-import { TABS } from '../tab-labels.ts';
-import { Tabs } from '../tabs/index.ts';
+import { ConsoleNote } from '../console-note/index.ts';
+import { SiteFooter } from '../site-footer/index.ts';
+import { SiteHeader } from '../site-header/index.ts';
+import styles from './frame.module.scss';
 
 /**
- * The frame skeleton, in the root layout so it never reloads between tabs: banners, the owner's name, the five
- * tabs, the résumé link, the page, and a footer with the contact links. The clock, postmark and tidy toggle
- * are M2. The page's own `<h1>` is the section headline; the name here is not a heading.
+ * The frame, in the root layout so it never reloads between tabs: the skip link, the build banners, the header
+ * (name, tabs, résumé link, tidy toggle), the page, and the footer (contact chips, clock, postmark).
+ *
+ * - The page wrapper clips sideways overflow (`overflow-x: clip`) so no scrap or placement can make the page
+ *   scroll sideways, and isolates its stacking context so the paper texture can sit behind everything (the
+ *   Texture's rule: its parent needs `isolation: isolate`).
+ * - `<main id="main_content">` and the skip link keep their ids: Navigation relies on them. Nothing here adds a
+ *   heading above the page's own `<h1>`.
+ * - The note for developers prints once from the browser (the ConsoleNote renders nothing).
  */
 export function Frame({
   frame,
@@ -23,25 +28,27 @@ export function Frame({
   const { build, site } = frame;
   return (
     <>
-      <a href="#main_content">Skip to content</a>
-      <Banners build={build} />
-      <header>
-        <p>
-          <SiteLink href="/">{site.ownerName}</SiteLink>
-        </p>
-        <Tabs tabs={TABS} />
-        <p>
-          <ExternalLink href={site.resumeUrl} newTab>
-            Résumé (PDF)
-            <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
-          </ExternalLink>
-        </p>
-      </header>
-      <main id="main_content">{children}</main>
-      <footer>
-        <p>{site.ownerName}</p>
-        <ContactLinks contact={site.contact} label="Footer contact links" />
-      </footer>
+      <a href="#main_content" className={styles.skip}>
+        Skip to content
+      </a>
+      <div className={styles.page}>
+        <Texture variant="paper" />
+        <Banners build={build} />
+        <SiteHeader site={site} />
+        <div className={styles.stage}>
+          <Texture variant="grid" />
+          <main id="main_content" className={styles.main}>
+            {children}
+          </main>
+        </div>
+        <SiteFooter site={site} />
+      </div>
+      <ConsoleNote
+        links={[
+          { label: 'GitHub', url: site.contact.github },
+          { label: 'LinkedIn', url: site.contact.linkedin },
+        ]}
+      />
     </>
   );
 }
