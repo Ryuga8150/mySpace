@@ -156,6 +156,44 @@ test.describe('the announcements', () => {
     ]);
   });
 
+  test('page viewed is sent only for a page that has a canonical address: the 404 sends nothing, on load or on arrival', async ({
+    page,
+  }) => {
+    type Arrive = (path: string, title?: string, canonical?: string, delayMs?: number) => void;
+    // A 404 loaded directly (no canonical link, an address the visitor made up).
+    await load(page, '/entries?nocanonical');
+    await page.waitForTimeout(700);
+    expect(await events(page)).toEqual([]);
+
+    // A 404 reached in the app: the router leaves the last page's link or removes it; neither is the new address.
+    await page.evaluate(() => {
+      const w = window as unknown as { __arrive: Arrive };
+      w.__arrive('/does-not-exist', 'Not found · Site', 'none');
+      w.__arrive('/also-made-up', 'Not found · Site', 'keep');
+    });
+    await page.waitForTimeout(700);
+    expect(await events(page)).toEqual([]);
+
+    // A real page still sends its own canonical address, once, even when the router writes the link late.
+    await page.evaluate(() => {
+      const w = window as unknown as { __arrive: Arrive };
+      w.__arrive('/workbench', 'Workbench · Site', 'set', 150);
+    });
+    await expect
+      .poll(() => events(page))
+      .toEqual([{ pageViewed: { address: 'https://harness.test/workbench' } }]);
+    await page.waitForTimeout(700);
+    expect(await events(page)).toHaveLength(1);
+
+    // The last page's link left in place is not the next page's address.
+    await page.evaluate(() => {
+      const w = window as unknown as { __arrive: Arrive };
+      w.__arrive('/ghost', 'Ghost · Site', 'keep');
+    });
+    await page.waitForTimeout(700);
+    expect(await events(page)).toHaveLength(1);
+  });
+
   test('a throwing listener never reaches the visitor or the other listeners, and none at all is fine', async ({
     page,
   }) => {

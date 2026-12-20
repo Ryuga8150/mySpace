@@ -14,7 +14,7 @@
  *                this face so a client component importing it never pulls the data contract in.)
  * May depend on: Next's router hooks, React, and the contract's client-safe addresses. Not the data loader, not
  *                the frame, not sections, not App state.
- * Announcements: Sends *page viewed* (the page loaded, then every page navigation) and *entry opened* (an entry
+ * Announcements: Sends *page viewed* (the page loaded, then every page navigation, for pages with a canonical address only) and *entry opened* (an entry
  *                opened in place, never closed). Hears none. In v1 nothing listens (D-147).
  * Owns:          Which entry is open (the address's fragment), focus after a page change, the saved scroll
  *                position of each history step (`sessionStorage` key `myspace:scroll`), the canonical address.

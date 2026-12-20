@@ -91,6 +91,7 @@ export async function startHarness(): Promise<Harness> {
 <html lang="en" suppressHydrationWarning>
 <head>
 <meta charset="utf-8"><title>Navigation harness</title>
+${new URL(request.url ?? '', 'http://x').searchParams.has('nocanonical') ? '' : '<link rel="canonical" href="https://harness.test/entries">'}
 <style>${render['ENTRIES_CSS'] as string}</style>
 </head>
 <body>

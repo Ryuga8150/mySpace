@@ -35,7 +35,10 @@ export function listenToAnnouncements(listener: AnnouncementListener): () => voi
   return () => void listeners.delete(listener);
 }
 
-/** Navigation sends this once for the page a visitor loads and once for every page navigation after it. */
+/**
+ * Navigation sends this once for the page a visitor loads and once for every page navigation after it, but only
+ * for a page that has a canonical address (not the 404): the address sent is the one the page itself declares.
+ */
 export function announcePageViewed(address: string): void {
   for (const listener of [...listeners]) {
     try {
