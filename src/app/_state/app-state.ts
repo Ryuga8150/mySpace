@@ -22,6 +22,8 @@ export interface StorageLike {
 
 /** The part of an element this store uses (`<html>`). */
 export interface AttributeTarget {
+  /** The attribute's value, or `null` where it is not set. */
+  getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
 }
@@ -77,12 +79,21 @@ export function createAppState(env: AppStateEnv): AppState {
     attempt(() => storage()?.setItem(key, value), undefined);
   };
 
-  /** Puts `data-tidy` in step with the state. Setting what is already there changes nothing. */
+  /**
+   * Puts `data-tidy` in step with the state, and writes only when the page disagrees. Even a write of the
+   * value that is already there is a change the browser reports to every MutationObserver (and the page
+   * would count it as a change before first paint), so an attribute that already matches is left alone.
+   */
   function syncAttribute(): void {
     attempt(() => {
       const root = env.root();
-      if (tidy) root?.setAttribute(TIDY_ATTRIBUTE, TIDY_ON);
-      else root?.removeAttribute(TIDY_ATTRIBUTE);
+      if (root === undefined) return;
+      const current = root.getAttribute(TIDY_ATTRIBUTE);
+      if (tidy) {
+        if (current !== TIDY_ON) root.setAttribute(TIDY_ATTRIBUTE, TIDY_ON);
+      } else if (current !== null) {
+        root.removeAttribute(TIDY_ATTRIBUTE);
+      }
     }, undefined);
   }
 
@@ -142,7 +153,7 @@ export function createAppState(env: AppStateEnv): AppState {
     },
     subscribe(listener) {
       // Subscribing happens in an effect, not while rendering, so this is the safe moment to make sure
-      // `data-tidy` agrees with the state (the pre-paint script normally set it already: a no-op). Reading the
+      // `data-tidy` agrees with the state (the pre-paint script normally set it already: nothing is written). Reading the
       // state during a render never touches the page.
       load();
       syncAttribute();

@@ -320,6 +320,170 @@ describe('verify: seeded violations', () => {
     ).toEqual(['SAFE-PHONE-LIKE']);
   });
 
+  describe("SAFE-PHONE-LIKE: Next's flight rows", () => {
+    // The start and the trailer of a real root layout segment (row 14 is a number, row 15 follows).
+    const head =
+      '1:"$Sreact.fragment"\n:HL["/_next/static/chunks/a.css","style"]\n5:I[22016,["$3"],"Tabs"]\n';
+    const trailer = '14:300\n15:true\n14:C\n13:"$undefined"\n';
+    /** A text row: its length is in bytes, and the next row follows its last byte. */
+    const textRow = (id: string, body: string) =>
+      `${id}:T${Buffer.byteLength(body).toString(16)},${body}`;
+    /** The inline chunk of a page: a JSON string in `self.__next_f.push`. */
+    const push = (chunk: string) =>
+      `<script>self.__next_f.push([1,${JSON.stringify(chunk)}])</script>`;
+    const caught = (files: Record<string, string>) => errorCodes(verify(files));
+    const real = '+91 98765 43210';
+
+    it('the row numbers around a row boundary are not one number', () => {
+      // 14:300 then 15:true was `300`, a newline and `15`: seven digits.
+      expect(caught({ '__next._index.txt': head + trailer })).toEqual([]);
+      expect(caught({ '__next._index.txt': `13:300\n14:true\n` })).toEqual([]);
+      // After a text row the next row follows its last byte, with no newline.
+      expect(
+        caught({
+          '__next._index.txt': `${head}${textRow('2', 'document.title = 1;\nx')}${trailer}`,
+        }),
+      ).toEqual([]);
+      // The same rows, as an inline chunk of a page.
+      expect(caught({ 'a.html': `<p>ok</p>${push(head + trailer)}` })).toEqual([]);
+      expect(
+        caught({ 'a.html': `<p>ok</p>${push(`${head}${textRow('2', 'a\nb')}${trailer}`)}` }),
+      ).toEqual([]);
+    });
+
+    it('a real number in a row is still found, however the rows around it look', () => {
+      const rows: Record<string, string> = {
+        'one row': `${head}8:["$","p",null,{"children":"${real}"}]\n${trailer}`,
+        'the last row': `${head}${trailer}14:"${real}"\n`,
+        'the first row': `8:"${real}"\n${trailer}`,
+        'a text row': `${head}${textRow('2', `Call ${real} now`)}${trailer}`,
+        'a number row': `${head}8:9876543210\n${trailer}`,
+      };
+      for (const [name, text] of Object.entries(rows)) {
+        expect(caught({ '__next._index.txt': text }), name).toEqual(['SAFE-PHONE-LIKE']);
+        expect(caught({ 'a.html': push(text) }), `${name}, in a page`).toEqual(['SAFE-PHONE-LIKE']);
+      }
+    });
+
+    it('a number split by a newline inside a row string is not a row boundary', () => {
+      // An escaped newline in the row's JSON string, then something that looks like a row ID.
+      const inString: Record<string, string> = {
+        'a row ID and text': '98765\\n43210: call me',
+        'a row ID and no space': '+91 98765\\n43210:x',
+        'no colon at all': '98765\\n43210',
+        'three lines': '987\\n654\\n3210: x',
+        'a paragraph break': '9876\\n\\n54321:x',
+        'a carriage return': '98765\\r\\n43210:x',
+        'seven digits, then a short ID': '+91 98765\\na1: x',
+        'ten digits, then a row ID': '9876543\\n210:x',
+        'text before it': 'line one\\n12: 34567 89012',
+      };
+      for (const [name, text] of Object.entries(inString)) {
+        const row = `5:["$","p",null,{"children":"${text}"}]\n`;
+        expect(caught({ '__next._index.txt': head + row }), name).toEqual(['SAFE-PHONE-LIKE']);
+        expect(caught({ 'a.html': push(head + row) }), `${name}, in a page`).toEqual([
+          'SAFE-PHONE-LIKE',
+        ]);
+      }
+      expect(
+        caught({
+          'a.html': `<script>self.__next_f.push([1,"5:[\\"$\\",\\"p\\",null,{\\"children\\":\\"98765\\\\n43210: call me\\"}]\\n"])</script>`,
+        }),
+        'a doubled escape in a page',
+      ).toEqual(['SAFE-PHONE-LIKE']);
+    });
+
+    it('a newline inside the text of a text row is not a row boundary', () => {
+      const text = `${head}${textRow('2', 'Call\n98765\n43210: call me\nthanks')}${trailer}`;
+      expect(caught({ '__next._index.txt': text })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ 'a.html': push(text) })).toEqual(['SAFE-PHONE-LIKE']);
+      // A declared length that is wrong ends the breaking, so the text is read as it was before.
+      expect(caught({ '__next._index.txt': `${head}2:T4,98765\n43210: call me\n` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+    });
+
+    it('a real newline that is not between two complete rows is not a boundary', () => {
+      const files: Record<string, string> = {
+        'a raw newline in a JSON string': `${head}5:["98765\n43210:x"]\n`,
+        'a row that is not JSON': `${head}5:x 98765\n43210:y\n`,
+        'a row with a carriage return': `${head}5:98765\r\n43210:x\n`,
+        'a row with a space after it': `${head}5:98765 \n43210:x\n`,
+        'a chunk that does not start with a row': '98765\n43210:x\n',
+      };
+      for (const [name, text] of Object.entries(files)) {
+        expect(caught({ '__next._index.txt': text }), name).toEqual(['SAFE-PHONE-LIKE']);
+      }
+      expect(caught({ 'a.html': push('98765\n43210:x\n') })).toEqual(['SAFE-PHONE-LIKE']);
+    });
+
+    it('a row whose declared length is too short does not put a break inside a number', () => {
+      // `T7` covers `a 98765`; the "row" after it would start at `43210:`, but it is not a whole row.
+      const short = (rest: string) => `${head}5:T7,a 9876543210:x b${rest}`;
+      expect(caught({ '__next._index.txt': short('\n') })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ '__next._index.txt': short('\n6:true\n') })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ 'a.html': push(short('\n6:true\n')) })).toEqual(['SAFE-PHONE-LIKE']);
+      // The same shape with a whole row after it is two rows, and the break is right.
+      expect(caught({ '__next._index.txt': `${head}5:T7,a 9876543210:true\n` })).toEqual([]);
+      expect(caught({ '__next._index.txt': `${head}5:98765\n43210:true\n` })).toEqual([]);
+    });
+
+    it('a changed chunk cannot hide the page from the scan with a comment or a style in its text', () => {
+      // Next writes `<` and `>` as \u003c and \u003e inside a chunk. Whatever happens to the chunk, it must
+      // not become a comment or a style for the reading that strips them.
+      const pushEscaped = (chunk: string) =>
+        push(chunk)
+          .replaceAll('<', '\\u003c')
+          .replaceAll('>', '\\u003e')
+          .replace('\\u003cscript\\u003e', '<script>')
+          .replace('\\u003c/script\\u003e', '</script>');
+      const ldNumber = `<script type="application/ld+json">{"d":"${real}"}</script>`;
+      const rows = (text: string) => `5:["$","p",null,{"children":"${text}"}]\n6:true\n`;
+      expect(caught({ 'a.html': `${pushEscaped(rows('<!-- x'))}${ldNumber}<!-- -->` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+      expect(caught({ 'a.html': `${pushEscaped(rows('<style>'))}${ldNumber}</style>` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+      expect(
+        caught({
+          'a.html': `${pushEscaped(`${rows('<!-- ')}7:["$","p",null,{"children":"${real}"}]\n`)}<!-- -->`,
+        }),
+      ).toEqual(['SAFE-PHONE-LIKE']);
+      // And the trailer in a chunk like that is still not a number.
+      expect(caught({ 'a.html': pushEscaped(`${rows('<b>')}${trailer}`) })).toEqual([]);
+    });
+
+    it('only a data file that is rows, and only the inline chunks of a page, get a break', () => {
+      const plain: Record<string, string> = {
+        'humans.txt': 'Contact\n98765\n43210: call me\n',
+        'robots.txt': 'User-agent: *\n98765\n43210: x\n',
+        'plain.txt, a paragraph': 'Call\n\n98765\n\n43210:x',
+        'a.json': '{"a":"98765\\n43210: x"}',
+        'sitemap.xml': '<urlset><loc>https://e.com/98765\n43210: x</loc></urlset>',
+        'JSON-LD, escaped':
+          '<script type="application/ld+json">{"description":"98765\\n43210: x"}</script>',
+        'JSON-LD, a real newline':
+          '<script type="application/ld+json">{"description":"98765\n43210: x"}</script>',
+        'an attribute': '<div data-x="98765\\n43210: x"></div>',
+        'an address': '<a href="https://e.com/?q=98765\\n43210: x">x</a>',
+        'another script': '<script>var a="98765\\n43210: x"</script>',
+        'visible text': '<p>98765\n43210: call me</p>',
+        'a pre block': '<pre>98765\n43210: x</pre>',
+        'a label': '<a aria-label="98765\n43210: x" href="https://e.com">x</a>',
+      };
+      for (const [name, text] of Object.entries(plain)) {
+        const file = name.includes('.') && !name.includes(' ') ? name : 'a.html';
+        expect(caught({ [file]: text }), name).toEqual(['SAFE-PHONE-LIKE']);
+      }
+      // A plain text file that begins like a row is not trusted either, and a page's text outside the chunks.
+      expect(caught({ 'humans.txt': '1:x\n98765\n43210:y\n' })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ 'a.html': `${push(head)}<p>98765\n43210: x</p>` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+    });
+  });
+
   it('release mode: the banner marker, sampleData and fixture IDs', () => {
     const release = { releaseMode: true };
     expect(errorCodes(verify({ 'a.html': '<div data-banner="sample-data">' }, release))).toContain(
