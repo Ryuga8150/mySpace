@@ -1,7 +1,7 @@
 # PCR-m2_design_system
 
 > **Status:** open · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
-> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-19
+> · **Opened:** 2026-12-15 · **Last updated:** 2026-12-20
 >
 > **Change notes**
 > - 2026-12-15: Opened from `develop` at `4f987fd` on the owner's go-ahead ("Yes, start T1"). Task map, hot spots
@@ -23,6 +23,9 @@
 >   print border stays.
 > - 2026-12-19: T4b hand-off, QA review, fixes and re-review recorded. Merged on the owner's approval ("Yes, merge
 >   T4b"): `087c48e`. The suite passes on the PCR branch; worktrees removed, branch kept.
+> - 2026-12-20: Owner's go-ahead to run T5 and T6 in parallel ("Yes, start both"). Briefs and shared rules added. T5
+>   also owns `src/app/_sections/not-found-view/` in this wave; T6 may edit `not-found.tsx` (metadata),
+>   `sitemap.ts` and `_navigation/metadata.ts` for the M1 backlog items.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -49,11 +52,11 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **merged** (`9c65f04`) |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **merged** (`732a388`) |
 | `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | **merged** (`087c48e`) |
-| `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**` | plan T5 | pending |
-| `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting) | plan T6 | pending |
+| `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **in progress** |
+| `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **in progress** |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
 
-**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T5, T6 and T4b in parallel → T7. Parallel work starts only with the
+**Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
 
 ## Shared hot spots
@@ -325,6 +328,104 @@ state"). T4 holds the scraps until hydration and then fades them in over 150 ms 
 
 **Owns:** the files in its row. It may not touch `layout.tsx` (T6 owns it in this wave), `_frame/` or `_navigation/`.
 If the change needs `layout.tsx`, stop and say so.
+
+### T5 and T6 · shared rules (2026-12-20)
+T5 and T6 run at the same time. They meet only through these points, and neither changes them alone.
+
+| Point | Owner | The other task |
+|---|---|---|
+| `src/app/layout.tsx` | T6 (mounting only) | T5 never edits it. If T5 needs a change there, it stops and says so |
+| `Frame.tsx` and everything under `src/app/_frame/` | T5 | T6 never edits it. T6 mounts its pieces in `layout.tsx`, outside or around `<Frame>` |
+| The page's `<h1>` | the section views (unchanged) | T6 finds it inside `<main>`; T5 never adds a heading above it in the header |
+| `<main id="main_content">` and the skip link | T5 keeps both, with the same id | T6 relies on them |
+| `FadeOnNavigation` inside `<main>` | stays where it is | Neither uses `main > *` selectors |
+| e2e files | T5: `frame.spec.ts` and new `frame-*.spec.ts`; T6: `navigation.spec.ts`, `metadata.spec.ts`, `routes.spec.ts` and new `navigation-*.spec.ts` | `a11y.spec.ts` and its allowlist are T7's: no new entry, and any new violation is fixed in the component |
+
+**Test ports:** T5 uses 4183/4184, T6 uses 4193/4194 (`MYSPACE_TEST_PORT`, `MYSPACE_LIGHTHOUSE_PORT`). Suites run one at
+a time on this machine, under `caffeinate -i`.
+
+**Both tasks · acceptance:** `npm run suite` is green with the performance thresholds unchanged; no new axe violation;
+the Home weight is reported (advisory); D-155 folders; focused commits and a clean tree; no new dependency; no edit
+under `docs/` (doc changes are proposed in the hand-off).
+
+### T5 · The frame (brief, 2026-12-20)
+**Branch:** `feature/frame` from this PCR. **Worktree:** `../mySpace-worktrees/frame`.
+
+**Goal:** the styled frame on every page (FR-GLB-01 to 04, 06, 09, 10; D-084; design-system §3–§5, §9; the prototype
+for visual questions), built from the M2 tokens and primitives.
+
+**Scope:**
+1. **Header:** the owner's name, the five index-card tabs, the tidy toggle and "Résumé (PDF)".
+   - Tab colours come from `--tab-<id>` by tab id, never by position (design-system §3.1 lists them in a different
+     order from the tab order). Inactive tabs fade only their background; the label stays full `ink` (D-084).
+     The current tab keeps `aria-current="page"` and is also marked visually.
+   - The tabs keep `prefetch={false}` (D-142) and work with keyboard and touch; no section is hidden on mobile.
+   - "Résumé (PDF)" stays one action, opens in a new tab, and is prominent in tidy mode (FR-GLB-03).
+2. **The tidy toggle** (its own folder): one button using `toggleTidy()` and `useTidy()` from `_state/index.ts`; its
+   state is announced through `aria-pressed` and its label, with no live-region chatter. It is hidden without scripts
+   (`html:not([data-js])`), and its server render is "off", so hydration never mismatches.
+3. **A section-header component** (headline and intro) that T7 will place in each section. T5 builds and tests it but
+   doesn't wire it into the section views (they are T7's).
+4. **Footer:** the contact chips (Chip), the IST clock and the postmark.
+   - The clock shows Asia/Kolkata as `HH:MM:SS IST`, 24-hour, updated once a second. It isn't announced repeatedly
+     (no live region on it). Its first server render must not cause a hydration mismatch or a layout shift (for
+     example a fixed-width slot filled after hydration). It uses no tracking and no network.
+   - The postmark uses the PostmarkStamp primitive and is `aria-hidden` unless it carries text a reader needs.
+5. **Layout:** the mobile journal layout below 768 px and the desktop layout from 768 px, working from 360 px.
+   Side padding at least 16 px below 768 px and 24 px from 768 px; `overflow-x: clip` on the page wrapper;
+   `isolation: isolate` on any parent of Texture; `.on-dark` on dark surfaces (the focus ring needs it).
+6. **The 404 view, styled:** T5 also owns `src/app/_sections/not-found-view/` in this wave (T7 doesn't start until T5
+   is merged; T6 doesn't touch it). Its links to Home and every section stay; its metadata in `not-found.tsx` is T6's.
+7. **The console note** (FR-GLB-10): one short message for developers, logged once per page load in the browser,
+   with public links only and no personal data beyond them. Never in the server build output.
+8. **Banners:** the SAMPLE DATA and PREVIEW banners move inside a landmark, keeping their `data-banner` markers.
+9. **Tidy mode:** handwriting falls back to the body font, textures and scraps go, everything stays readable.
+
+**Tests:**
+- every page: the five tabs, the current tab, the résumé link, the toggle, the footer, the clock format
+- the toggle: pressed state, persistence across in-app navigation, hidden without scripts
+- the clock: format and timezone (with a fixed clock), no live region, no hydration warning
+- the console note: logged once, public links only
+- keyboard only with visible focus; the widths 360, 768 and 1366 px
+
+**Not in scope:** `layout.tsx`, `_navigation/`, `_state/`, `_behaviours/`, the section views other than the 404 view,
+focus moves and announcements (T6), new dependencies, `docs/`.
+
+**Visual review:** screenshots of Home, a project page and the 404 at 390 and 1366 px, in normal and tidy mode, saved
+under the scratchpad, never committed.
+
+### T6 · Navigation (brief, 2026-12-20)
+**Branch:** `feature/navigation` from this PCR. **Worktree:** `../mySpace-worktrees/navigation`.
+
+**Goal:** D-062 and FR-GLB-11 in the Navigation module (modules.md §5, §8, §15), on the App Router (D-137).
+
+**Scope:**
+1. **Page navigation** (a tab, a project or trip page, Back/Forward): focus moves to the page's `<h1>` inside
+   `<main>` (made focusable with `tabindex="-1"` only while needed, with no visible outline jump); a polite live
+   region announces the new page's title; exactly one history step is added; the *page viewed* announcement is sent
+   with the canonical address. Nothing listens in v1 (D-147). Never on the first load.
+2. **The announcements interface** (modules.md §8): only *page viewed* and *entry opened*, typed, with no generic event
+   bus. Removing every listener breaks nothing.
+3. **Anchored entries:** `openEntry(id)` / `closeEntry()` change only the fragment, keep the canonical address and add
+   no history step, and send *entry opened* (open only). Which entry is open lives in Navigation. M3 builds the
+   expanding components; T6 provides the interface and tests it with the harness.
+4. **Direct fragment navigation:** opening an address with a fragment shows the page, reveals the target and focuses
+   it, without breaking when the target doesn't exist.
+5. **Scroll position:** saved per history step and restored on Back and Forward, including across reloads within the
+   tab where the browser allows. New page navigations start at the top unless a fragment says otherwise.
+6. **From the M1 backlog:** the Home canonical address matches the sitemap's form (trailing slash or not, one form);
+   the 404 has exactly one robots meta. T6 may edit `src/app/not-found.tsx` (metadata only), `src/app/sitemap.ts`
+   and `_navigation/metadata.ts` for this.
+7. **`layout.tsx`:** mounting only. `metadata.ts` and `src/app/_data/` (with its prefetch policy, D-142) stay as they are
+   apart from item 6.
+8. **Reduced motion and tidy mode** change nothing here; the 150 ms fade stays the Behaviours module's.
+
+**Tests:** focus lands on the `<h1>` after a tab change and on Back/Forward; one announcement per page navigation and
+none on first load; history length grows by one per page navigation and not on `openEntry`; a direct fragment is
+focused; scroll restores on Back; the canonical and robots fixes; no hydration warning.
+
+**Not in scope:** `_frame/` (T5), `_state/`, `_behaviours/`, section views, the 404 view's styling, expansion motion
+(M3), analytics (D-147), new dependencies, `docs/`. A dependency-rule change is proposed, not made.
 
 ## Hand-off reports and reviews
 
