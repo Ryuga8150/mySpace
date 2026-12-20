@@ -33,6 +33,7 @@
 > - 2026-12-20: T5, T6 and T5b hand-offs, QA reviews, fixes and re-reviews recorded. All three merged on the owner's
 >   approval ("Yes, merge all three"): T5b `6cdab0d`, T5 `7827ee3`, T6 `9ecf82e`. The suite passes on the PCR branch;
 >   worktrees removed, branches kept.
+> - 2026-12-20: Owner's go-ahead to start T7. Brief added.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -62,7 +63,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **merged** (`7827ee3`) |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **merged** (`9ecf82e`) |
 | `fix/frame_blockers` (T5b) | PCR-m2_design_system | T4 | `src/pipeline/verify.ts` (and `phone.ts` if needed), `src/app/_state/app-state.ts`, `tests/e2e/prefetch.spec.ts`, their tests | T5b brief | **merged** (`6cdab0d`) |
-| `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
+| `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**`, `tests/e2e/**`, `lighthouserc.cjs`, the 404 output, `_navigation/scroll-steps.ts` (carried items) | T7 brief | **in progress** |
 
 **Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel, with T5b → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
@@ -460,6 +461,46 @@ failure from T6 or T7.
 
 **Acceptance:** `npm run suite` green on this branch, and on a scratch merge of this branch with `feature/frame`.
 No edit to `_frame/`, `_navigation/`, `layout.tsx` or `docs/`.
+
+### T7 · Section shells and checks (brief, 2026-12-20)
+**Branch:** `feature/section_shells` from this PCR. **Worktree:** `../mySpace-worktrees/section_shells`. Ports 4243/4244.
+
+**Goal:** the last M2 task. The five sections and the project and trip pages show their styled header inside the
+frame, the M2 browser checks are complete, the accessibility allowlist is cut back, and the 404 is checked by how it
+is served (plan T7; M2 exit: "the five empty sections navigable locally").
+
+**Owns in this wave:** `src/app/_sections/**`, `tests/e2e/**`, `lighthouserc.cjs`, the 404 output, and for the
+carried-forward items `src/app/_navigation/scroll-steps.ts` (and its tests). Not `_frame/`, `_state/`, `_behaviours/`,
+`layout.tsx`, the pipeline, `package.json`, `docs/`. If something there must change, stop and say so.
+
+**Scope:**
+1. **Section shells:** each section view, and the project and trip pages, renders `SectionHeader` (from
+   `_frame/section-header`) for its headline and intro, so the page has one `<h1>` there. The M1 skeleton content stays
+   inside, unstyled apart from what it already has, until M3. Each section is wrapped in `SettleSection` with its own
+   key (one per section or page part, matching `PLAYED_KEY_PATTERN`). No entry components (D-156), no new scraps
+   beyond what a shell needs. Confirm no hydration or head warning with `SettleSection` on real pages.
+2. **Browser tests** for what M2 adds across pages, where not already covered: tidy mode on every section (scraps
+   hidden, record content kept, handwriting replaced); reduced motion (nothing animates, final state shown); navigation
+   between every section (focus on the `<h1>`, one announcement); the clock format. Reuse T4–T6 tests; don't duplicate.
+3. **Accessibility allowlist (axe):** remove the `target-size` and `region` entries in `tests/e2e/a11y.spec.ts`. Any
+   violation that then appears is fixed in the component it belongs to; if that component is outside T7's files, stop
+   and report it. No new allowlist entry. axe runs in normal and tidy mode, at 390 and 1366 px.
+4. **The 404, judged by how it is served:** record what the export writes and how `/404`, `/_not-found` and unknown
+   paths are served by the local test server. Change something only where the behaviour is wrong. Required: unknown
+   paths return a real 404 with the 404 view; `/404` and `/_not-found` are never indexable and never in the sitemap;
+   `404.html` stays. Tests assert the status codes and headers actually served. Vercel is checked again at M5.
+5. **Carried forward:**
+   - `prefetch.spec.ts`: the layout-data allowance becomes **exactly one** request, now the frame is merged.
+   - `scroll-steps.ts`: the fragment-`popstate` window is consumed on first use and shortened to about 50 ms; the
+     `isFragmentLink` comment says it covers `#…` hrefs only. Keep every T6 scroll test passing.
+   - Split `frame-footer.spec.ts`'s every-page clock test per page if it flakes under load.
+   - The temp folders e2e tests leave behind (M1 backlog): clean them up after each test.
+
+**Acceptance:** `npm run suite` green with the performance thresholds unchanged; no axe allowlist entries left for
+`target-size` or `region`; D-155 folders; focused commits; clean tree; no new dependency.
+
+**Visual review:** screenshots of every section, a project page, a trip page and the 404 at 360, 768 and 1366 px, in
+normal and tidy mode, in the scratchpad, never committed.
 
 ## Hand-off reports and reviews
 
