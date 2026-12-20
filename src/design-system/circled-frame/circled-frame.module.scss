@@ -1,0 +1,13 @@
+@use 'helpers';
+
+// A slightly uneven ring (the preview sheet's `.s-frame`): the odd radii make it look drawn by hand.
+.frame {
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--red-pen);
+  border-radius: 50% 48% 52% 46% / 48% 52% 46% 50%;
+
+  @include helpers.tidy {
+    display: none;
+  }
+}

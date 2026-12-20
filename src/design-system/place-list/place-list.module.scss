@@ -1,0 +1,28 @@
+// A wrapping row of places in the mono face, a small dot between them (drawn, so it is never read aloud).
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+
+  // The dot comes before every place except the first.
+  &:not(:first-child)::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+  }
+}

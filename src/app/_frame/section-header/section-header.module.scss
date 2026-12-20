@@ -1,0 +1,35 @@
+@use 'helpers';
+
+// The headline is the editorial face (34 px on a phone, 48 px from 768 px) and the intro is the body face, a
+// comfortable reading width. The ink rule under the pair is the preview sheet's `.sec` underline.
+.section {
+  margin: 0 0 var(--s-6);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--ink);
+}
+
+.headline {
+  margin: 0 0 var(--s-3);
+  font-family: var(--font-serif), serif;
+  font-size: var(--t-34);
+  font-weight: 400;
+  line-height: 1.12;
+  color: var(--ink);
+  text-wrap: balance;
+
+  @include helpers.breakpoint(desktop) {
+    font-size: var(--t-48);
+  }
+}
+
+.intro {
+  max-width: 60ch;
+  margin: 0;
+  font-size: var(--t-16);
+  line-height: 1.6;
+  color: var(--ink-muted);
+
+  @include helpers.breakpoint(desktop) {
+    font-size: var(--t-20);
+  }
+}

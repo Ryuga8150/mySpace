@@ -1,0 +1,57 @@
+@use 'helpers';
+
+// The header: the name and the actions on one row (stacked on a phone), the tabs under them. The content is
+// held to --max-content with at least 16 px of side padding below 768 px and 24 px from 768 px up.
+.header {
+  padding-top: var(--s-4);
+}
+
+.inner {
+  max-width: var(--max-content);
+  margin-inline: auto;
+  padding-inline: var(--s-4);
+
+  @include helpers.breakpoint(desktop) {
+    padding-inline: var(--s-5);
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  margin-bottom: var(--s-4);
+}
+
+// The name is the handwriting face (28 px or more, so it counts as meaningful handwriting). Tidy mode swaps in
+// the body face, bold.
+.name {
+  margin: 0;
+  font-family: var(--font-hand), cursive;
+  font-size: var(--t-34);
+  line-height: 1.1;
+
+  a {
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--red-pen);
+    }
+  }
+
+  @include helpers.tidy {
+    font-family: var(--font-body);
+    font-size: var(--t-24);
+    font-weight: 700;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}

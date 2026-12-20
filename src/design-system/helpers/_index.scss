@@ -1,0 +1,14 @@
+// The design-system Sass helpers (D-155, modules.md §16): mixins for shared style PATTERNS, never design
+// values (those are CSS custom properties, tokens/). A component stylesheet pulls them in with
+//
+//   @use 'helpers';
+//
+// and calls them as `helpers.breakpoint(desktop) { ... }`. The load path that makes the bare name work is
+// set in next.config.ts. Nothing else may be @use'd or @forward'ed from a component stylesheet (the Sass
+// guard in tests/unit/guardrails/).
+@forward 'breakpoint';
+@forward 'reduced-motion';
+@forward 'focus-ring';
+@forward 'scrap-rotation';
+@forward 'tidy';
+@forward 'record-placement';

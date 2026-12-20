@@ -1,0 +1,19 @@
+@use 'helpers';
+
+// Handwriting at the 20 px scale step, never smaller: meaningful handwriting is content (NFR-A11Y-03). The
+// fallback keeps it readable before the font arrives or where next/font has not set --font-hand.
+.aside {
+  margin: 0;
+  color: var(--red-pen);
+  font-family: var(--font-hand, cursive);
+  font-size: var(--t-20);
+  line-height: 1.15;
+
+  // Tidy mode (D-078): the same words in the body font at body size. Body text is 16 px, which is above the
+  // 12 px floor; the 20 px minimum is for handwriting only.
+  @include helpers.tidy {
+    font-family: var(--font-body);
+    font-size: var(--t-16);
+    line-height: 1.5;
+  }
+}

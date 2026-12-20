@@ -1,12 +1,13 @@
 # Component and module organisation
 
-> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-13
+> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-15
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 7 was approved (D-085 to D-098).
 > - 2026-12-12: Step 10 (D-137, D-142, D-145, D-146, D-147): Navigation built on the App Router; Data access owns the prefetch policy and page data travels inside page files; originals in private Drive; analytics deferred, with the announcements kept; guardrail tools named.
 > - 2026-12-13: M1 (D-152): photos referenced by external URL; the pipeline has no media stage (§3); Films slot and pipeline ownership wording updated (§13, §15).
+> - 2026-12-15: M2 (D-155): new §16 on component folders; §10 lists the rules that enforce it.
 
 How the code is organised: its parts, which way dependencies point, who owns what, and the rules that keep
 the content-only rule (D-044) true. Modules are described by responsibility; the tools are in
@@ -155,6 +156,9 @@ Automated, and both **fail the build** (dependency-cruiser and Playwright, D-146
   the design system using the app, one section using another, or Behaviours reaching into App state.
 - **Content-only check:** publishes sample entries of every existing type and shows them with no code
   changes (NFR-MAINT-01).
+- **Component folders (D-155, §16):** dependency rules fail when a stylesheet is imported from outside its
+  component's folder or a component folder is entered other than through its `index.ts`, and a test refuses
+  Sass imports other than the helpers.
 
 ## 11. Module cards (D-095)
 Each module has a short card next to it. This document keeps the overall map and the ownership tables.
@@ -231,3 +235,26 @@ Nothing is created for these in v1.
 | Analytics counting (later, not in v1: D-147) | Analytics |
 | Sending announcements (*page viewed* on page navigation, *entry opened* on in-place expansion only) | Navigation |
 | Publishing checks (including photo references), derived content, sitemap, no-script fallback | Pipeline |
+
+## 16. Component folders (D-155)
+Every component, in the design system and in the app, lives in its **own folder**:
+
+```
+src/app/_frame/tabs/
+  Tabs.tsx            the component
+  tabs.module.scss    its styles, only if it has any (no empty stylesheets)
+  index.ts            its public face: other code imports this, never Tabs.tsx
+```
+
+- **A component** is a `.tsx` file that exports a React component. **One folder holds one component**, named in
+  kebab case. Components are never grouped, even when they share styles.
+- **Non-component modules** (`.ts` files that export functions or data, such as `_data/load.ts` or
+  `_shared/format.ts`) stay as plain modules at their area's level.
+- **A stylesheet is imported only by its own component.** Shared styling goes through:
+  - **tokens:** shared values are CSS custom properties (D-070)
+  - **Sass helpers:** a shared style pattern is a mixin in `src/design-system/helpers/`, with patterns only and no
+    values (tech/evaluation.md §3)
+  - **composition:** a shared visual piece is its own design-system component, rendered through its `index.ts`
+- **Enforced** (§10): the dependency rules, and a test that allows only `@use` or `@forward` of the helpers in
+  any `*.module.scss`.
+

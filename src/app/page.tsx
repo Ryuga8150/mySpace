@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { getFrame, getSectionPage } from './_data/index.ts';
-import { HomePrefetch } from './_data/HomePrefetch.tsx';
+import { HomePrefetch } from './_data/home-prefetch/index.ts';
 import { pageMetadata } from './_navigation/metadata.ts';
-import { HomeView } from './_sections/HomeView.tsx';
+import { HomeView } from './_sections/home-view/index.ts';
 
 export function generateMetadata(): Metadata {
   return pageMetadata(getFrame(), getSectionPage('home').meta);

@@ -1,0 +1,119 @@
+@use 'helpers';
+
+// Where each kind of scrap sits on its record, as the preview sheet's `SCRAP` table has it. Each scrap's
+// placement arrives as three unit numbers per layout (placement/place.ts):
+//   --scrap-along   0 up to 1   how far along its range of the edge or corner
+//   --scrap-across  0 up to 1   how far in the other direction
+//   --scrap-turn   -1 up to 1   the turn, as a share of the kind's largest angle
+// The mobile (-m) and desktop (-d) numbers are written by the component; the one 768 px breakpoint picks the
+// pair (D-074). The lengths below are the drawing's own geometry (where a strip of tape hangs over an edge),
+// not layout spacing, so they are not on the spacing scale.
+
+.scrap {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+
+  --scrap-along: var(--scrap-along-m, 0);
+  --scrap-across: var(--scrap-across-m, 0);
+  --scrap-turn: var(--scrap-turn-m, 0);
+
+  // The final position's rotation. Position settling animates `translate`, `rotate` and `opacity` only, so it
+  // never overwrites this (T3/T4 contract).
+  @include helpers.scrap-rotation;
+
+  @include helpers.breakpoint(desktop) {
+    --scrap-along: var(--scrap-along-d, 0);
+    --scrap-across: var(--scrap-across-d, 0);
+    --scrap-turn: var(--scrap-turn-d, 0);
+  }
+
+  // Tidy mode removes every scrap (D-078).
+  @include helpers.tidy {
+    display: none;
+  }
+}
+
+// A scrap past the mobile level's count: the mobile journal has one fewer (D-075), so it is hidden below 768 px.
+.desktopOnly {
+  @include helpers.breakpoint(mobile) {
+    display: none;
+  }
+}
+
+// Tape hangs half over the top edge, slid along the middle of it, up to 8 degrees either way.
+.tape {
+  top: -11px;
+  left: calc(20% + var(--scrap-along) * 50%);
+  --scrap-rotation: calc(var(--scrap-turn) * 8deg);
+}
+
+// A staple at the top left, up to 10 degrees.
+.staple {
+  top: -3px;
+  left: calc(12px + var(--scrap-along) * 20px);
+  --scrap-rotation: calc(var(--scrap-turn) * 10deg);
+}
+
+// A postmark over the top right corner, up to 15 degrees.
+.postmark {
+  top: calc(-14px + var(--scrap-across) * 10px);
+  right: calc(-10px + var(--scrap-along) * 12px);
+  --scrap-rotation: calc(var(--scrap-turn) * 15deg);
+}
+
+// A sticky-note backing behind the bottom right corner, up to 6 degrees. It sits under the other scraps.
+.sticky {
+  z-index: 0;
+  bottom: calc(-12px + var(--scrap-across) * 8px);
+  right: calc(-10px + var(--scrap-along) * 12px);
+  --scrap-rotation: calc(var(--scrap-turn) * 6deg);
+}
+
+// A doodle in the bottom right margin. It does not turn.
+.doodle {
+  bottom: calc(4px + var(--scrap-across) * 10px);
+  right: calc(6px + var(--scrap-along) * 16px);
+}
+
+// A circled frame is a ring just outside the record, turned up to 2 degrees.
+.frame {
+  inset: -8px;
+  --scrap-rotation: calc(var(--scrap-turn) * 2deg);
+}
+
+// An underline near the bottom left, 60% of the record's width.
+.mark-underline {
+  left: calc(12px + var(--scrap-along) * 8px);
+  bottom: calc(8px + var(--scrap-across) * 6px);
+  width: 60%;
+  height: 10px;
+}
+
+// A strike across the middle of the record's width.
+.mark-strike {
+  left: 0;
+  right: 0;
+  top: calc(50% - 5px);
+  height: 10px;
+}
+
+// An arrow in the top right.
+.mark-arrow {
+  right: calc(8px + var(--scrap-along) * 10px);
+  top: calc(10px + var(--scrap-across) * 10px);
+  width: 60px;
+  height: 30px;
+}
+
+// A circle around the record's whole box, a little larger than it.
+.mark-circle {
+  inset: -8px -10px;
+}
+
+// The film edge runs along the top of the record, edge to edge.
+.film-edge {
+  top: 0;
+  left: 0;
+  right: 0;
+}

@@ -13,6 +13,11 @@ import { pages, site } from './support/site.ts';
  * A "data request" here is what Next's router sends for a prefetch under the static export's file naming:
  * the page's route-tree and page-segment files (`/<route>/__next._tree.txt`, `/<route>/__next.<route>.__PAGE__.txt`)
  * and a HEAD request to the route. Image requests are never prefetches and are left out.
+ *
+ * One more request is made, exactly once: now the frame is in, the root layout's data is bigger than Next's inlining
+ * limit, so the router asks for it again, through one of the four routes: `GET /<section>/__next._index.txt`.
+ * Which of the four is Next's choice, so the test does not fix it. It is not a prefetch of ours, so it is kept
+ * out of the counts and checked on its own: exactly one, a GET, for one of the four, once the prefetches are done.
  */
 
 const FOUR = ['/workbench', '/timeline', '/beyond-work', '/whats-next'];
@@ -45,12 +50,35 @@ const forRoute = (seen: Seen[], route: string) =>
 
 const isPrefetch = (entry: Seen) => entry.path.endsWith('.txt') || entry.method === 'HEAD';
 
+/** The router's one extra request for the root layout's data, through one of the four section routes. */
+const LAYOUT_DATA = new RegExp(`^(?:${FOUR.join('|')})/__next\\._index\\.txt$`);
+const isLayoutData = (entry: Seen) => LAYOUT_DATA.test(entry.path);
+
+/** The prefetch requests without the layout-data one. (Counted while the prefetches are still arriving, so it asserts nothing.) */
+const withoutLayoutData = (seen: Seen[]): Seen[] => seen.filter((entry) => !isLayoutData(entry));
+
+/**
+ * Exactly one such request, a GET, ever. Call it once the four routes' prefetches have been seen: it waits for
+ * the request itself, then looks again after a moment, so a second one would still be caught.
+ */
+async function expectOneLayoutDataRequest(page: Page, seen: Seen[]): Promise<void> {
+  await expect
+    .poll(() => seen.filter(isLayoutData).length, { message: 'the root layout data is asked for' })
+    .toBe(1);
+  await page.waitForTimeout(500);
+  const extra = seen.filter(isLayoutData);
+  expect(extra, 'the root layout data is asked for exactly once').toHaveLength(1);
+  expect(extra[0]?.method).toBe('GET');
+}
+
 /** The prefetch requests of the four routes, grouped by "METHOD path", with how often each was made. */
 function counts(seen: Seen[]): Record<string, number> {
   const out: Record<string, number> = {};
   const inTheFour = (entry: Seen) =>
     FOUR.some((route) => entry.path === route || entry.path.startsWith(`${route}/`));
-  for (const entry of seen.filter((candidate) => isPrefetch(candidate) && inTheFour(candidate))) {
+  for (const entry of withoutLayoutData(seen).filter(
+    (candidate) => isPrefetch(candidate) && inTheFour(candidate),
+  )) {
     const key = `${entry.method} ${entry.path}`;
     out[key] = (out[key] ?? 0) + 1;
   }
@@ -78,7 +106,12 @@ const prefetchDelays = (page: Page) =>
     const start = navigation?.loadEventStart ?? 0;
     return performance
       .getEntriesByType('resource')
-      .filter((entry) => entry.name.includes('/__next.') && entry.name.includes('.txt'))
+      .filter(
+        (entry) =>
+          entry.name.includes('/__next.') &&
+          entry.name.includes('.txt') &&
+          !entry.name.includes('/__next._index.txt'),
+      )
       .map((entry) => ({ name: new URL(entry.name).pathname, afterLoad: entry.startTime - start }));
   });
 
@@ -134,6 +167,7 @@ test.describe('no prefetch on view', () => {
     await expect.poll(() => Object.keys(counts(seen)).length, { timeout: 10_000 }).toBe(12);
     await page.waitForTimeout(1500);
     expect(counts(seen)).toEqual(expectedOnce());
+    await expectOneLayoutDataRequest(page, seen);
     // Project and trip pages are not prefetched when their links come into view (D-142 allows it; M1 does not do it).
     expect(seen.filter((entry) => /^\/(projects|trips)\//.test(entry.path))).toEqual([]);
   });
@@ -175,6 +209,7 @@ test.describe("Home's prefetch trigger", () => {
     await expect.poll(() => Object.keys(counts(seen)).length, { timeout: 8000 }).toBe(12);
     await page.waitForTimeout(2500);
     expect(counts(seen)).toEqual(expectedOnce());
+    await expectOneLayoutDataRequest(page, seen);
 
     const calls = (await page.evaluate(
       () => (window as unknown as Record<string, unknown>)['__idleCalls'],
@@ -213,6 +248,7 @@ test.describe("Home's prefetch trigger", () => {
     await expect.poll(() => Object.keys(counts(seen)).length, { timeout: 8000 }).toBe(12);
     await page.waitForTimeout(1500);
     expect(counts(seen)).toEqual(expectedOnce());
+    await expectOneLayoutDataRequest(page, seen);
 
     const calls = (await page.evaluate(
       () => (window as unknown as Record<string, unknown>)['__idleCalls'],
@@ -239,6 +275,7 @@ test.describe("Home's prefetch trigger", () => {
     await expect.poll(() => Object.keys(counts(seen)).length, { timeout: 8000 }).toBe(12);
     await page.waitForTimeout(2000);
     expect(counts(seen)).toEqual(expectedOnce());
+    await expectOneLayoutDataRequest(page, seen);
     const delays = await prefetchDelays(page);
     expect(delays).toHaveLength(8);
     for (const entry of delays) {
@@ -260,6 +297,8 @@ test.describe("Home's prefetch trigger", () => {
     await expect(page).toHaveURL((url) => url.pathname === '/');
     await page.waitForTimeout(3000);
     expect(counts(seen)).toEqual(before);
+    // Still the one request for the layout data, not a second one for the second visit.
+    await expectOneLayoutDataRequest(page, seen);
   });
 
   test('a prefetched section opens without asking for its page data again', async ({ page }) => {
@@ -273,7 +312,9 @@ test.describe("Home's prefetch trigger", () => {
       await page.locator(`nav[aria-label="Main"] a[href="${route}"]`).click();
       await expect(page).toHaveURL((url) => url.pathname === route);
     }
-    expect(seen.slice(before).filter(isPrefetch)).toEqual([]);
+    expect(withoutLayoutData(seen.slice(before)).filter(isPrefetch)).toEqual([]);
+    // Over the whole page's life: exactly one request for the root layout's data.
+    await expectOneLayoutDataRequest(page, seen);
   });
 
   test('is not started by the other pages', async ({ page }) => {

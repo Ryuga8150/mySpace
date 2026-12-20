@@ -3,15 +3,15 @@ import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Frame } from '@/app/_frame/Frame.tsx';
-import { BeyondWorkView } from '@/app/_sections/BeyondWorkView.tsx';
-import { HomeView } from '@/app/_sections/HomeView.tsx';
-import { NotFoundView } from '@/app/_sections/NotFoundView.tsx';
-import { ProjectView } from '@/app/_sections/ProjectView.tsx';
-import { TimelineView } from '@/app/_sections/TimelineView.tsx';
-import { TripView } from '@/app/_sections/TripView.tsx';
-import { WhatsNextView } from '@/app/_sections/WhatsNextView.tsx';
-import { WorkbenchView } from '@/app/_sections/WorkbenchView.tsx';
+import { Frame } from '@/app/_frame/frame/index.ts';
+import { BeyondWorkView } from '@/app/_sections/beyond-work-view/index.ts';
+import { HomeView } from '@/app/_sections/home-view/index.ts';
+import { NotFoundView } from '@/app/_sections/not-found-view/index.ts';
+import { ProjectView } from '@/app/_sections/project-view/index.ts';
+import { TimelineView } from '@/app/_sections/timeline-view/index.ts';
+import { TripView } from '@/app/_sections/trip-view/index.ts';
+import { WhatsNextView } from '@/app/_sections/whats-next-view/index.ts';
+import { WorkbenchView } from '@/app/_sections/workbench-view/index.ts';
 import { DATA_FILE_ENV, loadSiteDocument } from '@/app/_data/load.ts';
 
 const doc = loadSiteDocument({ [DATA_FILE_ENV]: 'fixtures/published/sample-site.json' });
@@ -51,9 +51,29 @@ describe('every page shows its slice (T6 criterion 2)', () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
+  it.each(rendered.filter((entry) => entry.name !== 'not-found'))(
+    '$name: the styled section header, inside one settling section with its own valid key',
+    ({ name, element }) => {
+      const markup = html(element);
+      // The header is the styled one (its own classes), and it holds the page's one h1.
+      expect(markup).toMatch(/<div class="[^"]*"><h1 class="[^"]*">/);
+      const keys = [...markup.matchAll(/data-settle-key="([^"]*)"/g)].map((match) => match[1]);
+      const expected = name.startsWith('project')
+        ? 'project'
+        : name.startsWith('trip')
+          ? 'trip'
+          : name;
+      expect(keys).toEqual([`settle:${expected}`]);
+      // It wraps the whole page: the header is its first child.
+      expect(markup).toMatch(
+        /^(?:<link[^>]*>)*<div class="[^"]*" data-settle="pending" data-settle-key=/,
+      );
+    },
+  );
+
   it('Home: headline, hero, three exhibits, teaser and Now, with the hero photo as the only priority image', () => {
     const markup = html(rendered[0]?.element as ReactElement);
-    expect(markup).toContain(`<h1>${pages.home.headline}</h1>`);
+    expect(markup).toMatch(new RegExp(`<h1[^>]*>${pages.home.headline}</h1>`));
     expect(markup).toContain(pages.home.hero.identityLine);
     for (const key of ['work', 'project', 'academic'] as const) {
       expect(markup).toContain(pages.home.exhibits[key].headline);
@@ -152,11 +172,12 @@ describe('the frame (T6 criterion 4)', () => {
   );
 
   it('has the landmarks, five tabs in order, the résumé link, the owner name and a footer', () => {
-    expect(markup).toContain('<header>');
-    expect(markup).toContain('<nav aria-label="Main">');
-    expect(markup).toContain('<main id="main_content"><p>page</p></main>');
-    expect(markup).toContain('<footer>');
-    const tabs = [...markup.matchAll(/<li><a href="(\/[a-z-]*)">/g)].map((match) => match[1]);
+    expect(markup).toMatch(/<header[ >]/);
+    expect(markup).toMatch(/<nav aria-label="Main"[ >]/);
+    expect(markup).toMatch(/<main id="main_content"[^>]*><p>page<\/p><\/main>/);
+    expect(markup).toMatch(/<footer[ >]/);
+    const nav = /<nav aria-label="Main"[\s\S]*?<\/nav>/.exec(markup)?.[0] ?? '';
+    const tabs = [...nav.matchAll(/<a [^>]*href="(\/[a-z-]*)"/g)].map((match) => match[1]);
     expect(tabs.slice(0, 5)).toEqual([
       '/',
       '/workbench',
@@ -165,8 +186,10 @@ describe('the frame (T6 criterion 4)', () => {
       '/whats-next',
     ]);
     expect(markup).toContain(doc.site.ownerName);
-    expect(markup).toContain(
-      `href="${doc.site.resumeUrl}" rel="noopener noreferrer" target="_blank"`,
+    expect(markup).toMatch(
+      new RegExp(
+        `<a [^>]*href="${doc.site.resumeUrl}"[^>]*target="_blank"`.replace(/[.?]/g, '\\$&'),
+      ),
     );
     expect(markup).toMatch(/Résumé \(PDF\)<span[^>]*> \(opens in a new tab\)<\/span><\/a>/);
     for (const url of Object.values(doc.site.contact)) expect(markup).toContain(`href="${url}"`);

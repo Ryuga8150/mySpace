@@ -1,0 +1,58 @@
+@use 'helpers';
+
+// A note on the page with a strip of tape, holding the way back. Each link is a block in its tab's colour (by
+// the tab's id, `--tab-<id>`), ink text on it (7.1 to 9.3:1, design-system.md §3.3). In tidy mode the tape goes
+// and the note is a plain card.
+.note {
+  position: relative;
+  max-width: 640px;
+  padding: var(--s-6) var(--s-5) var(--s-5);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  transform: rotate(calc(var(--mess-1-rotation-max) * -0.5));
+
+  @include helpers.tidy {
+    transform: none;
+  }
+}
+
+.tape {
+  --scrap-rotation: calc(var(--mess-1-rotation-max) * 2);
+
+  position: absolute;
+  top: calc(var(--s-3) * -1);
+  right: 0;
+  left: 0;
+  margin-inline: auto;
+
+  @include helpers.scrap-rotation;
+}
+
+.list {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include helpers.breakpoint(desktop) {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: var(--s-2) var(--s-4);
+    font-family: var(--font-mono);
+    font-size: var(--t-16);
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--tab);
+    border-radius: 6px 6px 0 0;
+
+    &:hover {
+      box-shadow: inset 0 -3px 0 var(--red-pen);
+    }
+  }
+}

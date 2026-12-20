@@ -1,0 +1,35 @@
+@use 'helpers';
+
+// A ring in the postmark role with the place and date inside (the preview sheet's `.s-postmark`). The sheet
+// prints 10 px text in a 62 px ring; the type scale has no 10 px step and its floor is 12 px, so the ring is
+// 72 px and the words are 12 px.
+.stamp {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 72px;
+  height: 72px;
+  padding: 0 var(--s-2);
+  border: 2px solid var(--postmark);
+  border-radius: 50%;
+  color: var(--postmark);
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0.85;
+
+  @include helpers.tidy {
+    display: none;
+  }
+}
+
+.line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

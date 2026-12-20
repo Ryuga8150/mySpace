@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { absoluteUrl, type PageMeta, type SiteDocument } from '@/contract/published/index.ts';
+import type { PageMeta, SiteDocument } from '@/contract/published/index.ts';
+import { canonicalAddress } from './canonical-address.ts';
 
 /**
  * Page metadata (Navigation module, modules.md §5): title, description and canonical address from each page's
@@ -44,7 +45,7 @@ export function rootMetadata(frame: Frame): Metadata {
 
 /** One page's metadata: title, description, canonical address and its share card. */
 export function pageMetadata(frame: Frame, meta: PageMeta): Metadata {
-  const canonical = absoluteUrl(frame.build.origin, meta.path);
+  const canonical = canonicalAddress(frame.build.origin, meta.path);
   const title = fullTitle(frame, meta.title);
   return {
     // Absolute: a title template doesn't apply to a page in the layout's own segment (Home).

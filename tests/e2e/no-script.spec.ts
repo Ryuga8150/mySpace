@@ -15,9 +15,15 @@ test.describe('with JavaScript disabled', () => {
     expectedConsoleErrors: [/the server responded with a status of 404/],
   });
 
-  /** The text of the header, main and footer, as the eye reads it. */
-  const readable = async (page: Page): Promise<string> =>
-    squeeze(await page.locator('body').innerText());
+  /**
+   * The text of the header, main and footer, as the eye reads it. The pieces that need scripts (the tidy toggle,
+   * the clock) are marked `data-script-only` and are hidden by the stylesheet when scripts are off; with scripts
+   * on they are hidden here, so the two readings compare what the page has in common.
+   */
+  const readable = async (page: Page, scripted = false): Promise<string> => {
+    if (scripted) await page.addStyleTag({ content: '[data-script-only]{display:none!important}' });
+    return squeeze(await page.locator('body').innerText());
+  };
 
   for (const entry of pages) {
     test(`${entry.path} shows its whole content, the same as with scripts on`, async ({
@@ -52,7 +58,7 @@ test.describe('with JavaScript disabled', () => {
       const scripted = await context.newPage();
       await scripted.goto(entry.path);
       await hydrated(scripted);
-      const withScripts = await readable(scripted);
+      const withScripts = await readable(scripted, true);
       await context.close();
       expect(withoutScripts).toBe(withScripts);
     });

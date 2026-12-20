@@ -1,0 +1,60 @@
+@use 'helpers';
+
+// Index-card tabs (the preview sheet's `.tabs` and `.tab`). The colour comes from `--tab`, which the component
+// sets from `--tab-<id>` by the tab's id.
+//
+// D-084: an inactive tab fades only its BACKGROUND (the tab colour at 60% over paper). The label stays full
+// ink, 9.3 to 10.8:1 (design-system.md §3.3). The current tab is the full colour, raised, bold and underlined,
+// so it is marked by more than colour. The fade is 60%, the value the decision names.
+.nav {
+  --tab-fade: 60%;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--edge);
+}
+
+.item {
+  display: flex;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-14);
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--tab) var(--tab-fade), var(--paper));
+  border-radius: 6px 6px 0 0;
+
+  &:hover {
+    background: var(--tab);
+  }
+
+  // The current tab: full colour, bold, a 3 px ink underline.
+  &[aria-current='page'] {
+    font-weight: 700;
+    background: var(--tab);
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+
+  @include helpers.breakpoint(desktop) {
+    min-height: 40px;
+    padding-inline: var(--s-5);
+
+    &[aria-current='page'] {
+      margin-top: calc(var(--s-1) * -1);
+      min-height: 44px;
+    }
+  }
+}

@@ -1,0 +1,28 @@
+// The chip (the preview sheet's `.chip`): ink text and border on the card colour, one rounded end. The pair
+// is 14.6:1 on card, and the hover pair (red-pen on card) 5.5:1 (design-system.md §3.3). A link chip is
+// at least 28 px tall, so it clears the 24 px touch-target minimum (WCAG 2.5.8).
+//
+// No focus rule here on purpose: the global `:focus-visible` rules in base.scss give the blue ring on light
+// surfaces and, under `.on-dark`, the light ring (D-071). A rule of the chip's own (the `focus-ring(light)`
+// helper) would out-rank `.on-dark :focus-visible` and put the blue ring, which fails on film and the drawer,
+// back on a chip link there.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--t-12);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 2px 12px 12px 2px;
+  padding: var(--s-2) var(--s-3);
+  text-decoration: none;
+}
+
+a.chip {
+  &:hover {
+    color: var(--red-pen);
+    border-color: var(--red-pen);
+  }
+}
