@@ -23,12 +23,22 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 /** `<html>`, as far as the store is concerned. */
-function fakeRoot() {
-  const attributes = new Map<string, string>();
-  const root: AttributeTarget & { attributes: Map<string, string> } = {
+function fakeRoot(initial: Record<string, string> = {}) {
+  const attributes = new Map<string, string>(Object.entries(initial));
+  /** Every write, in order: a write of the value already there still counts (a browser reports it too). */
+  const writes: string[] = [];
+  const root: AttributeTarget & { attributes: Map<string, string>; writes: string[] } = {
     attributes,
-    setAttribute: (name, value) => void attributes.set(name, value),
-    removeAttribute: (name) => void attributes.delete(name),
+    writes,
+    getAttribute: (name) => attributes.get(name) ?? null,
+    setAttribute(name, value) {
+      writes.push(`set ${name}=${value}`);
+      attributes.set(name, value);
+    },
+    removeAttribute(name) {
+      writes.push(`remove ${name}`);
+      attributes.delete(name);
+    },
   };
   return root;
 }
@@ -42,6 +52,39 @@ const securityError = () => new DOMException('The operation is insecure.', 'Secu
 const quotaError = () => new DOMException('Storage is full.', 'QuotaExceededError');
 
 describe('App state: tidy mode (D-041)', () => {
+  it('writes data-tidy only when its value changes', () => {
+    // Already on (the pre-paint script set it): subscribing, again and again, writes nothing.
+    const on = fakeRoot({ 'data-tidy': 'on' });
+    const { state } = make(() => fakeStorage({ [TIDY_KEY]: 'on' }), on);
+    state.subscribe(() => undefined)();
+    state.subscribe(() => undefined);
+    expect(on.writes).toEqual([]);
+    // Turning it off removes it once; turning it off again writes nothing more.
+    state.setTidy(false);
+    state.setTidy(false);
+    expect(on.writes).toEqual(['remove data-tidy']);
+    // Already off and absent: nothing to remove.
+    const off = fakeRoot();
+    make(() => fakeStorage(), off).state.subscribe(() => undefined);
+    expect(off.writes).toEqual([]);
+    // Out of step with the state: one write puts it right, then nothing.
+    const stale = fakeRoot();
+    const tidy = make(() => fakeStorage({ [TIDY_KEY]: 'on' }), stale);
+    tidy.state.subscribe(() => undefined);
+    tidy.state.subscribe(() => undefined);
+    expect(stale.writes).toEqual(['set data-tidy=on']);
+    const wrong = fakeRoot({ 'data-tidy': 'on' });
+    make(() => fakeStorage(), wrong).state.subscribe(() => undefined);
+    expect(wrong.writes).toEqual(['remove data-tidy']);
+    // Changing the mode writes once.
+    const flip = fakeRoot();
+    const mode = make(() => fakeStorage(), flip);
+    mode.state.subscribe(() => undefined);
+    mode.state.setTidy(true);
+    mode.state.setTidy(true);
+    expect(flip.writes).toEqual(['set data-tidy=on']);
+  });
+
   it('starts in scrapbook mode, with no data-tidy', () => {
     const { state, root } = make(() => fakeStorage());
     expect(state.isTidy()).toBe(false);
