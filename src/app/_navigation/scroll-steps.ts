@@ -125,11 +125,20 @@ export function currentStep(): string {
   return id;
 }
 
-/** How long after a click on a `#link` its own `popstate` is expected (it arrives in the same turn or the next). */
-const FRAGMENT_POPSTATE_MS = 150;
+/**
+ * How long after a click on a `#link` its own `popstate` is expected. The browser fires it within the same task
+ * as the click, or at the latest the next one, so a few frames is generous; the shorter the window, the smaller
+ * the chance of mistaking a real Back for it.
+ */
+const FRAGMENT_POPSTATE_MS = 50;
+/** Until when the next `popstate` counts as the one a `#link` click fired (0: not expecting one). Used once. */
 let fragmentClickUntil = 0;
 
-/** Is this click on a link to a fragment of the current page (`href="#..."`)? */
+/**
+ * Is this click on a link whose `href` starts with `#` (a link to a fragment of the current page)? Only that
+ * form: a link written as `/this-page#part` or with the full address is not one, because following it is a page
+ * navigation as far as the router is concerned.
+ */
 function isFragmentLink(event: MouseEvent): boolean {
   const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
   return link?.getAttribute('href')?.startsWith('#') ?? false;
@@ -270,8 +279,11 @@ export function startScrollTracking(renderedPath: () => string): () => void {
   };
   const onPopState = () => {
     // A `#link` clicked while a Back is loading makes the browser fire `popstate` for the new fragment step too.
-    // That is not a Back, and must not replace the note of the one still loading.
-    if (traversal !== null && performance.now() < fragmentClickUntil) return;
+    // That is not a Back, and must not replace the note of the one still loading. The window covers that one
+    // `popstate` only: it is used up here, so a real Back or Forward right after is never taken for it.
+    const expected = performance.now() < fragmentClickUntil;
+    fragmentClickUntil = 0;
+    if (traversal !== null && expected) return;
     saveNow(); // where the page we are leaving was left
     const step = peekStep();
     traversal = { step, path: here() };
