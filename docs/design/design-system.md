@@ -1,12 +1,13 @@
 # Design system
 
-> **Status:** Approved · **Planning step:** 6 · **Last updated:** 2026-12-12
+> **Status:** Approved · **Planning step:** 6 · **Last updated:** 2026-12-20
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
 > - 2026-12-12: Filled in after Step 6 was approved (D-070 to D-083). One item is Open (§3.3).
 > - 2026-12-12: Owner answered the Open item: inactive tabs fade only their background (D-084).
 > - 2026-12-12: Intro updated: styling tools chosen in Step 10 (D-138).
+> - 2026-12-20: M3 plan (D-161, D-163): the torn map is a record illustration kept in tidy mode (§7.1); entry expansion's no-script behaviour, defaults and motion (§10).
 
 This document turns the locked identity ([visual-identity.md](visual-identity.md), the
 [prototype](reference/prototype-v1.html), D-012) into a reusable system. It doesn't depend on any tool;
@@ -207,6 +208,7 @@ These carry content. They're always accessible and kept in tidy mode.
 | Entries | Exhibit card · project card · trip card · Timeline row (full and compact) · case-study panel · build-log entry · ticket |
 | Receipts | One receipt component with variants: Now, toolbox, ledger, score sheet |
 | Small parts | Status label · chip · photo with caption · place list · **red-pen aside** |
+| Illustrations | **Torn map** (Beyond Work, FR-BW-03): a record illustration, not a scrap. Kept in tidy mode, straightened; hidden from screen readers, because its places list, shown as text, carries the meaning (D-163) |
 
 ### 7.2 Scrap pieces
 These are decoration. They're hidden from screen readers and removed in tidy mode.
@@ -267,7 +269,12 @@ Tidy mode is one app-wide setting kept for the browser tab (D-041, D-066).
 - Scraps animate only position, rotation and opacity, so there's no layout shift.
 - **Navigation-transition exception:** on page navigation, page content fades in over 150 ms. This is the
   only decorative motion applied to record content. It's off under reduced motion.
-- **Entry expansion:** an entry expands over 250 ms when the visitor opens it. It's visitor-initiated,
+- **Entry expansion (D-161):** without scripts, every build-log entry and case study is fully visible.
+  Collapsing exists only with scripts, decided before first paint, with no flash or layout shift. Defaults: on
+  the project page the newest build-log entry is expanded and the rest collapsed; on the Workbench featured
+  excerpt the newest three are collapsed; Timeline case studies are all collapsed. The motion below plays only
+  when the visitor toggles; the first state and a state restored by Back or Forward appear instantly.
+- **Entry expansion motion:** an entry expands over 250 ms when the visitor opens it. It's visitor-initiated,
   so it isn't counted as layout shift. It's instant under reduced motion.
 - **Replay:** settling and the circle play **once per section per browser tab**. That's remembered for the
   tab, so refreshing or revisiting a section in the same tab shows the final state. A new tab starts

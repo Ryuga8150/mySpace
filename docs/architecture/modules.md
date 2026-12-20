@@ -1,6 +1,6 @@
 # Component and module organisation
 
-> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-15
+> **Status:** Approved · **Planning step:** 7 · **Last updated:** 2026-12-20
 >
 > **Change notes**
 > - 2026-12-11: Stub created in Step 0 (D-017).
@@ -8,6 +8,7 @@
 > - 2026-12-12: Step 10 (D-137, D-142, D-145, D-146, D-147): Navigation built on the App Router; Data access owns the prefetch policy and page data travels inside page files; originals in private Drive; analytics deferred, with the announcements kept; guardrail tools named.
 > - 2026-12-13: M1 (D-152): photos referenced by external URL; the pipeline has no media stage (§3); Films slot and pipeline ownership wording updated (§13, §15).
 > - 2026-12-15: M2 (D-155): new §16 on component folders; §10 lists the rules that enforce it.
+> - 2026-12-20: M3 plan (D-159, D-161): one presenter per entry type and representation, and a registry keyed by context and type (§5, §6); presenter and registry folders and their dependency rules (§10, §16); Behaviours' entry expansion and its two modes (§5).
 
 How the code is organised: its parts, which way dependencies point, who owns what, and the rules that keep
 the content-only rule (D-044) true. Modules are described by responsibility; the tools are in
@@ -69,19 +70,22 @@ preview sheet can show them with no content at all.
 | **Navigation** | Built on the App Router (D-137) · browser history · the address and fragment · **which anchored entry is open** · page metadata and canonical · focus moves and page announcements to screen readers · **saving and restoring scroll position per history step** · sending the announcements (§8) | Animate anything |
 | **App state** | Tidy-mode state · the record of which animations have played in this tab. **Public interface:** *should this animation play?* · *mark it as played* · *tidy on or off*. App state performs every update itself. | Anything else |
 | **Data access** | The only loader of published page data · **the prefetch policy** (D-142): no prefetch on tab view; the four other sections after Home's `load` with a deterministic trigger; project and trip pages when their links come into view | Transform content (the pipeline did that), or fetch images |
-| **Behaviours** | **When** animations trigger: settling, the red-pen circle, the page fade, the entry-expansion motion. They react to Navigation's page and entry changes, and use App state's interface to ask whether to play and to mark as played. | Touch App state's record directly, or define animation styles |
+| **Behaviours** | **When** animations trigger: settling, the red-pen circle, the page fade, the entry-expansion motion. They react to Navigation's page and entry changes, and use App state's interface to ask whether to play and to mark as played. **Entry expansion** (D-161) keeps build-log entries and case studies open or collapsed after hydration: in *addressed* mode through Navigation's public face (Navigation still owns which anchored entry is open); in *local* mode (the Workbench excerpt) on its own, with no address change or announcement. | Touch App state's record directly, or define animation styles |
 | **Sections** | Home, Workbench, Timeline, Beyond Work, What's Next, plus the project and trip pages. Each decides what appears where, in which variant, and at which mess level. | Depend on another section (§7) |
-| **Presenters** | Entry, block and derived-view presenters: contract data → design-system values (§6) | Hold state or load data |
-| **Registry** | The map from entry type to entry presenter | Render, or contain logic |
+| **Presenters** | Entry, block and derived-view presenters: contract data → design-system values (§6). One per entry type and representation (D-159) | Hold state or load data |
+| **Registry** | The map from context and entry type to entry presenter (D-159) | Render, or contain logic |
 | **Analytics** (later, not in v1: D-147) | Counting page views and entry openings, within NFR-PRIV-01 (D-039, deferred) | Get called by the core (§8) |
 
 The design system owns animation styles and timings. The no-script fallback and the sitemap are pipeline
 outputs (D-059). No module manages another module's state.
 
 ## 6. Registry, presenters and sections (D-090)
-- The **registry** only maps an entry type to its entry presenter.
-- **Presenters** turn contract data into values for design-system components. One presenter per entry type,
-  with context variants.
+- The **registry** only maps a context (`timeline-row`, `teaser-row`) and an entry type to its entry presenter
+  (D-159). Each context is a typed map that must cover every type that context can hold, and an unknown type
+  fails the build.
+- **Presenters** turn contract data into values for design-system components. **One presenter per entry type
+  and representation** (D-159): each takes exactly the published shape the contract defines for that
+  representation. The variants in §6.1 name the representations.
 - **Sections** decide where an entry appears, in which variant and at which mess level.
 - **Entries go through the registry**, because the Timeline and the Home teaser mix types. **Blocks and
   derived views** appear in fixed places, so sections use their presenters directly.
@@ -159,6 +163,12 @@ Automated, and both **fail the build** (dependency-cruiser and Playwright, D-146
 - **Component folders (D-155, §16):** dependency rules fail when a stylesheet is imported from outside its
   component's folder or a component folder is entered other than through its `index.ts`, and a test refuses
   Sass imports other than the helpers.
+- **Presenters and the registry (D-159):** sections may import presenter folders, the registry, Behaviours and
+  Navigation's public face; presenters may import the design system, the contract's published face, `_shared/`,
+  `<type>-values.ts` and other presenter folders, and never sections, Behaviours, Navigation, App state, data
+  access or the registry; only sections import the registry; Behaviours may import only Navigation's and App
+  state's public faces, never presenters or sections; `<type>-values.ts` imports no component; and no import
+  cycles in `src/app/`.
 
 ## 11. Module cards (D-095)
 Each module has a short card next to it. This document keeps the overall map and the ownership tables.
@@ -257,4 +267,13 @@ src/app/_frame/tabs/
   - **composition:** a shared visual piece is its own design-system component, rendered through its `index.ts`
 - **Enforced** (§10): the dependency rules, and a test that allows only `@use` or `@forward` of the helpers in
   any `*.module.scss`.
+
+**Presenters and the registry (D-159):**
+- Presenters live in `src/app/_presenters/`, flat, one folder each. The folder is named
+  `<type>-<variant>-presenter` (`project-card-presenter`), `<type>-presenter` when the variant name equals the type
+  (`ticket-presenter`), or `<name>-presenter` for a block or derived view (`toolbox-presenter`). The component is
+  the folder name in Pascal case. Presenters have no stylesheets.
+- Mapping shared by one type's presenters is a plain module, `src/app/_presenters/<type>-values.ts`, that imports no
+  component.
+- The registry is a plain module, `src/app/_registry/registry.ts`.
 
