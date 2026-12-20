@@ -75,3 +75,24 @@ export const clickWithoutScrolling = (page: Page, selector: string) =>
     if (link === null) throw new Error(`no element for ${query}`);
     link.click();
   }, selector);
+
+/**
+ * Starts recording every value the live region takes, empty ones included, from before any script of the page
+ * runs. Read it with `regionValues(page)`.
+ */
+export async function recordRegionValues(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __values: string[] };
+    w.__values = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const node = record.target instanceof Element ? record.target : record.target.parentElement;
+        const region = node?.closest('[role="status"][aria-live="polite"]');
+        if (region !== null && region !== undefined) w.__values.push(region.textContent ?? '');
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+}
+
+export const regionValues = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __values: string[] }).__values);

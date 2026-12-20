@@ -129,7 +129,7 @@ export function currentStep(): string {
 const here = () => window.location.pathname.replace(/(.)\/$/, '$1');
 
 /** What a Back or Forward is heading for, noted when the browser tells us (`popstate`), used when the page lands. */
-let traversal: { step: string | null } | null = null;
+let traversal: { step: string | null; path: string } | null = null;
 
 /**
  * The step whose page is on screen, as far as the page itself knows. Positions are saved under this, not under
@@ -145,7 +145,7 @@ function saveNow(): void {
 }
 
 /** Takes the note about a Back or Forward in progress, if there is one. */
-export function takeTraversal(): { step: string | null } | null {
+export function takeTraversal(): { step: string | null; path: string } | null {
   const taken = traversal;
   traversal = null;
   return taken;
@@ -192,8 +192,11 @@ export function scrollToTop(): void {
  *  - Otherwise the top: a new page starts at the top, even when the router would have left it where it was.
  * (A router's own push to an address with a fragment has already scrolled to it, so this repeats nothing.)
  */
-export function settleScrollOnArrival(): void {
-  const arrival = takeTraversal();
+export function settleScrollOnArrival(path: string): void {
+  const noted = takeTraversal();
+  // The note is for one page. If a different page landed, the Back it was noted for was abandoned (the visitor
+  // followed a link before it finished), and its position belongs to a page that is not this one.
+  const arrival = noted !== null && noted.path === path ? noted : null;
   activeStep = currentStep();
   const saved = arrival === null ? undefined : savedPosition(arrival.step);
   if (saved !== undefined) {
@@ -230,13 +233,19 @@ export function startScrollTracking(renderedPath: () => string): () => void {
 
   // A click is the moment just before most page navigations: save the exact position then, in case the scroll
   // event for the last few pixels has not been delivered yet. (Capture, so it runs before the router's own.)
-  const onClick = () => saveNow();
+  const onClick = (event: MouseEvent) => {
+    // A click on a link while a Back is still loading abandons that Back: Next drops it for the link's own
+    // navigation, so its note must not be used by whichever page lands next.
+    if (event.target instanceof Element && event.target.closest('a[href]') !== null)
+      traversal = null;
+    saveNow();
+  };
   const onPopState = () => {
     saveNow(); // where the page we are leaving was left
     const step = peekStep();
-    traversal = { step };
+    traversal = { step, path: here() };
     // Same page (a fragment-only step): no page change will come, so restore now. A different page restores
-    // when it lands (settleScrollOnArrival).
+    // when it lands (settleScrollOnArrival, only if that page is the one the Back was heading for).
     if (here() === renderedPath()) {
       const saved = savedPosition(step);
       traversal = null;

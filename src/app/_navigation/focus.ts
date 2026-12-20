@@ -56,9 +56,12 @@ export function mainHeading(): HTMLElement | null {
 
 /**
  * Where focus goes on arriving at a page: the fragment's element if there is one, otherwise the page's `<h1>`.
- * A fragment that names nothing is not an error: focus goes to the heading.
+ * A fragment that names nothing, or names something that cannot take focus (hidden, collapsed), is not an
+ * error: focus goes to the heading.
  */
 export function focusArrival(): boolean {
-  const target = fragmentTarget() ?? mainHeading();
-  return target === null ? false : focusElement(target, { scroll: false });
+  const target = fragmentTarget();
+  if (target !== null && focusElement(target, { scroll: false })) return true;
+  const heading = mainHeading();
+  return heading === null ? false : focusElement(heading, { scroll: false });
 }

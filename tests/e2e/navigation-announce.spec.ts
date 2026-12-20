@@ -1,6 +1,12 @@
 import { expect, hydrated, tabs, test } from './support/test.ts';
 import { fullTitle, pages, site } from './support/site.ts';
-import { announcements, liveRegion, recordAnnouncements } from './support/navigation.ts';
+import {
+  announcements,
+  liveRegion,
+  recordAnnouncements,
+  recordRegionValues,
+  regionValues,
+} from './support/navigation.ts';
 
 /**
  * D-062 / FR-GLB-11: a polite live region announces the new page's title after each page navigation, once, and
@@ -76,6 +82,20 @@ test.describe('the live region', () => {
     expect(await announcements(page)).toEqual(expected);
   });
 
+  test('empties the region before each message, so a repeated message is still a change', async ({
+    page,
+  }) => {
+    await recordRegionValues(page);
+    await page.goto('/');
+    await hydrated(page);
+    await tabs(page).and(page.locator('[href="/workbench"]')).click();
+    await expect(liveRegion(page)).toHaveText(titleOf('/workbench'));
+    await tabs(page).and(page.locator('[href="/timeline"]')).click();
+    await expect(liveRegion(page)).toHaveText(titleOf('/timeline'));
+    // Each message is preceded by an empty region (what makes two equal messages announce twice).
+    expect(await regionValues(page)).toEqual([titleOf('/workbench'), '', titleOf('/timeline')]);
+  });
+
   test('says nothing for a change of fragment alone', async ({ page }) => {
     await recordAnnouncements(page);
     await page.goto('/timeline');
@@ -107,5 +127,23 @@ test.describe('the router’s own announcer', () => {
     // If Next ever stops adding it, there is nothing to hide: only a visible one is a problem.
     for (const announcer of announcers) expect(announcer.hidden).toBe('true');
     expect(announcers.length).toBeLessThanOrEqual(1);
+  });
+
+  test('one added later (a remounted router) is hidden too', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    await page.evaluate(() => {
+      document.getElementsByTagName('next-route-announcer')[0]?.remove();
+      document.body.appendChild(document.createElement('next-route-announcer'));
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.getElementsByTagName('next-route-announcer')].map((host) =>
+            host.getAttribute('aria-hidden'),
+          ),
+        ),
+      )
+      .toEqual(['true']);
   });
 });

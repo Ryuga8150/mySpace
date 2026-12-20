@@ -41,6 +41,9 @@ export function EntriesPage() {
       <section id="entry-a" className="entry">
         <h2>Entry A</h2>
       </section>
+      <section id="entry-hidden" className="entry" hidden>
+        <h2>A collapsed entry</h2>
+      </section>
       <div className="spacer" />
       <section id="entry-b" className="entry">
         <h2>Entry B</h2>

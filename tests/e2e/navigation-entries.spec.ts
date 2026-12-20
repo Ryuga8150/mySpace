@@ -223,6 +223,20 @@ test.describe('arriving on a page', () => {
     ).toEqual(['Workbench · Site']);
   });
 
+  test('a fragment whose element cannot take focus (collapsed) falls back to the heading', async ({
+    page,
+  }) => {
+    await load(page, '/entries#entry-hidden');
+    // On the first load nothing can be focused, and nothing is broken by that.
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.evaluate(() => {
+      const w = window as unknown as { __arrive: (path: string, title?: string) => void };
+      w.__arrive('/workbench', 'Workbench · Site');
+    });
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('H1');
+    await expect(page.locator('#entry-hidden')).not.toHaveAttribute('tabindex', /.*/);
+  });
+
   test('waits for a title that the router writes a moment later, and then says it once', async ({
     page,
   }) => {

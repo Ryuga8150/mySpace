@@ -1,7 +1,14 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { silenceNextAnnouncer } from '../announcer.ts';
 import { setSiteOrigin } from '../canonical-address.ts';
 import { focusElement, fragmentTarget } from '../focus.ts';
@@ -37,6 +44,17 @@ export function PageNavigation({ origin }: Readonly<{ origin: string }>) {
   const [message, setMessage] = useState('');
   // The path of the page on screen as last handled; `null` until the first one.
   const shown = useRef<string | null>(null);
+  const sayLater = useRef(0);
+
+  /**
+   * Sets the live region's message. The region is emptied first and filled a frame later, so a message equal to
+   * the one before it (two pages with the same title) is still a change a screen reader announces.
+   */
+  const say = useCallback((text: string) => {
+    window.cancelAnimationFrame(sayLater.current);
+    setMessage('');
+    sayLater.current = window.requestAnimationFrame(() => setMessage(text));
+  }, []);
 
   useLayoutEffect(() => {
     setSiteOrigin(origin);
@@ -47,10 +65,10 @@ export function PageNavigation({ origin }: Readonly<{ origin: string }>) {
     const firstLoad = shown.current === null;
     shown.current = pathname;
     if (firstLoad) return; // the first load is handled once the page has hydrated (below)
-    pageArrivedScroll();
+    pageArrivedScroll(pathname);
     // A page that arrives from a router push already has its fragment's element; focus follows the rule in focus.ts.
-    pageArrivedAnnounce(pathname, origin, setMessage);
-  }, [pathname, origin]);
+    pageArrivedAnnounce(pathname, origin, say);
+  }, [pathname, origin, say]);
 
   useEffect(() => {
     // A passive effect runs after hydration has committed, so the changes `pageLoaded` makes to the markup (a
@@ -67,6 +85,7 @@ export function PageNavigation({ origin }: Readonly<{ origin: string }>) {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => {
+      window.cancelAnimationFrame(sayLater.current);
       stopScroll();
       stopAnnouncer();
       window.removeEventListener('hashchange', onHashChange);

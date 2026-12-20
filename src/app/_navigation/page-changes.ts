@@ -68,8 +68,8 @@ export function pageLoaded(): void {
 }
 
 /** Scroll for a page that has just appeared. Call from a layout effect, before the first paint of the page. */
-export function pageArrivedScroll(): void {
-  settleScrollOnArrival();
+export function pageArrivedScroll(path: string): void {
+  settleScrollOnArrival(normalisePath(path));
 }
 
 /**
