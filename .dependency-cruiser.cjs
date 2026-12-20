@@ -17,6 +17,12 @@
  * Global stylesheets (tokens and base) are loaded only by tokens/index.ts and base/index.ts, each from its own
  * folder, so a plain stylesheet cannot get around the component-stylesheet rules.
  *
+ * Presenters and the registry (D-159, modules.md §5, §6, §10): presenters import the design system, the contract's
+ * published face, `_shared/`, `<type>-values.ts` and other presenter folders (through their `index.ts`), never
+ * sections, Behaviours, Navigation, App state, data access or the registry; `<type>-values.ts` imports no
+ * component; only sections (and route files) import the registry; Behaviours enter Navigation only through
+ * `_navigation/index.ts` and never import presenters or sections; and `src/app/` has no import cycles.
+ *
  * Component folders (D-155, modules.md §16): every component lives in its own folder, `src/app/_<area>/<name>/`
  * or `src/design-system/<name>/`, with its `.tsx`, an `index.ts` that is its public face, and a
  * `.module.scss` only if it has styles. Other code enters through `index.ts`; a stylesheet is imported only by
@@ -223,6 +229,66 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/app/_(?!sections/)[^/]+/' },
       to: { path: '^src/app/_sections/' },
+    },
+    {
+      name: 'presenters-import-only-what-they-present-with',
+      comment:
+        "Presenters turn contract data into design-system values (D-159, modules.md §5, §6). They may import the design system, the contract's published face, _shared/, <type>-values.ts and other presenter folders, and never sections, Behaviours, Navigation, App state, data access or the registry: they hold no state and load nothing.",
+      severity: 'error',
+      from: { path: '^src/app/_presenters/' },
+      to: { path: '^src/app/_(sections|behaviours|navigation|state|data|registry)/' },
+    },
+    {
+      name: 'presenters-enter-other-presenters-through-index',
+      comment:
+        "A presenter uses another presenter folder only through that folder's index.ts (D-155, D-159). A <type>-values.ts module sits beside the folders, so it is not a folder and is not affected.",
+      severity: 'error',
+      // The importing presenter's folder is captured as $1; its own files may of course import each other.
+      from: { path: '^src/app/_presenters/([^/]+)/' },
+      to: {
+        path: '^src/app/_presenters/[^/]+/',
+        pathNot: ['^src/app/_presenters/$1/', '^src/app/_presenters/[^/]+/index\\.ts$'],
+      },
+    },
+    {
+      name: 'values-modules-import-no-component',
+      comment:
+        'A <type>-values.ts module holds the mapping several presenters of one type share (D-091, D-159). It is plain code: it imports no .tsx file and nothing from a component folder (design system, _shared/ folders, presenter folders).',
+      severity: 'error',
+      from: { path: '^src/app/_presenters/[^/]+-values\\.ts$' },
+      to: { path: `(\\.tsx$|^${COMPONENT_FOLDER}/)` },
+    },
+    {
+      name: 'only-sections-and-routes-import-the-registry',
+      comment:
+        'The registry maps (context, entry type) to a presenter and is used by sections (D-159, modules.md §5). No other app area imports it; route files, like sections, are not restricted (see only-sections-and-routes-import-sections).',
+      severity: 'error',
+      from: { path: '^src/app/_(?!sections/|registry/)[^/]+/' },
+      to: { path: '^src/app/_registry/' },
+    },
+    {
+      name: 'behaviours-enter-navigation-through-its-public-face',
+      comment:
+        "Behaviours react to Navigation's page and entry changes through _navigation/index.ts only (modules.md §5, §9). Tests may reach inside to inject fakes.",
+      severity: 'error',
+      from: { path: '^src/app/_behaviours/', pathNot: TEST_CODE },
+      to: { path: '^src/app/_navigation/', pathNot: '^src/app/_navigation/index\\.ts$' },
+    },
+    {
+      name: 'behaviours-import-no-presenters-or-sections',
+      comment:
+        'Behaviours decide when animations and expansions happen, and know nothing about what is shown: they never import presenters or sections (D-159, modules.md §5).',
+      severity: 'error',
+      from: { path: '^src/app/_behaviours/' },
+      to: { path: '^src/app/_(presenters|sections)/' },
+    },
+    {
+      name: 'no-circular-imports-in-the-app',
+      comment:
+        'No import cycles in src/app/ (D-159). A cycle makes a module depend on itself, so none of the one-way rules above could hold.',
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { circular: true },
     },
     {
       name: 'new-top-level-modules-do-not-import-the-app',

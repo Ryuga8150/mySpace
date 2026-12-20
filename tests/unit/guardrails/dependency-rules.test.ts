@@ -206,6 +206,100 @@ const files: Record<string, string> = {
     "import { store } from '../../_state/store.ts';\nexport const Toggle = store;\n",
   'src/app/_frame/toggle/index.ts': "export { Toggle } from './Toggle.tsx';\n",
 
+  // --- Presenters, the registry, Behaviours and cycles (D-159, modules.md §10) ---------------------
+  // None of these folders exists in src/ yet: the seeded project proves the rules before M3 builds them.
+  'src/app/_navigation/index.ts': 'export const navigate = 1;\n',
+  'src/app/_navigation/focus.ts': 'export const focus = 1;\n',
+  'src/app/_navigation/page-navigation/PageNavigation.tsx': 'export const PageNavigation = 1;\n',
+  'src/app/_navigation/page-navigation/index.ts':
+    "export { PageNavigation } from './PageNavigation.tsx';\n",
+  'src/app/_presenters/shared-presenter/SharedPresenter.tsx':
+    "import { helper } from '../../_shared/helper.ts';\nexport const SharedPresenter = helper;\n",
+  'src/app/_presenters/shared-presenter/internals.ts': 'export const internals = 1;\n',
+  'src/app/_presenters/shared-presenter/index.ts':
+    "export { SharedPresenter } from './SharedPresenter.tsx';\n",
+  'src/app/_presenters/card-values.ts':
+    "import { base } from '@/contract/published/index.ts';\nimport { helper } from '../_shared/helper.ts';\nimport { other } from './other-values.ts';\nexport const cardValues = [base, helper, other];\n",
+  'src/app/_presenters/other-values.ts': 'export const other = 1;\n',
+  // A presenter may use the design system, the contract's published face, _shared/, a values module and
+  // another presenter folder's index.ts; its own folder's files may import each other.
+  'src/app/_presenters/card-presenter/CardPresenter.tsx':
+    "import { Tile } from '@/design-system/tile/index.ts';\nimport { base } from '@/contract/published/index.ts';\nimport { helper } from '../../_shared/helper.ts';\nimport { cardValues } from '../card-values.ts';\nimport { SharedPresenter } from '../shared-presenter/index.ts';\nimport { own } from './own.ts';\nexport const CardPresenter = [Tile, base, helper, cardValues, SharedPresenter, own];\n",
+  'src/app/_presenters/card-presenter/own.ts': 'export const own = 1;\n',
+  'src/app/_presenters/card-presenter/index.ts':
+    "export { CardPresenter } from './CardPresenter.tsx';\n",
+  // The registry maps to presenters; sections and route files use the registry.
+  'src/app/_registry/registry.ts':
+    "import { CardPresenter } from '../_presenters/card-presenter/index.ts';\nexport const registry = { card: CardPresenter };\n",
+  'src/app/_sections/alpha-view/UsesRegistry.tsx':
+    "import { registry } from '../../_registry/registry.ts';\nimport { CardPresenter } from '../../_presenters/card-presenter/index.ts';\nexport const UsesRegistry = [registry, CardPresenter];\n",
+  'src/app/projects/[id]/ok-route-uses-registry.ts':
+    "import { registry } from '../../_registry/registry.ts';\nexport const route = registry;\n",
+  // Behaviours may use Navigation's and App state's public faces; a test may reach inside Navigation.
+  'src/app/_behaviours/ok-asks-navigation.ts':
+    "import { navigate } from '../_navigation/index.ts';\nimport { useTidy } from '../_state/index.ts';\nexport const y = [navigate, useTidy];\n",
+  'src/app/_behaviours/ok-asks-navigation.test.ts':
+    "import { focus } from '../_navigation/focus.ts';\nexport const t = focus;\n",
+  // VIOLATIONS: presenters reaching for what they must never import.
+  'src/app/_presenters/bad-imports-sections.ts':
+    "import { Alpha } from '../_sections/alpha-view/index.ts';\nexport const y = Alpha;\n",
+  'src/app/_presenters/bad-imports-behaviours.ts':
+    "import { y as behaviour } from '../_behaviours/ok-asks-navigation.ts';\nexport const y = behaviour;\n",
+  'src/app/_presenters/bad-imports-navigation.ts':
+    "import { navigate } from '../_navigation/index.ts';\nexport const y = navigate;\n",
+  'src/app/_presenters/bad-imports-app-state.ts':
+    "import { useTidy } from '../_state/index.ts';\nexport const y = useTidy;\n",
+  'src/app/_presenters/bad-imports-data-access.ts':
+    "import { ROUTES } from '../_data/prefetch.ts';\nexport const y = ROUTES;\n",
+  'src/app/_presenters/bad-imports-registry.ts':
+    "import { registry } from '../_registry/registry.ts';\nexport const y = registry;\n",
+  // ...also from inside a presenter folder.
+  'src/app/_presenters/greedy-presenter/GreedyPresenter.tsx':
+    "import { navigate } from '../../_navigation/index.ts';\nexport const GreedyPresenter = navigate;\n",
+  'src/app/_presenters/greedy-presenter/index.ts':
+    "export { GreedyPresenter } from './GreedyPresenter.tsx';\n",
+  // VIOLATIONS: reaching into another presenter folder past its index.ts.
+  'src/app/_presenters/nosy-presenter/NosyPresenter.tsx':
+    "import { internals } from '../shared-presenter/internals.ts';\nexport const NosyPresenter = internals;\n",
+  'src/app/_presenters/nosy-presenter/index.ts':
+    "export { NosyPresenter } from './NosyPresenter.tsx';\n",
+  // VIOLATIONS: a values module that imports a component.
+  'src/app/_presenters/bad-via-index-values.ts':
+    "import { CardPresenter } from './card-presenter/index.ts';\nexport const y = CardPresenter;\n",
+  'src/app/_presenters/bad-design-system-values.ts':
+    "import { Tile } from '@/design-system/tile/index.ts';\nexport const y = Tile;\n",
+  'src/app/_presenters/bad-component-file-values.ts':
+    "import { CardPresenter } from './card-presenter/CardPresenter.tsx';\nexport const y = CardPresenter;\n",
+  'src/app/_presenters/bad-shared-folder-values.ts':
+    "import { Item } from '../_shared/item/index.ts';\nexport const y = Item;\n",
+  'src/app/_shared/item/Item.tsx': 'export const Item = 1;\n',
+  'src/app/_shared/item/index.ts': "export { Item } from './Item.tsx';\n",
+  // VIOLATIONS: the registry is for sections only.
+  'src/app/_shared/bad-imports-registry.ts':
+    "import { registry } from '../_registry/registry.ts';\nexport const y = registry;\n",
+  'src/app/_behaviours/bad-imports-registry.ts':
+    "import { registry } from '../_registry/registry.ts';\nexport const y = registry;\n",
+  'src/app/_frame/box/uses-registry.ts':
+    "import { registry } from '../../_registry/registry.ts';\nexport const y = registry;\n",
+  // VIOLATIONS: Behaviours reaching past Navigation's face, or into presenters and sections.
+  'src/app/_behaviours/bad-imports-navigation-internals.ts':
+    "import { focus } from '../_navigation/focus.ts';\nexport const y = focus;\n",
+  'src/app/_behaviours/bad-imports-navigation-component.ts':
+    "import { PageNavigation } from '@/app/_navigation/page-navigation/index.ts';\nexport const y = PageNavigation;\n",
+  'src/app/_behaviours/bad-imports-presenter.ts':
+    "import { CardPresenter } from '../_presenters/card-presenter/index.ts';\nexport const y = CardPresenter;\n",
+  'src/app/_behaviours/bad-imports-section.ts':
+    "import { Alpha } from '../_sections/alpha-view/index.ts';\nexport const y = Alpha;\n",
+  // VIOLATIONS: import cycles in the app, direct and through a third file.
+  'src/app/_shared/cycle-a.ts': "import { b } from './cycle-b.ts';\nexport const a = () => b;\n",
+  'src/app/_shared/cycle-b.ts': "import { a } from './cycle-a.ts';\nexport const b = () => a;\n",
+  'src/app/_shared/ring-one.ts':
+    "import { two } from './ring-two.ts';\nexport const one = () => two;\n",
+  'src/app/_shared/ring-two.ts':
+    "import { three } from './ring-three.ts';\nexport const two = () => three;\n",
+  'src/app/_shared/ring-three.ts':
+    "import { one } from './ring-one.ts';\nexport const three = () => one;\n",
+
   // --- Top-level modules added later --------------------------------------------------------------
   'src/extras/ok.ts':
     "import { base } from '../contract/shared/base.ts';\nexport const ok = base;\n",
@@ -324,12 +418,66 @@ const EXPECTED: ReadonlyArray<readonly [rule: string, from: string]> = [
     'app-enters-the-design-system-through-an-index',
     'src/app/bad-imports-design-system-internals.ts',
   ],
+  // Presenters (D-159). Reaching into sections is also caught by the older sections rule.
+  ['presenters-import-only-what-they-present-with', 'src/app/_presenters/bad-imports-sections.ts'],
+  ['only-sections-and-routes-import-sections', 'src/app/_presenters/bad-imports-sections.ts'],
+  [
+    'presenters-import-only-what-they-present-with',
+    'src/app/_presenters/bad-imports-behaviours.ts',
+  ],
+  [
+    'presenters-import-only-what-they-present-with',
+    'src/app/_presenters/bad-imports-navigation.ts',
+  ],
+  ['presenters-import-only-what-they-present-with', 'src/app/_presenters/bad-imports-app-state.ts'],
+  [
+    'presenters-import-only-what-they-present-with',
+    'src/app/_presenters/bad-imports-data-access.ts',
+  ],
+  ['presenters-import-only-what-they-present-with', 'src/app/_presenters/bad-imports-registry.ts'],
+  [
+    'presenters-import-only-what-they-present-with',
+    'src/app/_presenters/greedy-presenter/GreedyPresenter.tsx',
+  ],
+  [
+    'presenters-enter-other-presenters-through-index',
+    'src/app/_presenters/nosy-presenter/NosyPresenter.tsx',
+  ],
+  ['values-modules-import-no-component', 'src/app/_presenters/bad-via-index-values.ts'],
+  ['values-modules-import-no-component', 'src/app/_presenters/bad-design-system-values.ts'],
+  ['values-modules-import-no-component', 'src/app/_presenters/bad-component-file-values.ts'],
+  [
+    'component-folders-are-entered-through-index',
+    'src/app/_presenters/bad-component-file-values.ts',
+  ],
+  ['values-modules-import-no-component', 'src/app/_presenters/bad-shared-folder-values.ts'],
+  // The registry (D-159).
+  ['only-sections-and-routes-import-the-registry', 'src/app/_shared/bad-imports-registry.ts'],
+  ['only-sections-and-routes-import-the-registry', 'src/app/_behaviours/bad-imports-registry.ts'],
+  ['only-sections-and-routes-import-the-registry', 'src/app/_frame/box/uses-registry.ts'],
+  ['only-sections-and-routes-import-the-registry', 'src/app/_presenters/bad-imports-registry.ts'],
+  // Behaviours (D-159). Reaching into sections is also caught by the older sections rule.
+  [
+    'behaviours-enter-navigation-through-its-public-face',
+    'src/app/_behaviours/bad-imports-navigation-internals.ts',
+  ],
+  [
+    'behaviours-enter-navigation-through-its-public-face',
+    'src/app/_behaviours/bad-imports-navigation-component.ts',
+  ],
+  ['behaviours-import-no-presenters-or-sections', 'src/app/_behaviours/bad-imports-presenter.ts'],
+  ['behaviours-import-no-presenters-or-sections', 'src/app/_behaviours/bad-imports-section.ts'],
+  ['only-sections-and-routes-import-sections', 'src/app/_behaviours/bad-imports-section.ts'],
+  // Import cycles in the app (D-159): each cycle is reported once, from the file where it is found.
+  ['no-circular-imports-in-the-app', 'src/app/_shared/cycle-a.ts'],
+  ['no-circular-imports-in-the-app', 'src/app/_shared/ring-one.ts'],
 ];
 
 interface Violation {
   readonly rule: { readonly name: string };
   readonly from: string;
   readonly to: string;
+  readonly cycle?: ReadonlyArray<{ readonly name: string }>;
 }
 
 let project: string;
@@ -384,6 +532,25 @@ describe('dependency rules, with seeded violations', () => {
       expect(violations.some((v) => v.rule.name === rule)).toBe(true);
     },
   );
+
+  it('reports a cycle with every file on it', () => {
+    const cycles = violations
+      .filter((v) => v.rule.name === 'no-circular-imports-in-the-app')
+      .map((v) => [v.from, ...(v.cycle ?? []).map((step) => step.name)].sort());
+    expect(cycles).toEqual([
+      [
+        'src/app/_shared/cycle-a.ts',
+        'src/app/_shared/cycle-b.ts',
+        'src/app/_shared/cycle-a.ts',
+      ].sort(),
+      [
+        'src/app/_shared/ring-one.ts',
+        'src/app/_shared/ring-two.ts',
+        'src/app/_shared/ring-three.ts',
+        'src/app/_shared/ring-one.ts',
+      ].sort(),
+    ]);
+  });
 
   it('flags a loader reached through other files, and names the loader', () => {
     const transitive = violations.find(
