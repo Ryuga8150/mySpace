@@ -34,6 +34,9 @@
 >   approval ("Yes, merge all three"): T5b `6cdab0d`, T5 `7827ee3`, T6 `9ecf82e`. The suite passes on the PCR branch;
 >   worktrees removed, branches kept.
 > - 2026-12-20: Owner's go-ahead to start T7. Brief added.
+> - 2026-12-20: T7 hand-off and QA review (merge) recorded. Merged on the owner's approval ("Yes, merge T7"):
+>   `021e7f3`. Owner's decision: settle keys stay shared per kind (`project`, `trip`). The suite passes on the PCR
+>   branch; all M2 tasks are merged; worktrees removed, branch kept.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -63,7 +66,7 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **merged** (`7827ee3`) |
 | `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **merged** (`9ecf82e`) |
 | `fix/frame_blockers` (T5b) | PCR-m2_design_system | T4 | `src/pipeline/verify.ts` (and `phone.ts` if needed), `src/app/_state/app-state.ts`, `tests/e2e/prefetch.spec.ts`, their tests | T5b brief | **merged** (`6cdab0d`) |
-| `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**`, `tests/e2e/**`, `lighthouserc.cjs`, the 404 output, `_navigation/scroll-steps.ts` (carried items) | T7 brief | **in progress** |
+| `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**`, `tests/e2e/**`, `lighthouserc.cjs`, the 404 output, `_navigation/scroll-steps.ts` (carried items) | T7 brief | **merged** (`021e7f3`) |
 
 **Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel, with T5b → T7. Parallel work starts only with the
 owner's go-ahead for it (workflow.md §12).
@@ -836,6 +839,41 @@ or overview note on the canonical form; design-system §3.1 (tab roles keyed by 
 2,048-byte `prefetchInlining` threshold); tech/evaluation.md (Next behaviours to re-check on upgrade:
 `next-route-announcer`, the patched `replaceState`); the storage inventory (`myspace:scroll`).
 
+### T7 · Section shells and checks: hand-off and review (2026-12-20)
+**Commits:** `24bf7d8`, `2919f38`, `75239f1`, `085482d`, `6f06437`, `5cbce86`, `3fd0141`. Merged as `021e7f3` on the
+owner's approval ("Yes, merge T7"). The agent was interrupted once by a usage limit and resumed with its work intact.
+
+**Hand-off (summary):**
+- Every section view and the project and trip views render `SectionHeader` (one `<h1>`) inside `SettleSection`, with
+  keys `home`, `workbench`, `timeline`, `beyond-work`, `whats-next`, `project` and `trip`. The 404 view already used
+  `SectionHeader` and has no scraps, so it isn't wrapped. Project and trip pages have no intro (the contract has
+  none). The M1 skeleton content stays inside until M3. Outside the brief's list: `tests/unit/app/pages.test.tsx`.
+- The axe allowlist is gone (`violations` must equal `[]`); axe runs on every page and the 404, normal and tidy, at 390
+  and 1366 px. No violation appeared.
+- The 404 as served (no change needed): unknown paths return 404 with the 404 view and the site headers; `/404` and
+  `/_not-found` return 200 with one `noindex`, no canonical, and aren't in the sitemap; `.html` and trailing-slash
+  forms redirect with 308. `not-found-serving.spec.ts` asserts statuses, headers and bytes. Vercel re-checked at M5.
+- `section-shells.spec.ts`: the styled header, one settle wrapper and its key on every page; tidy mode on every page;
+  reduced motion (nothing animates, nothing recorded as played); a walk through all five sections in both modes.
+- Carried items done: exactly one layout-data request in `prefetch.spec.ts`; the fragment-`popstate` window used once
+  and 50 ms, with unit tests; the clock test split per page.
+- Home 237.8 kB under the weight test (advisory).
+
+**QA review (`3fd0141`): merge.** Mutations bite: dropping `SettleSection` from a view, a seeded `target-size` and
+landmark violation, a test server answering 200 for unknown paths. Nits (carried to M3): the `pages.test.tsx` regex
+hard-codes the markup shape; run axe after `hydrated(page)` once pages have scraps; the tidy-mode résumé link is a
+filled, larger button (intended: FR-GLB-03 "prominent in tidy mode").
+
+**Owner decision (2026-12-20):** settle keys stay shared per kind (`project`, `trip`), matching D-079's "once per
+section per tab" and the rule that keys follow a section, never an entry.
+
+**Found outside T7, for a follow-up proposal:** the `src/pipeline` unit tests leave about 240 `myspace-*` temp folders
+per run (`check`, `build`, `verify`, `cli`); the e2e tests leave none.
+
+**Doc proposals (none made):** design-system §10 and modules.md §7 (one settle key per section; `project` and `trip`
+shared; M3 may key parts of long pages); the a11y allowlist removal and tidy-mode audits; how the 404 is served, to
+re-check on Vercel at M5; optionally an `X-Robots-Tag: noindex` header for `/404` and `/_not-found` at M5.
+
 ## Integration and verification
 - **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
   199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
@@ -857,3 +895,7 @@ or overview note on the canonical form; design-system §3.1 (tab roles keyed by 
   (375 modules); the workflow guard passes; publish and verify 0/0; e2e 331 passed with 1 expected skip; weight 2
   passed; Lighthouse passes. Home 234.5 kB (advisory, against the 1 MB target). Task and review worktrees removed,
   branches kept. Working tree clean before this record was updated.
+- **After T7 (2026-12-20):** merge commit `021e7f3`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
+  232 s; 52 files, 1,514 unit tests; no dependency violations (377 modules); the workflow guard passes; publish and
+  verify 0/0; e2e 410 passed with 1 expected skip; weight 2 passed; Lighthouse passes on all 9 pages. Home 237.8 kB
+  (advisory). All M2 tasks are merged. Task and review worktrees removed, branches kept.
