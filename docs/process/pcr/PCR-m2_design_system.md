@@ -1,6 +1,6 @@
 # PCR-m2_design_system
 
-> **Status:** open · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
+> **Status:** closed · **Orchestrator:** the primary session, in `../mySpace-worktrees/PCR-m2_design_system`
 > · **Opened:** 2026-12-15 · **Last updated:** 2026-12-20
 >
 > **Change notes**
@@ -37,6 +37,10 @@
 > - 2026-12-20: T7 hand-off and QA review (merge) recorded. Merged on the owner's approval ("Yes, merge T7"):
 >   `021e7f3`. Owner's decision: settle keys stay shared per kind (`project`, `trip`). The suite passes on the PCR
 >   branch; all M2 tasks are merged; worktrees removed, branch kept.
+> - 2026-12-20: Whole-PCR QA review (merge into develop) recorded. Closed: merged into `develop` (`28c219e`, "Yes,
+>   merge into develop"), `develop` pushed ("Yes, push develop"; both GitHub workflows passed), baseline merged into
+>   `main` (`ce06c00`, "Yes, merge into main") and pushed ("Yes, push main"). The suite passed on `develop` before the
+>   push. The PCR branch and worktree are kept until the owner approves removing them.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
