@@ -899,3 +899,16 @@ re-check on Vercel at M5; optionally an `X-Robots-Tag: noindex` header for `/404
   232 s; 52 files, 1,514 unit tests; no dependency violations (377 modules); the workflow guard passes; publish and
   verify 0/0; e2e 410 passed with 1 expected skip; weight 2 passed; Lighthouse passes on all 9 pages. Home 237.8 kB
   (advisory). All M2 tasks are merged. Task and review worktrees removed, branches kept.
+- **Whole-PCR QA review (2026-12-20, `f3896fd`, base `4f987fd`): merge into develop.** 230 files, 85 commits, 10 merges.
+  The suite exits 0 (1,514 unit tests; e2e 410 passed, 1 expected skip; Lighthouse on all 9 pages; axe with no
+  allowlist). Every M2 exit item is delivered, apart from the baseline merge into `main`, which follows the `develop`
+  merge. Integration checked: focus during the page fade, settling with navigation and Back, tidy mode across
+  navigation, the pre-paint script with shared keys, the live region, hydration and the clock, the no-script fallback.
+  Privacy scan (D-157): no real phone number, no email other than the published résumé Gmail (already in the
+  prototype), no secrets, no network calls or analytics in the app; sample data is synthetic. No contradiction with a
+  Confirmed decision or approved spec. Nits only: sections import `_frame/section-header` (and Home
+  `_frame/contact-links`, the 404 view `_frame/tab-labels.ts`), which modules.md §5 and §7 don't describe (owner
+  decides: record it, or move the section header to `_shared/`); production console output is limited to the
+  console note and App state's listener-error report; M1 skeleton layout (large Home photo, touching photo frames on
+  phones) is M3's; the design-system scrap components have no real-page user yet and are tested through the harness
+  until M3.
