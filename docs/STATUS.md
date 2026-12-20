@@ -1,6 +1,6 @@
 # Status board
 
-> **Status:** Live · **Last updated:** 2026-12-15
+> **Status:** Live · **Last updated:** 2026-12-20
 >
 > **Change notes**
 > - 2026-12-11: Created in Step 0. Waiting-on-owner list and known issue moved from `_handoff/04-open-items-and-next.md`.
@@ -20,23 +20,26 @@
 > - 2026-12-14: `develop` pushed (`82033a5`), both workflows green with the deploy skipped. Local part of the M1 verification list passed ([process/m1-verification.md](process/m1-verification.md)). Next: Phase E.
 > - 2026-12-14: M1 done: baseline merged into `main` (`79fb0bd`) and pushed with `develop`; all GitHub runs green. Next: M2 planning. Roadmap reviewed (M1 end).
 > - 2026-12-15: M2 plan (Revision 3) approved; D-155–D-157 confirmed (component folders, M2/M3 component boundary, visibility at v1 with the commit boundary). Phase A on `docs/m2_setup`. Next actions rewritten.
+> - 2026-12-20: M2 done: `PCR-m2_design_system` (T1–T7, with T1b, T4b and T5b) merged into `develop` (`28c219e`) and pushed; baseline merged into `main` (`ce06c00`) and pushed; all GitHub runs green. Roadmap reviewed (M2 end). Next: M3 planning. Next actions rewritten.
 
 Updated by the primary session at the end of its working sessions (D-130). Keep it short: details belong in the linked docs.
 
 ## Now
-- **Phase:** **M2 started.** The M2 plan (Revision 3) was approved on 2026-12-15, with D-155–D-157. Phase A (docs) is
-  on `docs/m2_setup`; the PCR `PCR-m2_design_system` (T1–T7) starts after Phase A is merged and on a separate
-  go-ahead. M1 is done (baseline `79fb0bd` on `main`; records:
-  [process/pcr/PCR-m1_foundations.md](process/pcr/PCR-m1_foundations.md),
-  [process/m1-verification.md](process/m1-verification.md)).
-- **What exists:** the content contract and templates, the publish pipeline (check → resolve → build → verify),
-  the unstyled site skeleton built from sample fixtures under a SAMPLE DATA banner, CI workflows with the
-  credential guard, and the guardrails (dependency check, browser, accessibility, page-weight and Lighthouse checks).
+- **Phase:** **M2 done** on 2026-12-20 (baseline `ce06c00` on `main`; record:
+  [process/pcr/PCR-m2_design_system.md](process/pcr/PCR-m2_design_system.md)). **Next: M3 planning**, starting with
+  Workbench and the project pages (D-111). M3 starts on the owner's go-ahead for its plan.
+- **What exists:** everything from M1, plus the M2 design system (tokens, self-hosted fonts, base styles, the
+  primitives, scrap pieces and seeded placement, settling and the page fade, tidy mode), app state, the styled frame
+  (index-card tabs, tidy toggle, résumé link, footer with the IST clock and postmark, styled 404, console note),
+  D-062 navigation (focus, a polite announcement, anchored entries, scroll per history step, one canonical form), and
+  the five section shells, all built from sample fixtures under the SAMPLE DATA banner. Section bodies are still the
+  plain M1 content until M3.
 - **Version control:** GitHub Free, repository **public**; visibility is decided at the v1 release stage (D-157).
   Only content approved for publication is committed; never private contact details, secrets, confidential
-  employer information or unpublished private material (D-157). On `origin`:
-  `main` (`79fb0bd`, the M1 baseline), `develop`, `docs/m1_setup` and `PCR-m1_foundations`. Every change goes through a
-  branch and an owner-approved merge. See [process/workflow.md](process/workflow.md).
+  employer information or unpublished private material (D-157). On `origin`: `main` (`ce06c00`, the M2 baseline),
+  `develop` (`28c219e`), `docs/m1_setup` and `PCR-m1_foundations`. The M2 task branches and `PCR-m2_design_system`
+  are kept locally (D-117). Every change goes through a branch and an owner-approved merge. See
+  [process/workflow.md](process/workflow.md).
 - **v1 scope:** fully static, 5 tabs, real content only. See [product/scope-and-releases.md](product/scope-and-releases.md).
 - **v1 requirements:** 32 functional, 18 non-functional. See [product/requirements.md](product/requirements.md).
 - **Content contract:** 8 entry types, 11 blocks. See [product/content-model.md](product/content-model.md).
@@ -74,18 +77,22 @@ Real copy runs alongside as an owner task. It blocks content milestones only.
 - Later releases are ordered in D-112 (roadmap.md §4) and reviewed after launch.
 
 ## Next actions
-1. **Owner review** of Phase A on `docs/m2_setup` (D-155–D-157, modules.md §16, roadmap, STATUS), then approval to
-   merge it into `develop`.
-2. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch), if not done yet.
-3. **M2 Phase B:** a separate go-ahead to open `PCR-m2_design_system` and start T1 (component folders). Every task
-   merge, the PCR merge, each push and the `main` baseline each need their own approval. The font install in T2
-   needs its own approval too.
-4. **M1 documentation follow-ups:** seven proposals, for the owner to approve, change or drop one by one; none
-   blocks M2 (listed in the approved M2 plan, §9).
-5. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing
-   the `PCR-m1_foundations` worktree (the branch is kept, D-117).
+1. **Owner:** approve merging `docs/m2_close` (this STATUS, the roadmap review and the closed PCR record) into
+   `develop`, then its push.
+2. **M3 planning:** the M3 plan (one PCR per section, D-111), starting with Workbench and the project pages, for the
+   owner's review. Each PCR, task merge and push needs its own approval.
+3. **Proposals waiting for the owner** (none blocks M3, all listed in the M2 PCR record):
+   - the M2 doc proposals (modules.md §5, §7, §8, §10, §16; design-system §3.1, §10; content-model §7; tech/evaluation.md;
+     the storage inventory), including where the section header lives (`_frame/` or `_shared/`);
+   - three gaps the phone check already had before M2 (a number split by `<br>`, inside an HTML comment, or across two
+     inline data chunks);
+   - the temp folders the pipeline unit tests leave behind;
+   - the seven M1 documentation follow-ups.
+4. **Owner:** make `main` GitHub's default branch (Settings › General › Default branch), if not done yet.
+5. Owner verifies `docs/` against `_handoff/` and approves removing `_handoff/` (Q-1). The owner approves removing the
+   `PCR-m1_foundations` and `PCR-m2_design_system` worktrees (the branches are kept, D-117).
 6. **At M5 (D-154):** the Vercel setup in [process/setup.md](process/setup.md) §2–§3, then the Vercel part of the
-   M1 verification list on staging, before the release gate.
+   M1 verification list on staging, before the release gate. Re-check how Vercel serves the 404.
 7. **At the v1 release stage (D-157):** the owner decides repository visibility.
 
 ## Waiting on the owner (real content)
