@@ -299,6 +299,8 @@ test.describe("Home's prefetch trigger", () => {
       await expect(page).toHaveURL((url) => url.pathname === route);
     }
     expect(withoutLayoutData(seen.slice(before)).filter(isPrefetch)).toEqual([]);
+    // Over the whole page's life: at most one request for the root layout's data (asserted inside).
+    // After the frame is merged this becomes "exactly one" (a follow-up).
     withoutLayoutData(seen);
   });
 
