@@ -161,11 +161,13 @@ function isAllowedAsset(path: string): boolean {
  * - a row that is not a text row ends at its first real newline (an escaped `\n` is text), and is complete: a
  *   JSON value, or a type letter and a JSON value (`I[...]`, `HL[...]`, `C`), with no space around it;
  * - a text row is skipped over by its declared length in bytes (the next row follows its last byte);
- * - the next row starts like a row.
+ * - the next row starts like a row and is itself complete (a text row has its whole declared length, any
+ *   other row is a complete JSON row): a break is added only after that is known.
  *
  * The first thing that does not fit stops the breaking, and everything from there on is read as written, so
  * data this does not recognise is never read less strictly than it was before this rule: at worst the plain
- * reading applies. A plain text file (`humans.txt`) does not start with a row, so it gets no break.
+ * reading applies. A plain text file (`humans.txt`) does not start with a row, so it gets no break, and neither
+ * does a page's chunk that begins in the middle of a row (Next may split a row across two chunks).
  */
 const ROW_START = /([0-9a-f]{0,8}):(?=\S)/y;
 const TEXT_ROW = /T([0-9a-f]+),/y;
@@ -208,6 +210,19 @@ function startsRow(text: string, at: number): number | undefined {
   return found === null ? undefined : at + found[0].length;
 }
 
+/** The row whose body starts at `at` is whole: a text row with its full declared length, or a complete plain body. */
+function rowIsComplete(text: string, at: number): boolean {
+  TEXT_ROW.lastIndex = at;
+  const textRow = TEXT_ROW.exec(text);
+  if (textRow !== null) {
+    return (
+      endOfBytes(text, at + textRow[0].length, Number.parseInt(textRow[1] ?? '', 16)) !== undefined
+    );
+  }
+  const newline = text.indexOf('\n', at);
+  return isPlainRowBody(text.slice(at, newline === -1 ? text.length : newline));
+}
+
 /** The flight text with a `|` at every row boundary. Text that is not rows is returned as it is. */
 export function breakFlightRows(text: string): string {
   let out = '';
@@ -232,7 +247,8 @@ export function breakFlightRows(text: string): string {
     // The last row has no row after it: nothing to break.
     if (end === undefined || next === undefined || next >= text.length) break;
     const after = startsRow(text, next);
-    if (after === undefined) break;
+    // A break is added only once the row after it is known to be whole too.
+    if (after === undefined || !rowIsComplete(text, after)) break;
     out += `${text.slice(rowStart, next)}|`;
     rowStart = next;
     body = after;
@@ -242,6 +258,14 @@ export function breakFlightRows(text: string): string {
 
 /** `self.__next_f.push([1,"..."])`: a page's inline flight chunk, a JSON string. */
 const FLIGHT_PUSH = /(self\.__next_f\.push\(\[1,)("(?:[^"\\]|\\.)*")(\]\))/g;
+
+/** A JSON string safe to sit in a script: `<`, `>`, `&` and the line separators as `\uXXXX`. */
+function escapeForScript(json: string): string {
+  return json.replace(
+    /[<>&\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+}
 
 /**
  * The file with its flight rows broken at their boundaries: in a `.txt` data file, the whole file; in a page,
@@ -260,7 +284,9 @@ function withFlightBreaks(text: string, extension: string): string {
     }
     if (typeof chunk !== 'string') return whole;
     const broken = breakFlightRows(chunk);
-    return broken === chunk ? whole : `${head}${JSON.stringify(broken)}${tail}`;
+    // Written back the way Next writes a chunk: no raw `<`, `>`, `&` or line separators, so nothing in it
+    // can look like a tag or a comment to the readings that follow.
+    return broken === chunk ? whole : `${head}${escapeForScript(JSON.stringify(broken))}${tail}`;
   });
 }
 
@@ -457,10 +483,12 @@ export function verifyOutput(input: VerifyInput): VerifyResult {
 
     // SAFE-PHONE-LIKE
     if (PHONE_SCAN_EXTENSIONS.has(extension)) {
-      // The file as written has Next's row boundaries broken (before asset addresses are taken out, which
-      // would change a text row's length); the text a visitor reads never does.
+      // The file as written: styles and comments taken out first (a `<!--` in a chunk's text must not be
+      // read as the start of one), then Next's row boundaries broken, then the site's own asset addresses
+      // taken out (which would change a text row's length if done earlier). The text a visitor reads is
+      // never broken.
       const readings = [
-        forPhoneScan(withoutAssetUrls(withFlightBreaks(text, extension)), extension),
+        withoutAssetUrls(withFlightBreaks(forPhoneScan(text, extension), extension)),
       ];
       if (extension === '.html' || extension === '.htm') {
         readings.push(visibleText(withoutAssetUrls(text)));

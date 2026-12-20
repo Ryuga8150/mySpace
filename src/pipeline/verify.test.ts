@@ -417,6 +417,43 @@ describe('verify: seeded violations', () => {
       expect(caught({ 'a.html': push('98765\n43210:x\n') })).toEqual(['SAFE-PHONE-LIKE']);
     });
 
+    it('a row whose declared length is too short does not put a break inside a number', () => {
+      // `T7` covers `a 98765`; the "row" after it would start at `43210:`, but it is not a whole row.
+      const short = (rest: string) => `${head}5:T7,a 9876543210:x b${rest}`;
+      expect(caught({ '__next._index.txt': short('\n') })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ '__next._index.txt': short('\n6:true\n') })).toEqual(['SAFE-PHONE-LIKE']);
+      expect(caught({ 'a.html': push(short('\n6:true\n')) })).toEqual(['SAFE-PHONE-LIKE']);
+      // The same shape with a whole row after it is two rows, and the break is right.
+      expect(caught({ '__next._index.txt': `${head}5:T7,a 9876543210:true\n` })).toEqual([]);
+      expect(caught({ '__next._index.txt': `${head}5:98765\n43210:true\n` })).toEqual([]);
+    });
+
+    it('a changed chunk cannot hide the page from the scan with a comment or a style in its text', () => {
+      // Next writes `<` and `>` as \u003c and \u003e inside a chunk. Whatever happens to the chunk, it must
+      // not become a comment or a style for the reading that strips them.
+      const pushEscaped = (chunk: string) =>
+        push(chunk)
+          .replaceAll('<', '\\u003c')
+          .replaceAll('>', '\\u003e')
+          .replace('\\u003cscript\\u003e', '<script>')
+          .replace('\\u003c/script\\u003e', '</script>');
+      const ldNumber = `<script type="application/ld+json">{"d":"${real}"}</script>`;
+      const rows = (text: string) => `5:["$","p",null,{"children":"${text}"}]\n6:true\n`;
+      expect(caught({ 'a.html': `${pushEscaped(rows('<!-- x'))}${ldNumber}<!-- -->` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+      expect(caught({ 'a.html': `${pushEscaped(rows('<style>'))}${ldNumber}</style>` })).toEqual([
+        'SAFE-PHONE-LIKE',
+      ]);
+      expect(
+        caught({
+          'a.html': `${pushEscaped(`${rows('<!-- ')}7:["$","p",null,{"children":"${real}"}]\n`)}<!-- -->`,
+        }),
+      ).toEqual(['SAFE-PHONE-LIKE']);
+      // And the trailer in a chunk like that is still not a number.
+      expect(caught({ 'a.html': pushEscaped(`${rows('<b>')}${trailer}`) })).toEqual([]);
+    });
+
     it('only a data file that is rows, and only the inline chunks of a page, get a break', () => {
       const plain: Record<string, string> = {
         'humans.txt': 'Contact\n98765\n43210: call me\n',
