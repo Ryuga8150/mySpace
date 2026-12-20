@@ -30,6 +30,9 @@
 >   three outside failures T5's QA confirmed ("Yes, start T5b"), including the phone-check change; *page viewed* is
 >   also sent on a page's first load; the 404 keeps only Next's own `noindex` (no `nofollow`) and Home's canonical
 >   address is the bare origin, matching the sitemap; the heading focused after a page move shows no focus ring.
+> - 2026-12-20: T5, T6 and T5b hand-offs, QA reviews, fixes and re-reviews recorded. All three merged on the owner's
+>   approval ("Yes, merge all three"): T5b `6cdab0d`, T5 `7827ee3`, T6 `9ecf82e`. The suite passes on the PCR branch;
+>   worktrees removed, branches kept.
 
 **Goal:** Build M2 from the approved M2 plan (Revision 3, 2026-12-15): the tokens, fonts and base styles; the
 design-system primitives, scraps and placement; app state, behaviours and motion; the frame; navigation (D-062);
@@ -56,9 +59,9 @@ Each task branch's parent is this PCR; Git's branch description records it too (
 | `feature/scraps_and_placement` (T3) | PCR-m2_design_system | T2 | `src/design-system/{status-label,chip,red-pen-aside,place-list,photo,scrap-layer,placement}/`, one folder per scrap piece, `src/design-system/helpers/` | T3 brief | **merged** (`9c65f04`) |
 | `feature/app_state_and_motion` (T4) | PCR-m2_design_system | T2 | `src/app/_state/`, `src/app/_behaviours/`, one design-system folder per motion component, `layout.tsx` (mounting, pre-paint script), `.dependency-cruiser.cjs` and its test | T4 brief | **merged** (`732a388`) |
 | `fix/settled_on_refresh` (T4b) | PCR-m2_design_system | T4 | `src/app/_state/` (the pre-paint script), `src/app/_behaviours/settle-section/` and its helpers, `src/design-system/settling/`, their tests | T4b brief | **merged** (`087c48e`) |
-| `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **in progress** |
-| `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **in progress** |
-| `fix/frame_blockers` (T5b) | PCR-m2_design_system | T4 | `src/pipeline/verify.ts` (and `phone.ts` if needed), `src/app/_state/app-state.ts`, `tests/e2e/prefetch.spec.ts`, their tests | T5b brief | **in progress** |
+| `feature/frame` (T5) | PCR-m2_design_system | T3, T4 | `src/app/_frame/**`, `src/app/_sections/not-found-view/` | T5 brief | **merged** (`7827ee3`) |
+| `feature/navigation` (T6) | PCR-m2_design_system | T4 | `src/app/_navigation/**`, `layout.tsx` (mounting), `not-found.tsx` (metadata), `sitemap.ts` | T6 brief | **merged** (`9ecf82e`) |
+| `fix/frame_blockers` (T5b) | PCR-m2_design_system | T4 | `src/pipeline/verify.ts` (and `phone.ts` if needed), `src/app/_state/app-state.ts`, `tests/e2e/prefetch.spec.ts`, their tests | T5b brief | **merged** (`6cdab0d`) |
 | `feature/section_shells` (T7) | PCR-m2_design_system | T5, T6 | `src/app/_sections/**` (headers), `tests/e2e/**`, `lighthouserc.cjs`, the 404 output | plan T7 | pending |
 
 **Order:** T1 → T2 and T1b in parallel → T3 and T4 in parallel → T4b → T5 and T6 in parallel, with T5b → T7. Parallel work starts only with the
@@ -691,6 +694,107 @@ No edit to `_frame/`, `_navigation/`, `layout.tsx` or `docs/`.
   - tech/evaluation.md: if a Content Security Policy is added, the inline script needs a hash, and the per-visitor
     `<style>` needs `style-src-elem 'unsafe-inline'` or a switch to `adoptedStyleSheets`.
 
+### T5 · The frame: hand-off and reviews (2026-12-20)
+**Commits:** `38e3cbe`, `88df9e6`, `fb899c6`; QA fixes `92200b8`, `8dd5143`. Merged as `7827ee3` on the owner's approval
+("Yes, merge all three").
+
+**Hand-off (summary):**
+- `src/app/_frame/`: `site-header`, `tabs`, `resume-link`, `tidy-toggle`, `section-header`, `site-footer`, `clock`
+  (with `format-ist.ts` and `start-ticking.ts`), `contact-links` (now Chip links), `console-note`, `banners`
+  (inside `<section aria-label="Build notice">`), `frame` (page wrapper: `overflow-x: clip`, `isolation: isolate`,
+  side padding 16/24 px, `--max-content`).
+- Tabs take `--tab-<id>` by id; inactive tabs fade only their background (60% over `paper`, D-084); the current tab has
+  `aria-current="page"`, bold, underlined; at least 44 px tall; `prefetch={false}` kept.
+- The tidy toggle uses `useTidy()`/`toggleTidy()`; name "Tidy mode", state in `aria-pressed`; on/off words chosen by CSS
+  from `data-tidy` (no flash on a tidy refresh); hidden without scripts (`data-script-only`).
+- The clock: `HH:MM:SS IST`, `hourCycle: 'h23'`, ticks on whole seconds; placeholder `--:--:-- IST` on the server and
+  first client render, `aria-hidden` until the real time; fixed-width slot; no live region.
+- The console note: once per load, GitHub and LinkedIn from site data only, never in server output.
+- The 404 view: `SectionHeader` plus a taped note with the five links in their tab colours.
+- `SectionHeader` is built and tested but not wired into the section views (T7).
+- Outside its own files: `tests/e2e/no-script.spec.ts` hides `data-script-only` parts in the scripted reading;
+  `tests/unit/app/pages.test.tsx` frame assertions updated for the new markup.
+- Home weight 214 kB (advisory; base 209 kB in the same measurement), mostly the two fonts now used in the header and
+  headlines.
+
+**QA review (`fb899c6`): merge with fixes.** Confirmed the three outside failures (phone check on `__next._index.txt`,
+the double `data-tidy` write, the extra layout-data request) → T5b. Own findings: the tab test missed an `opacity: .6`
+mutation (should-fix); the clock placeholder readable by assistive technology (nit); postmark text truncated with
+"Sample City" (sample-data effect; check the real place fits before M4); hard-coded sizes with no token (44/40/48 px,
+radii).
+**Re-review (`92200b8`): merge with fixes.** The fade comparison was vacuous (`color(srgb …)` against `rgb(…)`).
+**Second re-review (`8dd5143`): merge.** The fade test now fails at 100%, 0% and 50% and with `opacity: .6`. One
+footer spec timed out once under heavy machine load and passed on re-runs; split it per page if it flakes.
+
+### T6 · Navigation: hand-off and reviews (2026-12-20)
+**Commits:** `5d36dcd`, `aaa0ce1`, `f71358b`; QA fixes and owner decisions `c214a99`, `d0bd4d1`, `8d71896`, `174f733`.
+Merged as `9ecf82e` on the owner's approval ("Yes, merge all three"). `aaa0ce1` does not build alone (its harness page
+needs `page-changes.ts` from `f71358b`); kept as is, history not rewritten.
+
+**Hand-off (summary):**
+- `src/app/_navigation/`: `page-navigation/` (mounted in `layout.tsx` after `<Frame>`), `announcements.ts`,
+  `announcer.ts`, `entries.ts`, `focus.ts`, `page-changes.ts`, `scroll-steps.ts`, `canonical-address.ts`; `index.ts`
+  is client-only (`useOpenEntry`), `metadata.ts` stays outside it.
+- Page navigation: focus to the fragment target or the `<h1>` in `#main_content` (temporary `tabindex="-1"`, no ring);
+  one polite `role="status"` region announcing the new title (emptied, then filled next frame); Next's assertive
+  `next-route-announcer` hidden for the page's lifetime; Next's `Link` adds the one history step.
+- *page viewed*: on first load (owner decision) and every page navigation, only when the page's own canonical link
+  equals the derived address (the 404 sends nothing); on navigation it waits up to 500 ms for the router to write the
+  link. *entry opened*: once per real `openEntry`. Typed, two announcements only; nothing listens in v1.
+- Anchored entries: the fragment is the state; `openEntry`/`closeEntry` use `history.replaceState` (no step, request,
+  fade, scroll or focus move).
+- Scroll: a step id in `history.state.myspaceStep`; positions in memory and `sessionStorage['myspace:scroll']`
+  (newest 64, strict parse); `scrollRestoration = 'manual'`; restored on Back/Forward with up to 30 frames of retry;
+  a pending Back's note is path-checked on arrival and cleared only by a link to its own page; a 150 ms window ignores
+  the `popstate` a `#link` click fires during a pending Back; new pages start at the top.
+- Canonical: Home is the bare origin (Next forces it), other pages have no trailing slash, the sitemap matches. The 404
+  has only Next's own `noindex` (`robots: null`).
+
+**QA review (`f71358b`): merge with fixes.** A stale Back note leaked a scroll position onto the next page (reproduced
+with a delayed payload); an unfocusable fragment target lost focus; the announcer watched only once; a repeated
+message not re-announced; owner decisions listed.
+**Re-review (`d0bd4d1`): merge with fixes.** The 404 sent *page viewed* with the visitor's typed path; link clearing
+fired on non-navigating clicks; the delayed-Back test pinned neither mechanism alone.
+**Third re-review (`174f733`): merge.** Mutations each fail their own test. Non-blocking, carried to T7: consume the
+fragment-`popstate` window on first use and shorten it to about 50 ms; the `isFragmentLink` comment should say it
+covers `#…` hrefs only.
+
+### T5b · Frame blockers: hand-off and reviews (2026-12-20)
+**Commits:** `084b2e7`, `4ca3880`, `3d65f4a`; QA fixes `d19d377`, `7c8ec06`. Merged as `6cdab0d` on the owner's
+approval ("Yes, merge all three").
+
+**Hand-off (summary):**
+1. **Phone check** (`src/pipeline/verify.ts`; `phone.ts` unchanged): the as-written reading strips styles and comments
+   first, then breaks Next's flight data at validated row boundaries only (`breakFlightRows`: a row is
+   `<0..8 hex>:` + non-space; plain rows end at a real newline and must be complete JSON; text rows `T<hexlen>,` are
+   skipped by their UTF-8 byte length; the next row must be complete before a break; anything unfamiliar stops
+   breaking and is read as written), then removes asset addresses. `.txt`: only files that start with a row, only
+   real newlines. `.html`: only inside `self.__next_f.push([1,"…"])` chunks, re-encoded with Next's escapes. No file
+   skipped, no exception added.
+2. **App state:** `data-tidy` written only when its value changes; `AttributeTarget.getAttribute` added.
+3. **Prefetch test:** allows at most one `GET /<section>/__next._index.txt` after Home's `load`; every other
+   expectation unchanged; no `next.config.ts` change.
+
+**QA review (`3d65f4a`): merge with fixes.** The first rule (any newline + `hex:`) opened 13 leaks the base catches.
+**Re-review (`d19d377`): merge with fixes.** Re-encoding made `<!--`/`<style` in chunk text live for the strip (3 leaks);
+a break was added before the next row was validated (fail-open on a wrong declared length).
+**Third re-review (`7c8ec06`): merge.** A 40-row leak table and a 24-row adversarial table match the base except the two
+intended clean cases (the row-id trailer; two separate rows); the real frame build publishes with 0 errors.
+
+**Carried forward:**
+- To T7: in `prefetch.spec.ts`, "at most one" layout-data request becomes "exactly one" now the frame is merged.
+- Gaps the base check already had (not caused by T5b), for a separate follow-up proposal: a number split by `<br>`; a
+  number inside an HTML comment; a number split across two push chunks. Rendered text is still covered by the visible
+  reading. Also: a trailer in a continuation chunk would give a false positive (fail-closed).
+
+**Doc proposals (T5, T6, T5b; none made):** modules.md §5 (the frame's folders; Navigation also owns the live region,
+hiding Next's announcer, `myspace:scroll` and the canonical form; `_navigation/index.ts` is client-only) and §8
+(*page viewed* on first load and only for a page with its own canonical address; `listenToAnnouncements`); a decision
+or overview note on the canonical form; design-system §3.1 (tab roles keyed by id); content-model §7 or the
+`verify.ts` header (the flight-row rule); D-142 or tech/evaluation.md (the extra layout-data request; Next's
+2,048-byte `prefetchInlining` threshold); tech/evaluation.md (Next behaviours to re-check on upgrade:
+`next-route-announcer`, the patched `replaceState`); the storage inventory (`myspace:scroll`).
+
 ## Integration and verification
 - **After T1 (2026-12-15):** merge commit `2be8a78`. Clean `npm ci` and `npm run suite` on the PCR branch: exit 0 in
   199 s; 40 files, 960 unit tests; no dependency violations (228 modules); the workflow guard passes; publish 0/0;
@@ -707,3 +811,8 @@ No edit to `_frame/`, `_navigation/`, `layout.tsx` or `docs/`.
   49 files, 1,450 unit tests; no dependency violations; the workflow guard passes; publish 0/0; e2e 235 passed with 1
   expected skip; weight 2 passed; Lighthouse passes. Home 180.3 kB (advisory). Working tree clean before this record
   was updated.
+- **After T5b, T5 and T6 (2026-12-20):** merge commits `6cdab0d`, `7827ee3` and `9ecf82e`, with no conflicts. Clean
+  `npm ci` and `npm run suite` on the PCR branch: exit 0 in 227 s; 52 files, 1,501 unit tests; no dependency violations
+  (375 modules); the workflow guard passes; publish and verify 0/0; e2e 331 passed with 1 expected skip; weight 2
+  passed; Lighthouse passes. Home 234.5 kB (advisory, against the 1 MB target). Task and review worktrees removed,
+  branches kept. Working tree clean before this record was updated.
