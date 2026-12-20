@@ -241,6 +241,35 @@
           ]
         },
         {
+          "status": "test-footage",
+          "projects": [
+            {
+              "type": "project",
+              "id": "sample-project-footage",
+              "href": "/projects/sample-project-footage",
+              "title": "Sample test-footage project",
+              "summary": "A synthetic pitch for the sample project that is still a test.",
+              "status": "test-footage",
+              "date": "2025-02",
+              "cover": {
+                "url": "https://example.com/sample-media/project-footage-cover.jpg",
+                "alt": "A synthetic sample cover.",
+                "decorative": false
+              },
+              "featured": false,
+              "builtWhileLearning": false,
+              "skills": ["Sample Skill A"],
+              "tags": ["sample tag"],
+              "links": [
+                {
+                  "label": "Sample repository",
+                  "url": "https://example.com/sample-footage-repo"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "status": "drawer",
           "projects": [
             {
@@ -263,6 +292,28 @@
               "builtWhileLearning": false,
               "causeOfDeath": "A synthetic cause of death.",
               "skills": [],
+              "tags": [],
+              "links": []
+            },
+            {
+              "type": "project",
+              "id": "sample-project-drawer-quiet",
+              "href": "/projects/sample-project-drawer-quiet",
+              "title": "Sample quiet drawer project",
+              "summary": "A synthetic pitch for the sample drawer project with nothing to say about why it stopped.",
+              "status": "drawer",
+              "date": {
+                "start": "2021-09",
+                "end": "2021-11"
+              },
+              "cover": {
+                "url": "https://example.com/sample-media/project-drawer-quiet-cover.jpg",
+                "alt": "A synthetic sample cover.",
+                "decorative": false
+              },
+              "featured": false,
+              "builtWhileLearning": false,
+              "skills": ["Sample Skill B"],
               "tags": [],
               "links": []
             }
@@ -302,6 +353,75 @@
           ]
         },
         "buildLog": [
+          {
+            "type": "build-log-entry",
+            "id": "sample-project-featured-log-2024-07-22",
+            "anchor": "sample-project-featured-log-2024-07-22",
+            "href": "/projects/sample-project-featured#sample-project-featured-log-2024-07-22",
+            "title": "Sample wrap-up entry",
+            "date": "2024-07-22",
+            "changed": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic last log entry, with a title and no photo and no note on what is next."
+                  }
+                ]
+              }
+            ],
+            "photos": [],
+            "skills": [],
+            "tags": [],
+            "links": [],
+            "related": []
+          },
+          {
+            "type": "build-log-entry",
+            "id": "sample-project-featured-log-2024-06-11",
+            "anchor": "sample-project-featured-log-2024-06-11",
+            "href": "/projects/sample-project-featured#sample-project-featured-log-2024-06-11",
+            "date": "2024-06-11",
+            "changed": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A third synthetic log entry, with two photos and no title."
+                  }
+                ]
+              }
+            ],
+            "next": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic note on what comes next after the photos."
+                  }
+                ]
+              }
+            ],
+            "photos": [
+              {
+                "url": "https://example.com/sample-media/log-2024-06-11-a.jpg",
+                "alt": "A synthetic sample build-log photo, first of two.",
+                "decorative": false,
+                "caption": "A second sample caption."
+              },
+              {
+                "url": "https://example.com/sample-media/log-2024-06-11-b.jpg",
+                "decorative": true
+              }
+            ],
+            "skills": [],
+            "tags": [],
+            "links": [],
+            "related": []
+          },
           {
             "type": "build-log-entry",
             "id": "sample-project-featured-log-2024-05-20",
@@ -364,6 +484,41 @@
             "photos": [],
             "skills": ["Sample Skill A"],
             "tags": [],
+            "links": [],
+            "related": []
+          },
+          {
+            "type": "build-log-entry",
+            "id": "sample-project-featured-log-2024-03-18",
+            "anchor": "sample-project-featured-log-2024-03-18",
+            "href": "/projects/sample-project-featured#sample-project-featured-log-2024-03-18",
+            "title": "Sample kickoff entry",
+            "date": "2024-03-18",
+            "changed": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic first log entry, with a title and no photo."
+                  }
+                ]
+              }
+            ],
+            "next": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "A synthetic plan for the next step."
+                  }
+                ]
+              }
+            ],
+            "photos": [],
+            "skills": ["Sample Skill B"],
+            "tags": ["sample tag"],
             "links": [],
             "related": []
           }
@@ -618,9 +773,66 @@
             {
               "name": "Sample City",
               "country": "Sampleland"
+            },
+            {
+              "name": "Sample Town",
+              "country": "Sampleland"
+            },
+            {
+              "name": "Sample Harbour",
+              "country": "Exampleria"
             }
           ],
           "tags": ["sample work trip"]
+        },
+        {
+          "type": "project",
+          "id": "sample-project-footage",
+          "href": "/projects/sample-project-footage",
+          "track": "builds",
+          "title": "Sample test-footage project",
+          "summary": "A synthetic pitch for the sample project that is still a test.",
+          "status": "test-footage",
+          "date": "2025-02",
+          "skills": ["Sample Skill A"],
+          "tags": ["sample tag"],
+          "links": [
+            {
+              "label": "Sample repository",
+              "url": "https://example.com/sample-footage-repo"
+            }
+          ]
+        },
+        {
+          "type": "trip",
+          "id": "sample-trip-coast",
+          "href": "/trips/sample-trip-coast",
+          "track": "travel",
+          "title": "Sample coast trip",
+          "summary": "A synthetic one-line summary of the second sample trip.",
+          "date": {
+            "start": "2024-12-02",
+            "end": "2024-12-08"
+          },
+          "places": [
+            {
+              "name": "Sample Bay",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Cliffs",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Island",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Port",
+              "country": "Sampleland"
+            }
+          ],
+          "tags": ["sample personal"]
         },
         {
           "type": "project",
@@ -709,6 +921,22 @@
           "skills": [],
           "tags": [],
           "links": []
+        },
+        {
+          "type": "project",
+          "id": "sample-project-drawer-quiet",
+          "href": "/projects/sample-project-drawer-quiet",
+          "track": "builds",
+          "title": "Sample quiet drawer project",
+          "summary": "A synthetic pitch for the sample drawer project with nothing to say about why it stopped.",
+          "status": "drawer",
+          "date": {
+            "start": "2021-09",
+            "end": "2021-11"
+          },
+          "skills": ["Sample Skill B"],
+          "tags": [],
+          "links": []
         }
       ],
       "toolbox": [
@@ -750,9 +978,52 @@
             {
               "name": "Sample City",
               "country": "Sampleland"
+            },
+            {
+              "name": "Sample Town",
+              "country": "Sampleland"
+            },
+            {
+              "name": "Sample Harbour",
+              "country": "Exampleria"
             }
           ],
           "tags": ["sample work trip"]
+        },
+        {
+          "type": "trip",
+          "id": "sample-trip-coast",
+          "href": "/trips/sample-trip-coast",
+          "title": "Sample coast trip",
+          "summary": "A synthetic one-line summary of the second sample trip.",
+          "date": {
+            "start": "2024-12-02",
+            "end": "2024-12-08"
+          },
+          "cover": {
+            "url": "https://example.com/sample-media/trip-coast-cover.jpg",
+            "alt": "A synthetic sample coast trip cover.",
+            "decorative": false
+          },
+          "places": [
+            {
+              "name": "Sample Bay",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Cliffs",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Island",
+              "country": "Exampleria"
+            },
+            {
+              "name": "Sample Port",
+              "country": "Sampleland"
+            }
+          ],
+          "tags": ["sample personal"]
         }
       ],
       "places": [
@@ -773,6 +1044,84 @@
               "href": "/trips/sample-trip"
             }
           ]
+        },
+        {
+          "name": "Sample Town",
+          "country": "Sampleland",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip",
+              "type": "trip",
+              "title": "Sample trip",
+              "href": "/trips/sample-trip"
+            }
+          ]
+        },
+        {
+          "name": "Sample Harbour",
+          "country": "Exampleria",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip",
+              "type": "trip",
+              "title": "Sample trip",
+              "href": "/trips/sample-trip"
+            }
+          ]
+        },
+        {
+          "name": "Sample Bay",
+          "country": "Exampleria",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip-coast",
+              "type": "trip",
+              "title": "Sample coast trip",
+              "href": "/trips/sample-trip-coast"
+            }
+          ]
+        },
+        {
+          "name": "Sample Cliffs",
+          "country": "Exampleria",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip-coast",
+              "type": "trip",
+              "title": "Sample coast trip",
+              "href": "/trips/sample-trip-coast"
+            }
+          ]
+        },
+        {
+          "name": "Sample Island",
+          "country": "Exampleria",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip-coast",
+              "type": "trip",
+              "title": "Sample coast trip",
+              "href": "/trips/sample-trip-coast"
+            }
+          ]
+        },
+        {
+          "name": "Sample Port",
+          "country": "Sampleland",
+          "home": false,
+          "trips": [
+            {
+              "id": "sample-trip-coast",
+              "type": "trip",
+              "title": "Sample coast trip",
+              "href": "/trips/sample-trip-coast"
+            }
+          ]
         }
       ],
       "padThaiLedger": [
@@ -783,6 +1132,22 @@
         {
           "label": "sample stall two",
           "value": "7.5"
+        },
+        {
+          "label": "sample stall with a deliberately long name that will need a second line on a narrow screen",
+          "value": "8.5 out of 10, would queue again on a quiet evening"
+        },
+        {
+          "label": "sample cart",
+          "value": "6"
+        },
+        {
+          "label": "sample night market stall three, the one by the sample bridge",
+          "value": "9.5"
+        },
+        {
+          "label": "sample kitchen",
+          "value": "a sample verdict that is a short sentence"
         }
       ],
       "badmintonScoreSheet": [
@@ -793,6 +1158,14 @@
         {
           "label": "sample player two",
           "value": "five games"
+        },
+        {
+          "label": "sample doubles partner with a rather long sample name",
+          "value": "won the deciding game, 21 to 19, after a long sample rally"
+        },
+        {
+          "label": "sample rival",
+          "value": "two"
         }
       ]
     },
@@ -943,6 +1316,75 @@
       "buildLog": [
         {
           "type": "build-log-entry",
+          "id": "sample-project-featured-log-2024-07-22",
+          "anchor": "sample-project-featured-log-2024-07-22",
+          "href": "/projects/sample-project-featured#sample-project-featured-log-2024-07-22",
+          "title": "Sample wrap-up entry",
+          "date": "2024-07-22",
+          "changed": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic last log entry, with a title and no photo and no note on what is next."
+                }
+              ]
+            }
+          ],
+          "photos": [],
+          "skills": [],
+          "tags": [],
+          "links": [],
+          "related": []
+        },
+        {
+          "type": "build-log-entry",
+          "id": "sample-project-featured-log-2024-06-11",
+          "anchor": "sample-project-featured-log-2024-06-11",
+          "href": "/projects/sample-project-featured#sample-project-featured-log-2024-06-11",
+          "date": "2024-06-11",
+          "changed": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A third synthetic log entry, with two photos and no title."
+                }
+              ]
+            }
+          ],
+          "next": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic note on what comes next after the photos."
+                }
+              ]
+            }
+          ],
+          "photos": [
+            {
+              "url": "https://example.com/sample-media/log-2024-06-11-a.jpg",
+              "alt": "A synthetic sample build-log photo, first of two.",
+              "decorative": false,
+              "caption": "A second sample caption."
+            },
+            {
+              "url": "https://example.com/sample-media/log-2024-06-11-b.jpg",
+              "decorative": true
+            }
+          ],
+          "skills": [],
+          "tags": [],
+          "links": [],
+          "related": []
+        },
+        {
+          "type": "build-log-entry",
           "id": "sample-project-featured-log-2024-05-20",
           "anchor": "sample-project-featured-log-2024-05-20",
           "href": "/projects/sample-project-featured#sample-project-featured-log-2024-05-20",
@@ -1005,6 +1447,41 @@
           "tags": [],
           "links": [],
           "related": []
+        },
+        {
+          "type": "build-log-entry",
+          "id": "sample-project-featured-log-2024-03-18",
+          "anchor": "sample-project-featured-log-2024-03-18",
+          "href": "/projects/sample-project-featured#sample-project-featured-log-2024-03-18",
+          "title": "Sample kickoff entry",
+          "date": "2024-03-18",
+          "changed": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic first log entry, with a title and no photo."
+                }
+              ]
+            }
+          ],
+          "next": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A synthetic plan for the next step."
+                }
+              ]
+            }
+          ],
+          "photos": [],
+          "skills": ["Sample Skill B"],
+          "tags": ["sample tag"],
+          "links": [],
+          "related": []
         }
       ],
       "related": []
@@ -1054,6 +1531,62 @@
             {
               "type": "text",
               "value": "A synthetic lesson."
+            }
+          ]
+        }
+      ],
+      "photos": [],
+      "buildLog": [],
+      "related": []
+    },
+    {
+      "meta": {
+        "path": "/projects/sample-project-footage",
+        "title": "Sample test-footage project",
+        "description": "A synthetic pitch for the sample project that is still a test."
+      },
+      "project": {
+        "type": "project",
+        "id": "sample-project-footage",
+        "href": "/projects/sample-project-footage",
+        "title": "Sample test-footage project",
+        "summary": "A synthetic pitch for the sample project that is still a test.",
+        "status": "test-footage",
+        "date": "2025-02",
+        "cover": {
+          "url": "https://example.com/sample-media/project-footage-cover.jpg",
+          "alt": "A synthetic sample cover.",
+          "decorative": false
+        },
+        "featured": false,
+        "builtWhileLearning": false,
+        "skills": ["Sample Skill A"],
+        "tags": ["sample tag"],
+        "links": [
+          {
+            "label": "Sample repository",
+            "url": "https://example.com/sample-footage-repo"
+          }
+        ]
+      },
+      "whyIBuiltIt": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic reason for trying the sample idea out."
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic lesson from the test footage so far."
             }
           ]
         }
@@ -1116,6 +1649,60 @@
       "photos": [],
       "buildLog": [],
       "related": []
+    },
+    {
+      "meta": {
+        "path": "/projects/sample-project-drawer-quiet",
+        "title": "Sample quiet drawer project",
+        "description": "A synthetic pitch for the sample drawer project with nothing to say about why it stopped."
+      },
+      "project": {
+        "type": "project",
+        "id": "sample-project-drawer-quiet",
+        "href": "/projects/sample-project-drawer-quiet",
+        "title": "Sample quiet drawer project",
+        "summary": "A synthetic pitch for the sample drawer project with nothing to say about why it stopped.",
+        "status": "drawer",
+        "date": {
+          "start": "2021-09",
+          "end": "2021-11"
+        },
+        "cover": {
+          "url": "https://example.com/sample-media/project-drawer-quiet-cover.jpg",
+          "alt": "A synthetic sample cover.",
+          "decorative": false
+        },
+        "featured": false,
+        "builtWhileLearning": false,
+        "skills": ["Sample Skill B"],
+        "tags": [],
+        "links": []
+      },
+      "whyIBuiltIt": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic reason."
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic lesson."
+            }
+          ]
+        }
+      ],
+      "photos": [],
+      "buildLog": [],
+      "related": []
     }
   ],
   "trips": [
@@ -1144,6 +1731,14 @@
           {
             "name": "Sample City",
             "country": "Sampleland"
+          },
+          {
+            "name": "Sample Town",
+            "country": "Sampleland"
+          },
+          {
+            "name": "Sample Harbour",
+            "country": "Exampleria"
           }
         ],
         "tags": ["sample work trip"]
@@ -1159,11 +1754,111 @@
           ]
         }
       ],
-      "fieldNotes": ["a synthetic field note", "another synthetic field note"],
+      "fieldNotes": [
+        "a synthetic field note",
+        "another synthetic field note",
+        "a third synthetic field note, a little longer than the first two so the list has lines of different lengths",
+        "a short one"
+      ],
       "photos": [
         {
           "url": "https://example.com/sample-media/trip-1.jpg",
           "alt": "A synthetic sample trip photo.",
+          "decorative": false
+        },
+        {
+          "url": "https://example.com/sample-media/trip-2.jpg",
+          "alt": "A second synthetic sample trip photo.",
+          "decorative": false,
+          "caption": "A sample trip caption."
+        },
+        {
+          "url": "https://example.com/sample-media/trip-3.jpg",
+          "decorative": true
+        },
+        {
+          "url": "https://example.com/sample-media/trip-4.jpg",
+          "alt": "A fourth synthetic sample trip photo.",
+          "decorative": false
+        }
+      ],
+      "skills": [],
+      "links": [],
+      "related": []
+    },
+    {
+      "meta": {
+        "path": "/trips/sample-trip-coast",
+        "title": "Sample coast trip",
+        "description": "A synthetic one-line summary of the second sample trip."
+      },
+      "trip": {
+        "type": "trip",
+        "id": "sample-trip-coast",
+        "href": "/trips/sample-trip-coast",
+        "title": "Sample coast trip",
+        "summary": "A synthetic one-line summary of the second sample trip.",
+        "date": {
+          "start": "2024-12-02",
+          "end": "2024-12-08"
+        },
+        "cover": {
+          "url": "https://example.com/sample-media/trip-coast-cover.jpg",
+          "alt": "A synthetic sample coast trip cover.",
+          "decorative": false
+        },
+        "places": [
+          {
+            "name": "Sample Bay",
+            "country": "Exampleria"
+          },
+          {
+            "name": "Sample Cliffs",
+            "country": "Exampleria"
+          },
+          {
+            "name": "Sample Island",
+            "country": "Exampleria"
+          },
+          {
+            "name": "Sample Port",
+            "country": "Sampleland"
+          }
+        ],
+        "tags": ["sample personal"]
+      },
+      "story": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A synthetic short story about the second sample trip."
+            }
+          ]
+        }
+      ],
+      "fieldNotes": [
+        "a synthetic coast note",
+        "another synthetic coast note",
+        "a short one",
+        "a fourth synthetic coast note that runs on for a good while, to give the list a long line"
+      ],
+      "photos": [
+        {
+          "url": "https://example.com/sample-media/trip-coast-1.jpg",
+          "alt": "A synthetic sample coast photo.",
+          "decorative": false,
+          "caption": "A sample coast caption."
+        },
+        {
+          "url": "https://example.com/sample-media/trip-coast-2.jpg",
+          "alt": "A second synthetic sample coast photo.",
+          "decorative": false
+        },
+        {
+          "url": "https://example.com/sample-media/trip-coast-3.jpg",
+          "alt": "A third synthetic sample coast photo.",
           "decorative": false
         }
       ],

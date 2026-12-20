@@ -6,4 +6,8 @@ rows:
     value: three games
   - label: sample player two
     value: five games
+  - label: sample doubles partner with a rather long sample name
+    value: "won the deciding game, 21 to 19, after a long sample rally"
+  - label: sample rival
+    value: two
 ---
