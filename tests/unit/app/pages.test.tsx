@@ -60,6 +60,9 @@ describe('every page shows its slice (T6 criterion 2)', () => {
       const content = childElements(markup.root).filter((child) => child.tag !== 'link');
       expect(content).toHaveLength(1);
       const wrapper = content[0];
+      // Nothing comes before the wrapper at the root but those links: no stray text or element.
+      const before = markup.root.children.slice(0, markup.root.children.indexOf(wrapper!));
+      expect(before.every((node) => typeof node !== 'string' && node.tag === 'link')).toBe(true);
       expect(wrapper?.tag).toBe('div');
       expect(wrapper?.attrs['class']).toBeTruthy();
       expect(wrapper?.attrs['data-settle']).toBe('pending');
@@ -72,6 +75,8 @@ describe('every page shows its slice (T6 criterion 2)', () => {
           ? 'trip'
           : name;
       expect(keys).toEqual([`settle:${expected}`]);
+      // ...and the key is on the wrapper itself, not on something inside it.
+      expect(wrapper?.attrs['data-settle-key']).toBe(`settle:${expected}`);
       // The header is the styled one (its own classes), and it holds the page's one h1.
       const h1 = markup.tag('h1');
       expect(h1).toHaveLength(1);
