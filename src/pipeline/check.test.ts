@@ -16,7 +16,7 @@ describe('the valid fixture set', () => {
     const outcome = checkFiles(validFiles());
     expect(outcome.findings).toEqual([]);
     expect(outcome.ok).toBe(true);
-    expect(outcome.fileCount).toBe(26);
+    expect(outcome.fileCount).toBe(29);
   });
 });
 

@@ -14,12 +14,25 @@ cover:
 places:
   - name: Sample City
     country: Sampleland
+  - name: Sample Town
+    country: Sampleland
+  - name: Sample Harbour
+    country: Exampleria
 photos:
   - url: https://example.com/sample-media/trip-1.jpg
     alt: A synthetic sample trip photo.
+  - url: https://example.com/sample-media/trip-2.jpg
+    alt: A second synthetic sample trip photo.
+    caption: A sample trip caption.
+  - url: https://example.com/sample-media/trip-3.jpg
+    decorative: true
+  - url: https://example.com/sample-media/trip-4.jpg
+    alt: A fourth synthetic sample trip photo.
 fieldNotes:
   - a synthetic field note
   - another synthetic field note
+  - a third synthetic field note, a little longer than the first two so the list has lines of different lengths
+  - a short one
 tags:
   - sample work trip
 ---

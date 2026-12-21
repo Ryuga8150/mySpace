@@ -93,8 +93,11 @@ describe('fixtures/published/sample-site.json', () => {
       '/whats-next',
       '/projects/sample-project-featured',
       '/projects/sample-project-learning',
+      '/projects/sample-project-footage',
       '/projects/sample-project-drawer',
+      '/projects/sample-project-drawer-quiet',
       '/trips/sample-trip',
+      '/trips/sample-trip-coast',
     ]);
   });
 });
@@ -243,7 +246,7 @@ describe('PREVIEW schema', () => {
     const pages: PublishedSite['pages'] = preview.pages;
     const projects: PublishedSite['projects'] = preview.projects;
     const trips: PublishedSite['trips'] = preview.trips;
-    expect([Object.keys(pages).length, projects.length, trips.length]).toEqual([5, 3, 1]);
+    expect([Object.keys(pages).length, projects.length, trips.length]).toEqual([5, 5, 2]);
   });
 });
 

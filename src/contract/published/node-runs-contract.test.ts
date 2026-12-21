@@ -39,7 +39,7 @@ describe('Node runs the contract without a runner package', () => {
       contentErrors: 0,
       records: 1,
       sampleValid: true,
-      pages: 9,
+      pages: 12,
       namespace: 'object',
     });
   });

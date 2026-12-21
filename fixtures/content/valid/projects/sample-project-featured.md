@@ -42,6 +42,27 @@ A synthetic lesson from the featured sample project.
 
 :::build-log
 ```yaml
+id: sample-project-featured-log-2024-03-18
+date: "2024-03-18"
+state: published
+title: Sample kickoff entry
+skills:
+  - Sample Skill B
+tags:
+  - sample tag
+```
+
+### What changed
+
+A synthetic first log entry, with a title and no photo.
+
+### What's next
+
+A synthetic plan for the next step.
+:::
+
+:::build-log
+```yaml
 id: sample-project-featured-log-2024-04-12
 date: "2024-04-12"
 state: published
@@ -73,4 +94,39 @@ photos:
 ### What changed
 
 A second synthetic log entry, with a photo.
+:::
+
+:::build-log
+```yaml
+id: sample-project-featured-log-2024-06-11
+date: "2024-06-11"
+state: published
+photos:
+  - url: https://example.com/sample-media/log-2024-06-11-a.jpg
+    alt: A synthetic sample build-log photo, first of two.
+    caption: A second sample caption.
+  - url: https://example.com/sample-media/log-2024-06-11-b.jpg
+    decorative: true
+```
+
+### What changed
+
+A third synthetic log entry, with two photos and no title.
+
+### What's next
+
+A synthetic note on what comes next after the photos.
+:::
+
+:::build-log
+```yaml
+id: sample-project-featured-log-2024-07-22
+date: "2024-07-22"
+state: published
+title: Sample wrap-up entry
+```
+
+### What changed
+
+A synthetic last log entry, with a title and no photo and no note on what is next.
 :::
